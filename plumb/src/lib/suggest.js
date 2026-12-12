@@ -1,6 +1,7 @@
 // Ranks listings against the brief and the room read, and assembles a suggested set within budget.
 import { SHARES, SET_QTY, KINDS, roomById, styleName, storeById, money } from './catalog.js'
 import { deltaE, nameColor } from './color.js'
+import { matchingTerms } from './inspiration.js'
 import { fitsSize } from './sizes.js'
 
 export function budgetLine(brief, kind) {
@@ -55,6 +56,21 @@ export function scoreProduct(p, brief, read) {
       score += 6
     } else {
       score -= 6
+    }
+  }
+
+  const direction = brief.inspiration?.direction
+  if (direction) {
+    const matches = matchingTerms(p, direction)
+    if (matches.length) {
+      score += Math.min(25, 12 + 5 * matches.length)
+      reasons.push('Design reference match: ' + matches.slice(0, 3).join(', '))
+    }
+    if (p.styles.some(style => direction.styles?.includes(style))) score += 5
+    const shades = (direction.colors || []).filter(c => /^#[a-f0-9]{6}$/i.test(c))
+    if (shades.some(c => deltaE(p.color, c) < 20)) {
+      score += 10
+      reasons.push('Matches your design idea’s palette')
     }
   }
 

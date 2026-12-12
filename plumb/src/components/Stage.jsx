@@ -5,6 +5,7 @@ import { buildModel, disposeModel } from '../lib/models.js'
 import { KINDS, dimsText, storeById, money } from '../lib/catalog.js'
 import { buildRoom, disposeRoom, genericBox } from '../lib/roommodel.js'
 import '../stage.css'
+import { clampToRoom, GRID_CM } from '../lib/reconstruct.js'
 import { SoftwareRenderer } from '../lib/software.js'
 
 const CHALK = '#135641'
@@ -26,18 +27,32 @@ function blobTexture() {
   return blobTex
 }
 
-function makeGrid({ x0 = -6, x1 = 6, z0 = -12, z1 = 0 } = {}) {
-  const pts = [], major = []
-  for (let x = Math.max(-64, Math.ceil(x0 * 2) / 2); x <= Math.min(x1, 64); x += 0.5) (Number.isInteger(x) ? major : pts).push(x, 0.002, z0, x, 0.002, z1)
-  for (let z = Math.max(-64, Math.ceil(z0 * 2) / 2); z <= Math.min(z1, 64); z += 0.5) (Number.isInteger(z) ? major : pts).push(x0, 0.002, z, x1, 0.002, z)
-  const g = new THREE.Group()
-  const mk = (arr, opacity) => {
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3))
-    return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: CHALK, transparent: true, opacity, depthWrite: false }))
+// Map one texture tile to one world meter, even when a scanned room has an offset origin.
+function gridGeometry({ x0 = -6, x1 = 6, z0 = -12, z1 = 0 } = {}) {
+  const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0)
+  geo.rotateX(-Math.PI / 2)
+  geo.translate((x0 + x1) / 2, 0.005, (z0 + z1) / 2)
+  const { position, uv } = geo.attributes
+  for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i), -position.getZ(i))
+  return geo
+}
+
+function gridTexture(stepCm) {
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = 256
+  const ctx = tile.getContext('2d')
+  for (let cm = 0; cm <= 100; cm += stepCm) {
+    const major = cm % 50 === 0
+    const width = major ? 3 : 2
+    const edge = cm * tile.width / 100 - width / 2
+    ctx.fillStyle = major ? 'rgba(28, 67, 53, .46)' : 'rgba(28, 67, 53, .22)'
+    ctx.fillRect(edge, 0, width, tile.height)
+    ctx.fillRect(0, edge, tile.width, width)
   }
-  g.add(mk(pts, 0.28), mk(major, 0.7))
-  return g
+  const texture = new THREE.CanvasTexture(tile)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+  return texture
 }
 
 function selectionOutline(fp) {
@@ -65,7 +80,8 @@ function retailerUrl(product, field) {
     if (!domain || url.protocol !== 'https:' || url.port || url.username || url.password) return null
     const shopify = product.store === 'nathan' && url.hostname === 'cdn.shopify.com' && url.pathname.startsWith('/s/files/1/2179/1185/')
     const wayfair = field === 'modelUrl' && product.store === 'wayfair' && (url.hostname === 'wfcdn.com' || url.hostname.endsWith('.wfcdn.com'))
-    if (!shopify && !wayfair && url.hostname !== domain && !url.hostname.endsWith('.' + domain)) return null
+    const targetImage = field === 'image' && product.store === 'target' && url.hostname === 'target.scene7.com' && url.pathname.startsWith('/is/image/Target/')
+    if (!shopify && !wayfair && !targetImage && url.hostname !== domain && !url.hostname.endsWith('.' + domain)) return null
     if (field === 'modelUrl' && !/\.glb$/i.test(url.pathname)) return null
     return url.href
   } catch { return null }
@@ -208,7 +224,7 @@ const Stage = forwardRef(function Stage(props,ref){
 })
 
 const Viewport = forwardRef(function Viewport(
-  { software, fallback, photo, calib = {h:1.4, tilt:-10, fov:55}, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, read, recon, view: requestedView = 'photo', occlusion = true, measureMode = false, room = null, bounds = null, onMeasure = null },
+  { software, fallback, photo, calib = {h:1.4, tilt:-10, fov:55}, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, read, recon, view: requestedView = 'photo', occlusion = true, snapToGrid, setSnapToGrid, measureMode = false, room = null, bounds = null, onMeasure = null },
   ref
 ) {
   const view = photo ? requestedView : 'model'
@@ -227,7 +243,7 @@ const Viewport = forwardRef(function Viewport(
   const [glError, setGlError] = useState(false)
   const t = useRef({}) // three.js state lives here
   const propsRef = useRef({})
-  propsRef.current = { lines, selected, onSelect, onPlace, onUnplace, tags, measureMode, bounds, onMeasure }
+  propsRef.current = { lines, selected, onSelect, onPlace, onUnplace, tags, measureMode, snapToGrid, bounds, onMeasure }
 
   // ---- fit the frame to the photo's aspect ratio ----
   useLayoutEffect(() => {
@@ -293,7 +309,11 @@ const Viewport = forwardRef(function Viewport(
     ground.userData.noPick = true
     scene.add(ground)
 
-    const grid = makeGrid()
+    const coarseGrid = gridTexture(50)
+    const fineGrid = gridTexture(GRID_CM)
+    const grid = new THREE.Mesh(gridGeometry(), new THREE.MeshBasicMaterial({
+      map: coarseGrid, transparent: true, depthWrite: false, toneMapped: false,
+    }))
     grid.visible = false
     scene.add(grid)
 
@@ -316,6 +336,11 @@ const Viewport = forwardRef(function Viewport(
       drag: null, outline: null, frameReq: 0,
     })
 
+    st.updateGrid = () => {
+      const { measureMode, snapToGrid } = propsRef.current
+      grid.material.map = snapToGrid && !st.fitMode ? fineGrid : coarseGrid
+      grid.visible = st.split == null && !measureMode && Boolean(st.fitMode || snapToGrid || st.drag)
+    }
     st.active = () => (st.view === 'model' ? orbit : camera)
     st.invalidate = () => {
       if (st.frameReq) return
@@ -441,11 +466,12 @@ const Viewport = forwardRef(function Viewport(
       propsRef.current.onSelect(uid)
       const hit = floorAt(p)
       if (!hit) return
-      st.drag = { uid, obj, off: new THREE.Vector3(hit.x - obj.position.x, 0, hit.z - obj.position.z), moved: false, sx: e.clientX, sy: e.clientY }
+      const product = propsRef.current.lines.find(line => line.uid === uid)?.product
+      if (!product) return
+      st.drag = { uid, obj, product, off: new THREE.Vector3(hit.x - obj.position.x, 0, hit.z - obj.position.z), moved: false, sx: e.clientX, sy: e.clientY }
       canvas.setPointerCapture(e.pointerId)
       canvas.style.cursor = 'grabbing'
-      grid.visible = true
-      grid.children.forEach((l) => (l.material.opacity = l.material.opacity > 0.5 ? 0.35 : 0.12))
+      st.updateGrid()
       st.invalidate()
     }
     let hoverReq = 0
@@ -456,10 +482,10 @@ const Viewport = forwardRef(function Viewport(
         d.moved = true
         const hit = floorAt(ndc(e))
         if (!hit) return
-        const b = propsRef.current.bounds
-        const x = THREE.MathUtils.clamp(hit.x - d.off.x, b ? b.minX : -7, b ? b.maxX : 7)
-        const z = THREE.MathUtils.clamp(hit.z - d.off.z, b ? b.minZ : -14, b ? b.maxZ : -0.4)
-        d.obj.position.set(x, 0, z)
+        const { bounds, snapToGrid } = propsRef.current
+        const p = clampToRoom({ x: hit.x - d.off.x, z: hit.z - d.off.z, rot: d.obj.rotation.y },
+          d.product, bounds || { minX: -7, maxX: 7, minZ: -14, maxZ: -0.4, box: true }, snapToGrid)
+        d.obj.position.set(p.x, 0, p.z)
         st.invalidate()
         return
       }
@@ -486,8 +512,7 @@ const Viewport = forwardRef(function Viewport(
       st.drag = null
       try { canvas.releasePointerCapture(e.pointerId) } catch {}
       canvas.style.cursor = 'grab'
-      grid.visible = !!st.fitMode
-      grid.children.forEach((l, i) => (l.material.opacity = i === 0 ? 0.28 : 0.7))
+      st.updateGrid()
       if (d.moved) commitPlacement(d.uid, d.obj)
       st.invalidate()
     }
@@ -568,7 +593,10 @@ const Viewport = forwardRef(function Viewport(
       cancelAnimationFrame(st.frameReq)
       st.models.forEach(disposePiece)
       st.models.clear()
-      grid.children.forEach((l) => { l.geometry.dispose(); l.material.dispose() })
+      grid.geometry.dispose()
+      grid.material.dispose()
+      coarseGrid.dispose()
+      fineGrid.dispose()
       ground.material.dispose()
       ground.geometry.dispose()
       renderer.dispose()
@@ -651,9 +679,8 @@ const Viewport = forwardRef(function Viewport(
     if (st.chalk) { st.house.remove(st.chalk); st.chalk.geometry.dispose(); st.chalk.material.dispose(); st.chalk = null }
     cancelAnimationFrame(st.anim)
     if (!room) { applyView(); return }
-    st.grid.children.forEach(l => { l.geometry.dispose(); l.material.dispose() })
-    st.grid.clear()
-    st.grid.add(...makeGrid(room).children)
+    st.grid.geometry.dispose()
+    st.grid.geometry = gridGeometry(room)
     const model = displayRoom(room)
     st.house.add(model)
     st.houseModel = model
@@ -763,9 +790,9 @@ const Viewport = forwardRef(function Viewport(
     const st = t.current
     if (!st.grid) return
     st.fitMode = fitMode
-    st.grid.visible = !!fitMode
+    st.updateGrid()
     st.invalidate()
-  }, [fitMode])
+  }, [fitMode, snapToGrid, comparing, measureMode])
 
   // ---- light the models with the photo's light ----
   useEffect(() => {
@@ -889,7 +916,8 @@ const Viewport = forwardRef(function Viewport(
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return
       const line = lines.find((l) => l.uid === selected)
       if (!line || !line.placed) return
-      const step = e.shiftKey ? 0.25 : 0.05
+      const baseStep = propsRef.current.snapToGrid ? GRID_CM / 100 : 0.05
+      const step = baseStep * (e.shiftKey ? 5 : 1)
       const p = { ...line.placed }
       const b = propsRef.current.bounds
       let handled = true
@@ -976,6 +1004,14 @@ const Viewport = forwardRef(function Viewport(
             </svg>
           </button>}
           {view === 'model' && <button type="button" title="View room from above" aria-label="View room from above" onClick={() => t.current.home?.(true)}>Plan view</button>}
+          {!comparing && <button type="button" aria-label={`Snap to grid (${GRID_CM} cm)`}
+            title={`Snap furniture to a ${GRID_CM} cm grid`} aria-pressed={snapToGrid}
+            onClick={() => setSnapToGrid(!snapToGrid)}>
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3">
+              <rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M6 2v12m4-12v12M2 6h12M2 10h12"/>
+            </svg>
+            {snapToGrid ? `Snap · ${GRID_CM} cm` : 'Snap'}
+          </button>}
           {canCompare && !comparing && <button type="button" aria-pressed={showTags} onClick={() => setShowTags(!showTags)}>
             <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
               <path d="M2.5 2.5h7l8 8-7 7-8-8z"/><circle cx="6.5" cy="6.5" r="1"/>

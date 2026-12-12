@@ -1,77 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ShoppingBag, X, Copy, Check } from 'lucide-react'
-import { money, storeById } from '../lib/catalog.js'
+import { money, storeById, CART_STORES } from '../lib/catalog.js'
 import { orderSummary } from '../lib/orders.js'
 import { api } from '../lib/string.js'
 import { cartLink } from '../lib/permalink.js'
 import Thumb from './Thumb.jsx'
-import BiltDemo from './BiltDemo.jsx'
+import BiltCheckout from './BiltCheckout.jsx'
 import { profile } from '../lib/rooms.js'
 
-function AgentCard({ sum, budget, onChange }) {
-  const [limit, setLimit] = useState(budget)
-  const [rate, setRate] = useState(1)
-  const [enabled, setEnabled] = useState(true)
-  const [expiry, setExpiry] = useState(() => Date.now() + 48 * 3600000)
-  const [now, setNow] = useState(Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30000)
-    return () => clearInterval(t)
-  }, [])
-  const approved = enabled && limit >= sum.total && expiry > now
-  useEffect(() => onChange(approved), [approved])
-  return (
-    <details className="agent">
-      <summary>
-        Bilt agent card <span>Concept only</span>
-      </summary>
-      <div className="agent-face">
-        <div className="row">
-          <b>Bilt</b>
-          <span>MOVE-IN &nbsp; / &nbsp; PREVIEW</span>
-        </div>
-        <span>{sum.orders.map((o) => storeById[o.store].name).join(' + ')} · Furniture</span>
-        <div className="row">
-          <strong>{Math.floor(sum.merchandise * rate).toLocaleString()} proposed pts</strong>
-          <span>{approved ? 'Within limit' : enabled ? 'Over limit or expired' : 'Paused'}</span>
-        </div>
-      </div>
-      <p>
-        Illustrative points on merchandise. In this proposal, an AI provider could match a store’s points for using
-        its model. The card, points and sponsor match are a design proposal.
-      </p>
-      <div className="size-grid dates">
-        <label>
-          Cart limit ($)
-          <input type="number" min="0" step="any" value={limit} onChange={(e) => setLimit(+e.target.value)} />
-        </label>
-        <label>
-          Example sponsor
-          <select value={rate} onChange={(e) => setRate(+e.target.value)}>
-            <option value="1">Merchant · 1×</option>
-            <option value="2">Merchant + AI provider · 2×</option>
-          </select>
-        </label>
-      </div>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(e) => {
-            setEnabled(e.target.checked)
-            setExpiry(Date.now() + 48 * 3600000)
-          }}
-        />
-        Allow this exact list for 48 hours
-      </label>
-      <p>
-        Applies to this review only. These settings gate cart preparation in Plumb. Only you can complete a
-        purchase.
-      </p>
-    </details>
-  )
-}
-function StoreCart({ order, state, allowLink, approved }) {
+function StoreCart({ order, state, allowLink }) {
   const { store, lines } = order
   const direct =
     allowLink &&
@@ -136,6 +73,7 @@ function StoreCart({ order, state, allowLink, approved }) {
           </div>
         )
       })}
+      {store === 'target' && <p className="small muted">Open each Target item above to choose delivery and add it to your cart.</p>}
       {direct && (
         <div className="notice">
           <a className="btn" href={direct} target="_blank" rel="noreferrer">
@@ -161,8 +99,7 @@ function StoreCart({ order, state, allowLink, approved }) {
           {result?.warnings?.map((w) => (
             <p key={w}>{w}</p>
           ))}
-          {approved &&
-            result?.url &&
+          {result?.url &&
             (expired ? (
               <p>Session expired. Prepare a new cart.</p>
             ) : (
@@ -182,7 +119,7 @@ function StoreCart({ order, state, allowLink, approved }) {
 }
 export default function Checkout({ lines, brief, live, user, onClose, status }) {
   const sum = orderSummary(lines, brief.zip)
-  const [ok, setOK] = useState(sum.total <= brief.budget)
+  const automated = sum.orders.filter(order => CART_STORES.includes(order.store))
   const [states, setStates] = useState({})
   const pending = Object.values(states).some((s) => s.pending)
   const ref = useRef(null)
@@ -202,7 +139,7 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
     ref.current = ctrl
     setStates({})
     await Promise.all(
-      sum.orders.map(async ({ store, lines }) => {
+      automated.map(async ({ store, lines }) => {
         const update = (patch) => setStates((s) => ({ ...s, [store]: { ...s[store], ...patch } }))
         update({ pending: true, message: 'Requesting private browser…' })
         try {
@@ -260,8 +197,7 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
       </p>
       {sum.orders.map((o) => (
         <StoreCart
-          approved={ok}
-          allowLink={ok && (!live || !user || states[o.store]?.error)}
+          allowLink={!live || !user || states[o.store]?.error}
           order={o}
           state={states[o.store]}
           key={o.store}
@@ -279,29 +215,25 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
         <b>Estimated total</b>
         <b>{money(sum.total, true)}</b>
       </div>
-      <AgentCard sum={sum} budget={brief.budget} onChange={setOK} />
-      <BiltDemo user={user} status={status} lines={lines} approved={ok} />
-      {!ok && (
-        <p className="form-error">Cart preparation paused. Check your Bilt preview limit or edit your list.</p>
-      )}
+      <BiltCheckout user={user} status={status} lines={lines} />
       <p className="small muted">
         {live
           ? 'String checks private carts. Remote views expire in five minutes and may be recorded. Never sign in or pay in remote views. Complete purchases only on retailer sites.'
           : 'Live browser sessions require a connected String server. Use the product links to shop directly.'}
       </p>
-      {live &&
+      {live && automated.length > 0 &&
         (pending ? (
           <button className="btn btn-block" onClick={() => ref.current.abort()}>
             Stop preparing carts
           </button>
         ) : (
-          <button className="btn btn-primary btn-block btn-lg" disabled={!ok} onClick={start}>
+          <button className="btn btn-primary btn-block btn-lg" onClick={start}>
             <ShoppingBag size={16} />
             {!user
               ? 'Sign in to prepare carts'
               : Object.keys(states).length
                 ? 'Prepare fresh carts'
-                : 'Add all to retailer carts'}
+                : automated.length === sum.orders.length ? 'Add all to retailer carts' : 'Prepare supported retailer carts'}
           </button>
         ))}
     </dialog>

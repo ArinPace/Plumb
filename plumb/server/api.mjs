@@ -3,9 +3,10 @@ import { biltConfigured, checkBiltConnection, biltWebhook } from './bilt.mjs'
 import { biltHostedConfigured, hostedSession, hostedWebhook } from './hosted.mjs'
 import { account, requireUser, authMode } from './account.mjs'
 import { prepareCart } from './cart.mjs'
+import { inspiration } from './inspiration.mjs'
 import { floorplans, revise } from './planner.mjs'
 import { constraintsValid } from '../src/lib/sizes.js'
-import { KINDS, roomById, styleName } from '../src/lib/catalog.js'
+import { SHOPPING_STORES, KINDS, roomById, styleName } from '../src/lib/catalog.js'
 
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
 const reply = (body, status = 200) => Response.json(body, { status, headers })
@@ -43,10 +44,15 @@ function checkBrief(b) {
       b.budget <= 1000000 &&
       arr(b.kinds, (x) => Object.hasOwn(KINDS, x), Object.keys(KINDS).length) &&
       constraintsValid(b) &&
+      (!b.inspiration?.direction || (
+        arr(b.inspiration.direction.terms, x => /^[a-z0-9][a-z0-9 -]{1,31}$/i.test(x), 8) &&
+        arr(b.inspiration.direction.styles, x => Object.hasOwn(styleName, x), 2) &&
+        arr(b.inspiration.direction.colors, x => /^#[a-f0-9]{6}$/i.test(x), 5)
+      )) &&
       b.kinds.length &&
       arr(b.styles, (x) => Object.hasOwn(styleName, x), 6) &&
       arr(b.colors, (x) => /^#[a-f0-9]{6}$/i.test(x)) &&
-      arr(b.stores, (x) => ['ikea', 'article', 'nathan', 'wayfair'].includes(x), 4) &&
+      arr(b.stores, (x) => SHOPPING_STORES.includes(x), SHOPPING_STORES.length) &&
       b.stores.length &&
       (!b.zip || /^\d{5}$/.test(b.zip)),
     'Check the room, budget, pieces, stores and ZIP.',
@@ -104,7 +110,7 @@ export async function handle(request) {
     }
     const user = await requireUser(request)
     if (path === 'watch') return await (await import('./watch.mjs')).watch(request, user)
-    if (!['search', 'cart', 'plans', 'revise', 'bilt', 'hosted'].includes(path))
+    if (!['search', 'cart', 'plans', 'revise', 'inspiration', 'bilt', 'hosted'].includes(path))
       return reply({ error: 'Not found.' }, 404)
     if (request.method !== 'POST' || request.headers.get('content-type')?.split(';')[0] !== 'application/json')
       return reply({ error: 'Send a JSON POST.' }, 405)
@@ -114,11 +120,15 @@ export async function handle(request) {
     ensure(raw.length < 64000, 'Request too large.')
     const b = JSON.parse(raw)
     ensure(b && typeof b === 'object', 'Invalid input.')
-    await limit(user, path, { cart: 10, search: 48, plans: 8, revise: 40, bilt: 8, hosted: 8 }[path])
+    await limit(user, path, { cart: 10, search: 48, plans: 8, revise: 40, inspiration: 48, bilt: 8, hosted: 8 }[path])
     const signal = AbortSignal.any([
       request.signal,
       AbortSignal.timeout(path === 'cart' && !onNetlify() ? 150000 : 50000),
     ])
+    if (path === 'inspiration') {
+      if (b.action !== 'interpret' && !live) return reply({ error: 'Live inspiration search requires a String connection.' }, 503)
+      return reply(await inspiration(b, signal))
+    }
     if (path === 'bilt') {
       // This web client cannot exchange the mobile kit's cst_ token. Never expose it.
       return reply(await checkBiltConnection(user, b, signal))

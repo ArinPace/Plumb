@@ -90,6 +90,11 @@ export default function Finds({
         )}
       </section>
 
+      {!!results?.targetLinks?.length && <details className="target-links">
+        <summary>More furniture at Target</summary>
+        <p>Check these listings at Target for current prices, dimensions and availability.</p>
+        <ul>{results.targetLinks.map(item => <li key={item.url}><a href={item.url} target="_blank" rel="noreferrer">{item.name} ↗</a></li>)}</ul>
+      </details>}
       {results && !ranked.length && (
         <div className="empty">
           <h3 className="h-md">Nothing fits that brief</h3>

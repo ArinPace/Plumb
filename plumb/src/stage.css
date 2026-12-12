@@ -227,3 +227,7 @@
     flex: 1;
   }
 }
+@container viewport (width < 420px) {
+  .studio-controls { max-width: calc(100% - 12px); right: 6px; gap: 0; }
+  .studio-controls button { padding: 0 6px; gap: 3px; }
+}

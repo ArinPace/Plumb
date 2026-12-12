@@ -2,6 +2,8 @@ import collection from './collection.json'
 import { storeById } from './catalog.js'
 import { rank } from './suggest.js'
 
+export const savedStores = new Set(collection.map(p => p.store))
+
 export async function api(path, body, signal) {
   const r = await fetch('/api/' + path, {
     method: body ? 'POST' : 'GET',
@@ -17,12 +19,13 @@ export async function api(path, body, signal) {
 export async function search(brief, read, onEvent, signal, live) {
   const started = performance.now()
   const warnings = []
+  const targetLinks = new Map()
   let listings = []
   if (live) {
     const groups = await Promise.all(
       brief.stores.map(async (store) => {
         onEvent({ store, status: 'running', message: 'Checking listings and dimensions' })
-        const data = { listings: [] }
+        const data = { listings: [], links: 0 }
         try {
           for (let i = 0; i < brief.kinds.length; i += 8) {
             const kinds = brief.kinds.slice(i, i + 8)
@@ -30,11 +33,12 @@ export async function search(brief, read, onEvent, signal, live) {
             const batch = await api('search', { brief: { ...brief, kinds, sizes: subset(brief.sizes), quantities: subset(brief.quantities), stores: [store] } }, signal)
             warnings.push(...(batch.warnings || []))
             data.listings.push(...batch.listings)
+            for (const item of batch.targetLinks || []) { targetLinks.set(item.url, item); data.links++ }
           }
           onEvent({
             store,
-            status: data.listings.length ? 'done' : 'error',
-            message: data.listings.length + ' verified listings',
+            status: data.listings.length || data.links ? 'done' : 'error',
+            message: data.listings.length + ' verified listings' + (data.links ? ' · ' + data.links + ' links to review' : ''),
             kept: data.listings.length,
           })
           return data.listings
@@ -49,7 +53,7 @@ export async function search(brief, read, onEvent, signal, live) {
     listings = groups.flat()
   } else {
     listings = collection
-    for(const id of ['article','wayfair']) if(brief.stores.includes(id)) warnings.push('Use live search for '+storeById[id].name+'.')
+    for(const id of brief.stores) if(!savedStores.has(id)) warnings.push('Use live search for '+storeById[id].name+'.')
     for (const store of brief.stores) onEvent({ store, status: 'done', message: 'Stored listings' })
   }
   const ranked = rank(
@@ -57,5 +61,5 @@ export async function search(brief, read, onEvent, signal, live) {
     brief,
     read,
   )
-  return { ranked, warnings: [...new Set(warnings)], live, ms: performance.now() - started }
+  return { ranked, targetLinks: [...targetLinks.values()], warnings: [...new Set(warnings)], live, ms: performance.now() - started }
 }

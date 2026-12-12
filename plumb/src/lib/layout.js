@@ -1,6 +1,8 @@
 // Places pieces on the floor the way a designer would start a plan: anchor piece first,
 // then the rest arranged around it. Coordinates are meters; the camera looks down -Z.
 
+import { clampToRoom } from './reconstruct.js'
+
 const deg = (d) => (d * Math.PI) / 180
 
 function footprint(p, rot = 0) {
@@ -14,8 +16,9 @@ function overlaps(a, b) {
 }
 
 // Find the nearest free spot to `near` for a product, given already placed pieces.
-export function freeSpot(product, placed, near, rot = 0, maxZ = -0.8) {
-  if (product.kind === 'rug') return { x: near.x, z: near.z, rot }
+export function freeSpot(product, placed, near, rot = 0, maxZ = -0.8, bounds = null, snap = false) {
+  const fit = (x, z) => clampToRoom({ x, z, rot }, product, bounds, snap)
+  if (product.kind === 'rug') return fit(near.x, near.z)
   const fp = footprint(product, rot)
   const others = placed
     .filter((p) => p.product.kind !== 'rug' && p.placed)
@@ -26,11 +29,12 @@ export function freeSpot(product, placed, near, rot = 0, maxZ = -0.8) {
       const a = (i / steps) * Math.PI * 2
       const x = near.x + Math.cos(a) * ring * 0.35
       const z = Math.min(maxZ, near.z + Math.sin(a) * ring * 0.3)
-      const cand = { x, z, ...fp }
-      if (!others.some((o) => overlaps(cand, o))) return { x, z, rot }
+      const position = fit(x, z)
+      const cand = { ...position, ...fp }
+      if (!others.some((o) => overlaps(cand, o))) return position
     }
   }
-  return { x: near.x, z: near.z, rot }
+  return fit(near.x, near.z)
 }
 
 // Arrange a whole set around a center point. items: [{ uid, product }]

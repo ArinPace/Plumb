@@ -7,11 +7,14 @@ export const STORES = [
   { id: 'nathan', name:'Nathan James', domain:'nathanjames.com', band:'$$', lead:7, shipping:0 },
   { id: 'article', name: 'Article', domain: 'article.com', band: '$$', lead: 7, shipping: 49 },
   { id: 'wayfair', name:'Wayfair', domain:'wayfair.com', band:'$$', lead:7, shipping:0 },
+  { id: 'target', name: 'Target', domain: 'target.com', band: '$–$$', lead: 7, shipping: 0 },
   { id: 'burrow', name: 'Burrow', domain: 'burrow.com', band: '$$', lead: 6, shipping: 0 },
   { id: 'westelm', name: 'West Elm', domain: 'westelm.com', band: '$$$', lead: 10, shipping: 79 },
   { id: 'cb2', name: 'CB2', domain: 'cb2.com', band: '$$$', lead: 12, shipping: 99 },
   { id: 'rnb', name: 'Room & Board', domain: 'roomandboard.com', band: '$$$$', lead: 14, shipping: 129 },
 ]
+export const CART_STORES = ['ikea', 'nathan', 'article', 'wayfair']
+export const SHOPPING_STORES = [...CART_STORES, 'target']
 export const storeById = Object.fromEntries(STORES.map((s) => [s.id, s]))
 
 export const STYLES = [

@@ -7,14 +7,11 @@ import {
   ArrowUp,
   Camera,
   Upload,
-  Ruler,
-  ScanLine,
   Check,
-  X,
   ArrowUpRight,
 } from 'lucide-react'
 import { STYLES, money, KINDS } from '../lib/catalog.js'
-import { boxRoom, profile } from '../lib/rooms.js'
+import { profile } from '../lib/rooms.js'
 
 const photos = {
   minimal: '1600210492486-724fe5c67fb0',
@@ -38,25 +35,13 @@ export function Start({
   onUpload,
   onSample,
   onOffice,
-  onScan,
   style,
-  manual,
   user,
   live,
   roomType,
   planAddon,
   planOnly,
 }) {
-  const [dialog, show] = useState('')
-  const [sizes, set] = useState([5, 4, 2.7])
-  const [unit, units] = useState('m')
-  const [failure, warn] = useState('')
-  const scale = unit === 'm' ? 1 : 0.3048
-  const measure = () => {
-    const d = sizes.map((n) => Number(n) * scale)
-    if (d.every((v) => v >= 1.49 && v <= 20.01)) manual(boxRoom(...d))
-    else warn('Enter measurements between 1.5 and 20 meters.')
-  }
   return (
     <div className="journey">
       <div className="inspiration">
@@ -81,7 +66,7 @@ export function Start({
               <span className="overline">Plumb studio</span>
               <h2>Plan your space.</h2>
               <p>
-                Start with an address, photos or measurements. Compare furnished 3D rooms and shop the pieces
+                Start with four photos and an optional floor plan. Compare furnished 3D rooms and shop the pieces
                 within your budget.
               </p>
               {auth && (
@@ -129,10 +114,10 @@ export function Start({
                     '',
                     'We’ll tailor the furniture list to your space.',
                     'Set your budget, pieces and delivery preferences.',
-                    'Choose up to two styles and any colors you love.',
+                    'Choose a style, describe your own idea or attach a design you love.',
                     auth
                       ? 'Add four room photos, one per wall, or use your camera. You can attach a floor plan to the same scan.'
-                      : 'Upload photos or enter your measurements.',
+                      : 'Upload four photos, one per wall.',
                   ][step]
                 }
               </p>
@@ -157,16 +142,6 @@ export function Start({
                   </button>
                   {planAddon}
                   {planOnly && <button className="link-btn" onClick={planOnly}>Design with floor plan only</button>}
-                  <button className="btn btn-lg" onClick={() => show('measure')}>
-                    <Ruler size={17} />
-                    Enter dimensions
-                  </button>
-                  <button className="link-btn" onClick={() => manual({ ...boxRoom(5.4, 4.3), sample:true })}>
-                    Use a 5.4 × 4.3 m example
-                  </button>
-                  <button className="link-btn" onClick={onScan}>
-                    <ScanLine size={16} /> Test a four-photo scan
-                  </button>
                 </div>
               )}
               {error && <p role="alert">{error}</p>}
@@ -174,59 +149,7 @@ export function Start({
           )}
         </div>
       </div>
-      {dialog && (
-        <div className="sheet-backdrop" onClick={() => show('')}>
-          <div
-            className="sheet starter-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Room dimensions"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="row">
-              <h2>Room dimensions</h2>
-              <button className="icon-btn" aria-label="Close" onClick={() => show('')}>
-                <X />
-              </button>
-            </div>
-            <div className="row">
-              <strong>Rectangular room</strong>
-              <div className="seg">
-                {['m', 'ft'].map((u) => (
-                  <button
-                    className={'seg-btn ' + (u === unit ? 'on' : '')}
-                    key={u}
-                    onClick={() => {
-                      set(sizes.map((n) => +((n * scale) / (u === 'm' ? 1 : 0.3048)).toFixed(3)))
-                      units(u)
-                    }}
-                  >
-                    {u}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="size-grid">
-              {['Width', 'Depth', 'Height'].map((v, i) => (
-                <label key={v}>
-                  {v} ({unit})
-                  <input
-                    type="number"
-                    className="studio-input"
-                    step="any"
-                    value={sizes[i]}
-                    onChange={(e) => set(sizes.map((x, j) => (j === i ? e.target.value : x)))}
-                  />
-                </label>
-              ))}
-            </div>
-            {failure && <p className="form-error">{failure}</p>}
-            <button className="btn btn-primary btn-lg" onClick={measure}>
-              Build room <ArrowRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
+
     </div>
   )
 }
@@ -242,6 +165,7 @@ export function Concepts({ results, index, choose, revise, busy, brief, useSaved
         <h2>Room designs</h2>
         <span className="small muted">{results.live ? 'String results' : 'Dec 12, 2026 prices'}</span>
       </div>
+      {brief.inspiration?.direction && <p className="small">{brief.inspiration.direction.summary}</p>}
       {results.designs?.length ? (
         <>
           <div className="concept-grid">

@@ -39,8 +39,50 @@ async function hasDrawing(page) {
     return colors.size > 22
   })
 }
+async function signedInspiration(context) {
+  // This local browser has no String credential. Provide fixed search results and
+  // exercise the actual signed interpreter, attach/remove controls and project persistence.
+  const page = await context.newPage()
+  const pin = { source: 'Pinterest', url: 'https://www.pinterest.com/pin/17944098512927269/',
+    title: 'Cosmic bedroom', image: '', description: 'Midnight blue with silver accents' }
+  const journal = { source: 'Architectural Digest',
+    url: 'https://www.architecturaldigest.com/gallery/midcentury-modern-bedrooms-that-will-never-go-out-of-style',
+    title: 'Midcentury bedrooms', image: '', description: 'Walnut furniture and linen' }
+  await page.route('**/api/status', async route => {
+    const response = await route.fetch()
+    return route.fulfill({ json: { ...await response.json(), live: true } })
+  })
+  await page.route('**/api/inspiration', route => {
+    const body = route.request().postDataJSON()
+    if (body.action === 'interpret') return route.continue()
+    return route.fulfill({ json: { results: body.action === 'link' ? [journal] : [pin] } })
+  })
+  await page.goto(base)
+  const click = name => page.getByRole('button', { name, exact: true }).first().click()
+  await page.getByRole('radio', { name: 'Bedroom' }).click()
+  await click('Continue')
+  await click('Add Bed')
+  await click('Continue')
+  const field = page.getByLabel('Find a design reference')
+  await field.fill('space themed bedroom')
+  await field.press('Enter')
+  await click('Attach Cosmic bedroom')
+  await field.fill(journal.url)
+  await click('Find link')
+  await click('Attach Midcentury bedrooms')
+  await click('Remove Midcentury bedrooms')
+  await page.getByLabel('Describe your idea').fill('Space-themed with brushed metal')
+  await click('Continue')
+  await page.getByRole('heading', { name: 'Show us your room.' }).waitFor()
+  assert.equal((await project(page)).brief.inspiration.references[0].url, pin.url)
+  await page.reload()
+  assert.equal((await project(page)).brief.inspiration.direction.engine, 'local')
+  assert.deepEqual((await project(page)).brief.kinds, ['bed'])
+  await page.close()
+}
 async function signedRoom(browser) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const page = await context.newPage()
   const click = (name) => page.getByRole('button', { name, exact: true }).first().click()
   await page.goto(base)
   await click('Sign in with email')
@@ -49,8 +91,12 @@ async function signedRoom(browser) {
   await click('Get local code')
   await page.getByLabel('Sign-in code').fill(await page.locator('.pa-local b').innerText())
   await dialog.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await signedInspiration(context)
   await page.getByRole('radio', { name: 'Bedroom', exact: true }).click()
   await click('Continue')
+  assert.deepEqual((await project(page)).brief.kinds, [])
+  assert.equal(await page.locator('.piece-library button').count(), 44)
+  await click('Add Bed')
   await page.getByLabel('Bed size', { exact: true }).selectOption('Twin')
   await page.getByLabel('Bed quantity', { exact: true }).selectOption('2')
   await click('Continue')
@@ -139,7 +185,7 @@ async function signedRoom(browser) {
     photoBefore,
   )
   assert.deepEqual([restored.room.width, restored.room.depth].sort(), [4, 5])
-  await page.close()
+  await context.close()
   console.log(
     'Four-wall photo inference, NYU plan attachment, calibrated listing fixture, save and reopen passed',
   )
@@ -190,6 +236,11 @@ async function run(software) {
     // Top-view tags are projected from the exact world center of each piece.
     const uid = await tag.getAttribute('data-uid')
     const before = (await project(page)).lines.find((l) => l.uid === uid).placed
+    const snap = page.getByRole('button', { name: 'Snap to grid (10 cm)' })
+    assert.equal(await snap.getAttribute('aria-pressed'), 'false')
+    await snap.click()
+    assert.equal(await snap.getAttribute('aria-pressed'), 'true')
+    assert.deepEqual((await project(page)).lines.find(l => l.uid === uid).placed, before)
     const c = await tag.boundingBox()
     await click('Tags')
     const origin = { x: c.x + c.width / 2, y: c.y + c.height / 2 + 9 }
@@ -202,7 +253,17 @@ async function run(software) {
       Math.hypot(after.x - before.x, after.z - before.z) > 0.01,
       'drag did not move selected furniture',
     )
+    assert.ok([after.x, after.z].every(v => Math.abs(v * 10 - Math.round(v * 10)) < 1e-7))
+    await page.keyboard.press('ArrowLeft')
+    const nudge = (await project(page)).lines.find(l => l.uid === uid).placed
+    assert.equal(Math.round((after.x - nudge.x) * 100), 10)
+    await snap.click()
+    await page.keyboard.press('ArrowRight')
+    const free = (await project(page)).lines.find(l => l.uid === uid).placed
+    assert.equal(Math.round((free.x - nudge.x) * 100), 5)
+    await snap.click()
     await click('Reset camera')
+    await shot(page, software ? 'snap-software' : 'snap-webgl')
     const frame = await canvas.boundingBox()
     const initial = await canvas.evaluate((el) => el.toDataURL())
     await page.mouse.move(frame.x + frame.width * 0.13, frame.y + frame.height * 0.22)
@@ -233,10 +294,12 @@ async function run(software) {
       await direct.getAttribute('href'),
       'https://nathanjames.com/cart/40110879014998:1,40526020313174:1,41608875671638:1?storefront=true',
     )
-    await page.locator('summary').first().click()
-    await page.locator('.agent input[type=number]').fill('50')
-    await page.waitForSelector('.checkout-dialog .form-error')
-    assert.equal(await direct.count(), 0)
+    const checkout = page.getByRole('region', { name: 'Bilt Checkout' })
+    assert.equal(await checkout.count(), 1)
+    assert.equal(await page.getByText(/agent card|proposed pts|example sponsor|checkout limit/i).count(), 0)
+    if (!features.hosted) assert.equal(await checkout.getByRole('link', { name: /Preview Bilt Checkout/ }).getAttribute('href'), 'https://developers.bilt.com/playground/')
+    assert.equal(await direct.count(), 1)
+    await shot(page, 'checkout')
     await page.locator('.checkout-dialog .icon-btn').click()
     if (!software) {
       await canvas.evaluate((el) =>
@@ -246,6 +309,9 @@ async function run(software) {
       await page.waitForTimeout(220)
       assert.ok(await hasDrawing(page), 'blank after WebGL context loss')
     }
+    await page.reload()
+    assert.equal(await snap.getAttribute('aria-pressed'), 'true')
+    const example = (await project(page)).room
     await click('New room')
     await click('Clear')
     await page.setViewportSize({ width: 390, height: 844 })
@@ -262,15 +328,20 @@ async function run(software) {
         assert.equal(await page.locator('.inspiration img').getAttribute('src'), '/' + id + '.jpg')
     }
     await click('Continue')
+    assert.deepEqual((await project(page)).brief.kinds, [])
+    assert.equal(await page.locator('.piece-library button').count(), 44)
+    await shot(page, 'furniture-empty-mobile')
+    await click('Add Bed')
     await page.getByLabel('Bed size', { exact: true }).selectOption('Twin')
     await page.getByLabel('Bed quantity', { exact: true }).selectOption('2')
-    for (const k of ['Nightstand', 'Rug', 'Dresser']) await click('Remove ' + k)
-    await click('Browse all furniture')
+    await click('Add Nightstand')
+    assert.equal(await page.getByLabel('Nightstand quantity').inputValue(), '1')
+    await click('Remove Nightstand')
     for (const name of ['Wardrobe', 'Desk']) {
       await page.getByRole('searchbox', { name: 'Search furniture' }).fill(name)
       await click('Add ' + name)
     }
-    await click('Close furniture catalog')
+    await page.getByRole('searchbox', { name: 'Search furniture' }).fill('')
     for (const width of [1440, 1366, 683, 390]) {
       await page.setViewportSize({ width, height: 844 })
       for (const selector of ['.piece-row', '.piece-controls select', '.check-name', '.field .label']) {
@@ -281,12 +352,29 @@ async function run(software) {
     }
     await shot(page, 'preferences-mobile')
     await click('Continue')
+    await page.getByLabel('Describe your idea').fill('Space-themed bedroom')
+    await click('Interpret design idea')
+    await page.getByText('Local interpretation', { exact: true }).waitFor()
+    assert.ok((await project(page)).brief.inspiration.direction.terms.includes('silver'))
+    assert.equal(await page.getByLabel('Find a design reference').count(), 1)
+    await shot(page, 'inspiration-mobile')
     await click('Japandi')
     assert.match(await page.locator('.inspiration img').getAttribute('src'), /bedroom-japandi/)
     await click('Continue')
+    assert.equal(await page.getByRole('button', { name: 'Use a 5.4 × 4.3 m example' }).count(), 0)
+    assert.equal(await page.getByRole('button', { name: 'Test a four-photo scan' }).count(), 0)
     await shot(page, 'room-input-mobile')
-    await click('Enter dimensions')
-    await click('Build room')
+    assert.equal(await page.getByRole('button', { name: 'Enter dimensions' }).count(), 0)
+    // Reopen the example shell with the custom brief to exercise generated layouts.
+    // The signed-in check below uses the actual four-photo reconstruction.
+    await page.evaluate(room => {
+      const project = JSON.parse(sessionStorage.getItem('plumb.studio.v1'))
+      project.room = room
+      sessionStorage.setItem('plumb.studio.v1', JSON.stringify(project))
+    }, example)
+    await page.reload()
+    await page.getByRole('tab', { name: 'Brief', exact: true }).click()
+    await click('Generate designs')
     await page.waitForSelector('.concept-grid button')
     let saved = await project(page)
     assert.equal(

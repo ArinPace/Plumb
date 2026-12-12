@@ -6,11 +6,10 @@ import Finds from './components/Finds.jsx'
 import Schedule from './components/Schedule.jsx'
 import Checkout from './components/Checkout.jsx'
 import Tape from './components/Tape.jsx'
-import { KINDS, STORES, CATALOG, roomById, money } from './lib/catalog.js'
+import { KINDS, STORES, SHOPPING_STORES, roomById, money } from './lib/catalog.js'
 import { analyzePhoto, downscale, loadImage } from './lib/analyze.js'
-import { renderSampleScan } from './lib/offscreen.js'
 import { matchesBrief, rank } from './lib/suggest.js'
-import { search, api } from './lib/string.js'
+import { search, api, savedStores } from './lib/string.js'
 import { freeSpot } from './lib/layout.js'
 import { orderSummary } from './lib/orders.js'
 import { estimateDepth, segment } from './lib/depth.js'
@@ -35,7 +34,7 @@ const DEFAULT_BRIEF = {
   budget: 3000,
   zip: '',
   stores: ['ikea'],
-  kinds: ['sofa', 'coffee', 'rug', 'armchair'],
+  kinds: [],
   quantities: {},
   sizes: {},
 }
@@ -115,6 +114,7 @@ export default function App() {
   const [snapshot, setSnapshot] = useState(null)
   const [view, setView] = useState('model')
   const [occlusion, setOcclusion] = useState(true)
+  const [snapToGrid, setSnapToGrid] = useState(saved.snapToGrid === true)
   const [measureMode, setMeasureMode] = useState(false)
   const stageRef = useRef(null)
   const fileRef = useRef(null)
@@ -141,7 +141,7 @@ export default function App() {
     setBrief(next)
   }
   function project() {
-    const data = { version: 1, scan, room, floorPlan, read, brief, lines, results, run, design }
+    const data = { version: 1, scan, room, floorPlan, read, brief, lines, results, run, design, snapToGrid }
     if (new Blob([JSON.stringify(data)]).size > 3500000) {
       if (!room) return null
       return { ...data, scan: null }
@@ -160,6 +160,7 @@ export default function App() {
     setRead(data.read)
     photoPalette.current = data.read
     setResults(data.results)
+    setSnapToGrid(data.snapToGrid === true)
     setDesign(data.design || 0)
     setScan(data.scan)
     setView('model')
@@ -173,7 +174,7 @@ export default function App() {
     } catch {
       sessionStorage.removeItem(STORAGE_KEY)
     }
-  }, [scan, room, floorPlan, read, brief, lines, results, run, design])
+  }, [scan, room, floorPlan, read, brief, lines, results, run, design, snapToGrid])
 
   // ---- the scan: models per photo, then the box fit ----
   const shots = scan ? scan.shots : []
@@ -447,7 +448,7 @@ export default function App() {
         : null,
     [shotDepth, rawTick, photo && photo.src, calib.h, calib.tilt, calib.fov],
   )
-  const bounds = room ? roomBounds(room) : null
+  const bounds = useMemo(() => roomBounds(room), [room])
   const existing = useMemo(
     () =>
       room
@@ -594,20 +595,6 @@ export default function App() {
     startScan(list, { camHeight: 1.5 })
   }
 
-  const useSample = async () => {
-    setLoadingPhoto(true)
-    await new Promise((r) => setTimeout(r, 30))
-    const list = await renderSampleScan(CATALOG).catch(() => null)
-    setLoadingPhoto(false)
-    if (!list) {
-      setPhotoError(
-        'This browser can’t draw 3D, so the sample room isn’t available. You can still scan with photos.',
-      )
-      return
-    }
-    startScan(list, { sample: true })
-  }
-
   function showStage() {
     if (window.matchMedia('(max-width:860px)').matches)
       requestAnimationFrame(() => document.querySelector('.stage-area')?.scrollIntoView({ block: 'start' }))
@@ -714,7 +701,7 @@ export default function App() {
         !next.kinds.length ||
         !next.stores.length ||
         next.budget < 1 ||
-        next.stores.some((s) => !['ikea', 'article', 'nathan', 'wayfair'].includes(s))
+        next.stores.some((s) => !SHOPPING_STORES.includes(s))
       )
         throw Error('Choose a supported store, at least one piece and a positive budget.')
       const note =
@@ -754,7 +741,7 @@ export default function App() {
     rememberPlan(null)
     const space = exampleRoom()
     freshRoom(space)
-    const stores = brief.stores.filter((s) => !['article', 'wayfair'].includes(s))
+    const stores = brief.stores.filter((s) => savedStores.has(s))
     const b = office
       ? {
           ...DEFAULT_BRIEF,
@@ -764,7 +751,7 @@ export default function App() {
           budget: 900,
           kinds: ['desk', 'chair', 'shelf'],
         }
-      : { ...brief, stores: stores.length ? stores : ['ikea'] }
+      : { ...brief, kinds: brief.kinds.length ? brief.kinds : roomById[brief.room].kinds.slice(0, 4), stores: stores.length ? stores : ['ikea'] }
     setBrief(b)
     runSearch(false, b, space, [])
   }
@@ -802,11 +789,7 @@ export default function App() {
       uid: id,
       product,
       placed: room
-        ? clampToRoom(
-            freeSpot(product, [...existing, ...lines], at || center(), 0, bounds.maxZ - 0.3),
-            product,
-            bounds,
-          )
+        ? freeSpot(product, [...existing, ...lines], at || center(), 0, bounds.maxZ - 0.3, bounds, snapToGrid)
         : null,
     }
     setLines((ls) => [...ls, line])
@@ -822,8 +805,10 @@ export default function App() {
   }
 
   const onPlace = useCallback((id, placed) => {
-    setLines((ls) => ls.map((l) => (l.uid === id ? { ...l, placed } : l)))
-  }, [])
+    setLines((ls) => ls.map((l) => l.uid === id
+      ? { ...l, placed: clampToRoom(placed, l.product, bounds, snapToGrid) }
+      : l))
+  }, [bounds, snapToGrid])
   const conflict = useMemo(
     () =>
       room &&
@@ -849,17 +834,8 @@ export default function App() {
     if (!line) return
     onPlace(
       id,
-      clampToRoom(
-        freeSpot(
-          line.product,
-          [...existing, ...lines.filter((l) => l.uid !== id)],
-          center(),
-          0,
-          bounds ? bounds.maxZ - 0.3 : -0.8,
-        ),
-        line.product,
-        bounds,
-      ),
+      freeSpot(line.product, [...existing, ...lines.filter((l) => l.uid !== id)], center(),
+        0, bounds ? bounds.maxZ - 0.3 : -0.8, bounds, snapToGrid),
     )
     setSelected(id)
   }
@@ -933,6 +909,7 @@ export default function App() {
     setSearchError(null)
     setDesign(0)
     setMeasureMode(false)
+    setSnapToGrid(false)
     setCheckoutOpen(false)
     setPhotoError(null)
     setSnapshot(null)
@@ -1248,6 +1225,8 @@ export default function App() {
                 recon={recon}
                 view={view}
                 occlusion={occlusion}
+                snapToGrid={snapToGrid}
+                setSnapToGrid={setSnapToGrid}
                 measureMode={measureMode}
                 room={room}
                 bounds={bounds}
@@ -1266,7 +1245,6 @@ export default function App() {
               onUpload={() => fileRef.current?.click()}
               onSample={() => tryExample()}
               onOffice={() => tryExample(true)}
-              onScan={useSample}
               style={brief.styles.at(-1) || 'minimal'}
               step={step}
               go={setStep}
@@ -1275,11 +1253,6 @@ export default function App() {
               auth={status.auth}
               planAddon={planAddon}
               planOnly={floorPlan ? designFromPlan : null}
-              manual={(space) => {
-                rememberPlan(null)
-                freshRoom(space)
-                runSearch(!!(user && status.live), brief, space, [])
-              }}
               user={user}
               live={status.live}
               roomType={brief.room}

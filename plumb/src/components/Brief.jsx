@@ -1,6 +1,9 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import Inspiration from './Inspiration.jsx'
+import { localDirection } from '../lib/inspiration.js'
+import { api, savedStores } from '../lib/string.js'
 import PiecePicker from './PiecePicker.jsx'
-import { ROOMS, STYLES, STORES, money } from '../lib/catalog.js'
+import { ROOMS, STYLES, STORES, SHOPPING_STORES, money } from '../lib/catalog.js'
 import { BRIEF_COLORS, deltaE } from '../lib/color.js'
 const palettes = {
   minimal: ['#f2ebde', '#deccb9', '#c09f7d', '#795948'],
@@ -25,11 +28,45 @@ export default function Brief({
   live,
   user,
 }) {
+  const [interpreting, setInterpreting] = useState(false)
+  const request = useRef(null)
+  const current = useRef(brief)
+  current.current = brief
+  useEffect(() => () => request.current?.abort(), [])
+  async function interpret() {
+    const idea = brief.inspiration
+    if (!idea || idea.direction || (!idea.text?.trim() && !idea.references?.length)) return brief
+    if (request.current) return null
+    const ctrl = new AbortController()
+    request.current = ctrl
+    setInterpreting(true)
+    const text = idea.text || '', references = idea.references || []
+    try {
+      let direction
+      if (user) {
+        const data = await api('inspiration', { action: 'interpret', text, references, room: brief.room }, ctrl.signal)
+          .catch(() => null)
+        direction = data?.direction
+      }
+      if (ctrl.signal.aborted || current.current !== brief) return null
+      const next = { ...brief, inspiration: { ...idea, direction: direction || localDirection(text, references) } }
+      setBrief(next)
+      return next
+    } finally {
+      request.current = null
+      if (!ctrl.signal.aborted) setInterpreting(false)
+    }
+  }
+  async function submit(useLive) {
+    const next = !step || step === 3 ? await interpret() : brief
+    if (next) onSearch(useLive, next)
+  }
   const toggle = (key, value, max) => {
     const cur = brief[key]
     if (cur.includes(value)) setBrief({ ...brief, [key]: cur.filter((v) => v !== value) })
     else setBrief({ ...brief, [key]: max && cur.length >= max ? [...cur.slice(1), value] : [...cur, value] })
   }
+  const stores = STORES.filter(s => live ? SHOPPING_STORES.includes(s.id) : savedStores.has(s.id))
   const zipOk = brief.zip === '' || /^\d{5}$/.test(brief.zip)
   const budgetOk = brief.budget >= 100
   const storesOk = brief.stores.length > 0
@@ -52,7 +89,7 @@ export default function Brief({
       className="panel-body brief"
       onSubmit={(e) => {
         e.preventDefault()
-        if ((step === 1 || !problem) && !searching) onSearch(live)
+        if ((step === 1 || !problem) && !searching && !interpreting) submit(live)
       }}
     >
       {!step && (
@@ -94,10 +131,10 @@ export default function Brief({
                   aria-checked={brief.room === r.id}
                   className={brief.room === r.id ? 'on' : ''}
                   onClick={() =>
-                    setBrief({
+                    brief.room !== r.id && setBrief({
                       ...brief,
                       room: r.id,
-                      kinds: r.kinds.slice(0, 4),
+                      kinds: [],
                       keep: [],
                       quantities: {},
                       sizes: {},
@@ -147,6 +184,8 @@ export default function Brief({
               ))}
             </div>
           </fieldset>
+          <Inspiration brief={brief} setBrief={setBrief} user={user} live={live}
+            interpret={interpret} interpreting={interpreting} />
         </>
       )}
 
@@ -279,11 +318,11 @@ export default function Brief({
             <legend>
               Stores{' '}
               <span className="legend-note">
-                {brief.stores.length} of {live ? 4 : 2}
+                {brief.stores.length} of {stores.length}
               </span>
             </legend>
             <ul className="store-list">
-              {STORES.slice(0, live ? 4 : 2).map((s) => (
+              {stores.map((s) => (
                 <li key={s.id}>
                   <label className="check">
                     <input
@@ -309,7 +348,7 @@ export default function Brief({
             <button
               type="submit"
               className="btn btn-primary btn-block btn-lg"
-              disabled={!!problem || searching || building}
+              disabled={!!problem || searching || building || interpreting}
             >
               {searching
                 ? 'Searching…'
@@ -324,8 +363,8 @@ export default function Brief({
               <button
                 type="button"
                 className="link-btn"
-                disabled={!!problem || searching || building}
-                onClick={() => onSearch(false)}
+                disabled={!!problem || searching || building || interpreting}
+                onClick={() => submit(false)}
               >
                 Use saved prices instead
               </button>
@@ -343,7 +382,7 @@ export default function Brief({
       {step && (
         <div className="next-step">
           {problem && step === 2 && <p role="alert">{problem}</p>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={step === 2 && !!problem}>
+          <button className="btn btn-primary btn-lg btn-block" disabled={interpreting || (step === 2 && !!problem)}>
             Continue <ArrowRight size={16} />
           </button>
         </div>

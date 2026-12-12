@@ -389,49 +389,16 @@
 .cart-line span {
   margin-left: auto;
 }
-.agent {
-  padding: 12px 15px;
+.bilt-checkout {
+  padding: 14px 16px;
   border-radius: 10px;
   background: #eae8e0;
-  font-size: 12px;
-}
-.agent summary {
-  cursor: pointer;
-  font-weight: 650;
-  font-size: 14px;
-}
-.agent summary span {
-  float: right;
-  font-size: 11px;
-  padding: 3px 6px;
-  border-radius: 4px;
-  background: #fffc;
-}
-.agent p {
-  margin: 10px 0;
-}
-.agent .check {
-  margin-top: 10px;
-}
-.agent-face {
-  background: linear-gradient(115deg, #172725, #35483b);
-  color: white;
-  border-radius: 12px;
   display: grid;
-  gap: 16px;
-  padding: 18px;
-  margin: 15px 0;
+  gap: 8px;
+  justify-items: start;
 }
-.agent-face b {
-  font: 500 26px var(--serif);
-}
-.agent-face strong {
-  font: 450 26px var(--serif);
-}
-.agent-face span {
-  font-size: 11px;
-  letter-spacing: 0.045em;
-}
+.bilt-checkout h3 { font-size: 16px; margin: 0; }
+.bilt-checkout p { font-size: 13px; line-height: 1.45; margin: 0; }
 .concepts,
 .loading-studio {
   padding: 20px 20px 0;
@@ -633,3 +600,50 @@
     padding: 17px;
   }
 }
+
+.design-inspiration { display: grid; gap: 8px; min-width: 0; }
+.design-inspiration legend { margin-bottom: 10px; }
+.design-inspiration label, .ref-attached > span { font-size: 12px; font-weight: 600; }
+.design-inspiration textarea, .ref-search input, .ref-sources select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.design-inspiration textarea { width: 100%; min-height: 66px; line-height: 1.5; resize: vertical; }
+.design-inspiration :is(textarea, input, select):focus-visible { outline: 2px solid var(--chalk); outline-offset: 1px; }
+.design-inspiration .interpret-idea { justify-self: start; margin-bottom: 5px; }
+.design-direction { border-left: 2px solid var(--chalk); padding: 2px 10px; margin: 2px 0 8px; font-size: 12px; line-height: 1.45; }
+.design-direction p { margin: 3px 0; }
+.direction-colors { display: flex; gap: 4px; margin-top: 6px; }
+.direction-colors i { height: 12px; width: 26px; border-radius: 3px; box-shadow: inset 0 0 0 1px #0001; }
+.ref-search { position: relative; display: flex; align-items: center; gap: 6px; }
+.ref-search > svg { position: absolute; left: 10px; pointer-events: none; color: var(--muted); }
+.ref-search input { min-width: 0; flex: 1; height: 38px; padding-left: 32px; font-size: 13px; }
+.ref-search .btn { flex-shrink: 0; }
+.ref-sources { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.ref-sources select { max-width: 100%; width: auto; padding: 5px 8px; font-size: 12px; }
+.ref-sources small, .ref-results small { color: var(--muted); font-size: 11px; }
+.ref-results { padding: 0; margin: 4px 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 9px; }
+.ref-results li { min-width: 0; display: flex; flex-direction: column; align-items: start; gap: 4px; }
+.ref-results a { width: 100%; text-decoration: none; }
+.ref-preview { display: grid; place-items: center; overflow: hidden; border-radius: 7px; background: #e7e4db; color: #485a51; }
+.ref-preview img { width: 100%; height: 100%; object-fit: cover; }
+.ref-preview > span { font-family: var(--serif); font-size: 14px; text-align: center; line-height: 1; }
+.ref-results .ref-preview { width: 100%; aspect-ratio: 4/3; }
+.ref-results small { display: block; margin-top: 5px; }
+.ref-results strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 12px; line-height: 1.35; }
+.ref-attach { display: inline-flex; gap: 3px; align-items: center; margin-top: auto; background: transparent; border: 1px solid var(--rule); color: var(--chalk); border-radius: 14px; padding: 3px 9px; font-size: 12px; }
+.ref-attached { display: grid; gap: 6px; margin-top: 4px; }
+.ref-attached > div { display: grid; align-items: center; grid-template-columns: 40px minmax(0,1fr) 30px; gap: 8px; font-size: 12px; }
+.ref-attached .ref-preview { width: 40px; height: 40px; }
+.ref-attached .ref-preview > span { font-size: 9px; }
+.ref-attached a { overflow-wrap: anywhere; }
+
+.target-links { font-size: 13px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.target-links summary { color: var(--chalk); cursor: pointer; font-weight: 600; }
+.target-links p { margin: 8px 0; }
+.target-links ul { margin: 0; padding-left: 18px; }
+.target-links li { margin: 5px 0; }

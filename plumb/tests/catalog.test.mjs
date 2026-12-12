@@ -275,3 +275,45 @@ test('Shopify product JSON prices are cents, stock must match one unambiguous av
   assert.equal(productURL('https://nathanjames.com/cart/123:1'), null)
   assert.equal(productURL(url + '.js'), null)
 })
+
+test('Target uses the selected TCIN, its assembled dimensions and its own price', () => {
+  const sku = '86806499', parent = '52651666'
+  const url = 'https://www.target.com/p/loring-desk/-/A-' + parent + '?preselect=' + sku + '&ref=search'
+  assert.equal(productURL(url), 'https://www.target.com/p/-/A-' + sku)
+  assert.equal(productURL('https://target.com.example.com/p/-/A-' + sku), null)
+  assert.equal(productURL(url.replace(sku, 'all-colors')), null)
+  const option = { tcin: sku, item: { product_description: {
+    title: 'Loring Wood Writing Desk Oak', bullet_descriptions: [
+      '<b>Dimensions (Overall):</b> 30 Inches (H) x 42 Inches (W) x 20 Inches (D)',
+    ] }, enrichment: { image_info: { primary_image: { url: 'https://target.scene7.com/is/image/Target/desk' } } },
+  } }
+  const doc = children => '<script id="__NEXT_DATA__" type="application/json">' + JSON.stringify({ children }) + '</script>'
+  const other = { ...option, tcin: parent, price: { current_retail: 12 } }
+  assert.equal(parseListing(url, doc([other, option]) + 'free shipping $35', 'desk'), null)
+  const result = parseListing(url, doc([other, { ...option, price: { current_retail: 130 } }]), 'desk')
+  assert.equal(result.sku, sku)
+  assert.equal(result.price, 130)
+  assert.deepEqual(result.dims, { w: 106.7, d: 50.8, h: 76.2 })
+  assert.equal(result.image, 'https://target.scene7.com/is/image/Target/desk')
+  assert.equal(result.availability, 'unknown')
+  assert.equal(parseListing(url, doc([option]) + 'TCIN: 99999999 <span data-test="product-price">$15.00</span>', 'desk'), null)
+})
+
+test('Target discovery exposes unpriced source links separately and only ranks verified listings', async t => {
+  const ready = 'https://www.target.com/p/-/A-91888881', review = 'https://www.target.com/p/-/A-91888882'
+  withString(t, (endpoint, body) => {
+    if (endpoint.endsWith('/search')) {
+      assert.equal(body.searchType, 'images')
+      assert.match(body.query, /site:target.com\/p\//)
+      return Response.json({ images: [{ url: ready, title: 'Blue velvet lounge chair' }, { url: review, title: 'Oak accent chair' }] })
+    }
+    if (body.url !== ready) return new Response('<h1>Oak accent chair</h1>Free shipping $35')
+    return new Response(schema({ '@type': 'Product', url: ready, sku: '91888881', name: 'Blue velvet lounge chair',
+      width: '30 in', height: '32 in', depth: '29 in', offers: { price: 130, priceCurrency: 'USD' } }))
+  })
+  const result = await searchFurniture({ room: 'living', kinds: ['armchair'], stores: ['target'], budget: 500,
+    inspiration: { direction: { terms: ['velvet'] } } })
+  assert.deepEqual(result.listings.map(p => [p.store, p.price]), [['target', 130]])
+  assert.ok(result.targetLinks.some(item => item.url === review))
+  assert.ok(!result.targetLinks.some(item => item.url === ready))
+})

@@ -255,17 +255,31 @@ export function reconstruct(depth, photo, calib) {
   }
 }
 
-// Keep a piece's footprint inside the measured floor.
-export function clampToRoom(placed, product, bounds) {
-  if (!bounds || !placed) return placed
+export const GRID_CM = 10
+
+function fitAxis(value, lo, hi, snap) {
+  if (lo > hi) return (lo + hi) / 2
+  if (snap) {
+    const ticks = 100 / GRID_CM
+    const first = Math.ceil(lo * ticks - 1e-8)
+    const last = Math.floor(hi * ticks + 1e-8)
+    if (first <= last) return Math.min(last, Math.max(first, Math.round(value * ticks))) / ticks
+  }
+  // A snug piece can fit between grid lines without its center landing on one.
+  return Math.min(hi, Math.max(lo, value))
+}
+
+// Keep the rotated footprint inside the measured floor, including when snapping near a wall.
+export function clampToRoom(placed, product, bounds, snap = false) {
+  if (!placed || (!bounds && !snap)) return placed
   const w = product.dims.w / 100, d = product.dims.d / 100
   const r = placed.rot || 0
   const hw = (Math.abs(Math.cos(r)) * w + Math.abs(Math.sin(r)) * d) / 2
   const hd = (Math.abs(Math.sin(r)) * w + Math.abs(Math.cos(r)) * d) / 2
-  const cl = (x, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, x)))
+  const farZ = !bounds ? Infinity : bounds.box ? bounds.maxZ : Math.min(-0.6, bounds.maxZ + 0.6)
   return {
     ...placed,
-    x: cl(placed.x, bounds.minX + hw, bounds.maxX - hw),
-    z: cl(placed.z, bounds.minZ + hd, (bounds.box ? bounds.maxZ : Math.min(-0.6, bounds.maxZ + 0.6)) - hd),
+    x: fitAxis(placed.x, (bounds?.minX ?? -Infinity) + hw, (bounds?.maxX ?? Infinity) - hw, snap),
+    z: fitAxis(placed.z, (bounds?.minZ ?? -Infinity) + hd, farZ - hd, snap),
   }
 }

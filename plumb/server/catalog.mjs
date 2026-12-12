@@ -1,7 +1,9 @@
 // US product discovery only. Dimensions and prices come from individual retailer
 // pages, never search snippets, packaging, reviews or interpolated sample data.
-import { fetchWeb, searchWeb } from './string.mjs'
-import { roomById, SHARES, SET_QTY, KINDS } from '../src/lib/catalog.js'
+import { targetIdentity, targetDetails } from './target.mjs'
+import { fetchWeb, searchWeb, searchImages } from './string.mjs'
+import { roomById, SHARES, SET_QTY, KINDS, SHOPPING_STORES } from '../src/lib/catalog.js'
+import { matchingTerms } from '../src/lib/inspiration.js'
 import { deltaE } from '../src/lib/color.js'
 
 const NATHAN = 'https://nathanjames.com/'
@@ -127,6 +129,7 @@ function identity(input) {
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
   const host = url.hostname.replace(/^www\./, '')
   const path = url.pathname
+  if (host === 'target.com') return targetIdentity(url)
   const handle = host === 'nathanjames.com' && path.match(/^\/products\/([a-z0-9-]{1,200})\/?$/)
   if (handle) return { store: 'nathan', handle: handle[1], url: NATHAN + 'products/' + handle[1] }
   const ikea = host === 'ikea.com' && path.match(/^\/us\/en\/p\/([a-z0-9-]+-s?(\d{8}))\/?$/i)
@@ -165,6 +168,9 @@ function asset(input, store) {
       )
         return u.href
       return
+    }
+    if (store === 'target') {
+      return u.origin === 'https://target.scene7.com' && !u.username && !u.password && u.pathname.startsWith('/is/image/Target/') ? u.href : undefined
     }
     const suffix = store === 'wayfair' ? 'wfcdn.com' : store === 'ikea' ? 'ikea.com' : 'article.com'
     if (
@@ -488,13 +494,13 @@ export function parseListing(input, html, kind) {
   if (id.store === 'nathan') return nathanProduct(id, html, kind)
   const { store, sku } = id
   const products = structured(html).filter((x) => [].concat(x['@type']).includes('Product'))
-  const product = products.find((p) => {
+  const product = store === 'target' ? targetDetails(id, html, products, plain) : products.find((p) => {
     const ref = identity(p.url || p.offers?.url)
     if (ref && (ref.sku !== sku || ref.store !== store)) return false
     if (store === 'ikea' && p.sku && String(p.sku).replace(/\./g, '') !== sku) return false
     return ref || products.length === 1
   })
-  if (!product && (store === 'ikea' || products.length)) return null
+  if (!product && (store === 'ikea' || store === 'target' || products.length)) return null
   const text = plain(html)
   const headline =
     (store === 'wayfair' && html.match(/<h1\b[^>]*>([\s\S]{1,400}?)<\/h1>/i)?.[1]) ||
@@ -604,7 +610,14 @@ async function cached(key, load) {
   return value
 }
 
-async function discover(store, kind, signal) {
+async function discover(store, kind, signal, targetTerms = '') {
+  if (store === 'target') {
+    const hits = await searchImages('site:target.com/p/ ' + KINDS[kind].label + ' ' + targetTerms, { signal })
+    return hits.flatMap(hit => {
+      const ref = identity(hit.url)
+      return ref?.store === 'target' && matches(kind, hit.title) ? [{ url: ref.url, name: hit.title }] : []
+    })
+  }
   if (store === 'nathan') return nathanCollection(kind, signal)
   if (seeds[kind]?.[store]?.length)
     return seeds[kind][store].flatMap((url) =>
@@ -668,10 +681,13 @@ function prioritize(rows, brief, kind) {
     .map((item) => {
       const { color, styles } = appearance(item)
       const affinity = styles.filter((x) => Array.isArray(brief.styles) && brief.styles.includes(x)).length
-      const distance = Math.min(45, ...colors.map((c) => deltaE(c, color)))
+      const direction = brief.inspiration?.direction
+      const palette = [...colors, ...(direction?.colors || [])].filter(c => /^#[0-9a-f]{6}$/i.test(c))
+      const distance = Math.min(45, ...palette.map((c) => deltaE(c, color)))
+      const details = matchingTerms(item, direction).length
       return {
         ...item,
-        score: affinity * 0.5 - distance / 60 - Math.abs((item.price || target) - target) / target,
+        score: Math.min(details, 3) + affinity * 0.5 - distance / 60 - Math.abs((item.price || target) - target) / target,
       }
     })
     .sort((a, b) => b.score - a.score)
@@ -704,8 +720,8 @@ export async function searchFurniture(brief, { signal } = {}) {
   ) {
     throw new Error('Choose a room, a budget and at least one store')
   }
-  const stores = ['ikea', 'nathan', 'article', 'wayfair'].filter((s) => brief.stores.includes(s))
-  if (!stores.length) throw new Error('Choose IKEA, Nathan James or Article for live shopping')
+  const stores = SHOPPING_STORES.filter((s) => brief.stores.includes(s))
+  if (!stores.length) throw new Error('Choose a supported retailer for live shopping')
   const room = roomById[brief.room]
   const kinds =
     Array.isArray(brief.kinds) && brief.kinds.length
@@ -731,13 +747,29 @@ export async function searchFurniture(brief, { signal } = {}) {
       if (!e.message.startsWith('Retailer')) fatal = true
     }
     warnings.add(
-      { ikea: 'IKEA', article: 'Article', wayfair: 'Wayfair', nathan: 'Nathan James' }[store] +
+      { ikea: 'IKEA', article: 'Article', wayfair: 'Wayfair', nathan: 'Nathan James', target: 'Target' }[store] +
         ' · ' +
         (/^(?:Set STRING_API_KEY|String |Retailer |Unexpected retailer)/.test(e.message)
           ? e.message
           : 'Could not verify some items'),
     )
   }
+  // Search once per retailer and batch for the shopper's actual aesthetic. Quotes, sizes
+  // and prices still come from reading the individual product pages below.
+  const terms = (brief.inspiration?.direction?.terms || []).filter(t => typeof t === 'string' && /^[a-z0-9][a-z0-9 -]{1,31}$/i.test(t)).slice(0, 3)
+  const themed = new Map()
+  const domains = { ikea: 'ikea.com/us/en/p/', article: 'article.com/product/', wayfair: 'wayfair.com', nathan: 'nathanjames.com/products/' }
+  if (terms.length) await Promise.all(stores.filter(store => store !== 'target').map(async store => {
+    const type = kinds.slice(0, 3).map(k => KINDS[k].label).join(' OR ')
+    const query = 'site:' + domains[store] + ' (' + type + ') ' + terms.join(' ')
+    try {
+      const hits = await cached(query, () => searchWeb(query, { signal: limit }))
+      themed.set(store, hits.flatMap(h => {
+        const ref = identity(h.url)
+        return ref?.store === store ? [{ url: ref.url, name: h.title }] : []
+      }))
+    } catch (err) { failed(store, err) }
+  }))
   await concurrent(todo, limit, async (task) => {
     const { store, kind } = task
     if (fatal || blocked.has(store)) return
@@ -746,7 +778,11 @@ export async function searchFurniture(brief, { signal } = {}) {
       const hints = collection.filter((p) => p.kind === kind && p.store === store && fitsSize(p, size))
       // Size-specific snapshots guide URL selection only. Every proposed URL is read as a live PDP.
       const useHints = store === 'ikea' && hints.length && (size && size !== 'any' || !['sofa', 'armchair', 'coffee', 'side', 'rug', 'floorlamp', 'shelf', 'plant', 'media', 'nightstand', 'dresser', 'mirror', 'desk', 'chair', 'dtable', 'pouf'].includes(kind))
-      let rows = useHints ? hints : await cached(store + '-' + kind, () => discover(store, kind, limit))
+      const targetTerms = store === 'target' ? [size !== 'any' && size, ...terms].filter(Boolean).join(' ') : ''
+      let rows = useHints ? hints : await cached([store, kind, targetTerms].join('-'), () => discover(store, kind, limit, targetTerms))
+      if (store === 'target') rows = [...new Map([...rows, ...hints].map(row => [row.url, row])).values()]
+      const extra = themed.get(store)?.filter(p => matches(kind, p.name)) || []
+      if (extra.length) rows = [...new Map([...extra, ...rows].map(p => [p.url, p])).values()]
       if (kind === 'bed' && size && size !== 'any' && !hints.length && store === 'ikea') {
         const hits = await searchWeb('site:ikea.com/us/en/p/ "' + size + '" bed frame', { signal: limit })
         rows = [...hits.filter((h) => identity(h.url)?.store === store).map((h) => ({ url: productURL(h.url), name: h.title })), ...rows]
@@ -784,5 +820,18 @@ export async function searchFurniture(brief, { signal } = {}) {
         missing.map((k) => KINDS[k].label.toLowerCase()).join(', ') +
         '.',
     )
-  return { listings, warnings: [...warnings] }
+  const verified = new Set(listings.map(p => p.url))
+  const targetLinks = []
+  for (const { store, kind, items } of todo) {
+    if (store !== 'target') continue
+    for (const p of items || []) {
+      const size = brief.sizes?.[kind]
+      if (verified.has(p.url) || (kind === 'bed' && size && !fitsSize({ name: p.name, kind }, size))) continue
+      targetLinks.push({ name: p.name, url: p.url, kind })
+      verified.add(p.url)
+      if (targetLinks.length >= 8) break
+    }
+    if (targetLinks.length >= 8) break
+  }
+  return { listings, warnings: [...warnings], ...(targetLinks.length ? { targetLinks } : {}) }
 }

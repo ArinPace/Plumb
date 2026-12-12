@@ -104,9 +104,9 @@ export function ScanIntro({ onCamera, onUpload, onSample, busy, error, hasGL }) 
         </figure>
         <dl className="intro-how">
           <div><dt>Scan</dt><dd>Four photos, one per wall. Depth and surfaces are read on this device.</dd></div>
-          <div><dt>Search</dt><dd>String agents search IKEA, Article, Burrow, West Elm, CB2 and Room &amp; Board against your brief.</dd></div>
+          <div><dt>Search</dt><dd>String searches IKEA, Nathan James, Article, Wayfair and Target for pieces that fit your brief.</dd></div>
           <div><dt>Place</dt><dd>True-to-size pieces in your room model and in your photos, with the budget measured as you go.</dd></div>
-          <div><dt>Buy</dt><dd>String checks out at every store at once. You confirm once.</dd></div>
+          <div><dt>Buy</dt><dd>Review your shopping list and finish your purchase at each retailer.</dd></div>
         </dl>
         <p className="intro-motto">Measure twice. Buy once.</p>
       </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Plus, Search, X } from 'lucide-react'
+import { Check, Plus, Search, X } from 'lucide-react'
 import { KINDS, roomById, SET_QTY } from '../lib/catalog.js'
 import { sizeOptions } from '../lib/sizes.js'
 
@@ -52,7 +52,6 @@ const groups = {
   'Finishing touches': ['rug', 'floorlamp', 'mirror', 'plant', 'divider'],
 }
 export default function PiecePicker({ brief, setBrief }) {
-  const [browse, setBrowse] = useState(false)
   const [query, setQuery] = useState('')
   const extras = {
     bedroom: ['wardrobe', 'desk', 'hamper', 'vanity'],
@@ -61,18 +60,22 @@ export default function PiecePicker({ brief, setBrief }) {
     office: ['standing', 'officechair', 'drawers'],
     kitchen: ['island', 'barstool', 'cart'],
   }
-  const suggestions = [...extras[brief.room], ...roomById[brief.room].kinds]
-  const available = (k) => !brief.kinds.includes(k)
-  const matches = (k) =>
-    available(k) &&
-    (KINDS[k].label + ' ' + KINDS[k].plural + ' ' + k).toLowerCase().includes(query.trim().toLowerCase())
+  const suggested = new Set([...roomById[brief.room].kinds, ...(extras[brief.room] || [])])
+  const search = query.trim().toLowerCase()
+  const matches = k => (KINDS[k].label + ' ' + KINDS[k].plural + ' ' + k).toLowerCase().includes(search)
+  const sections = search ? Object.entries(groups) : [
+    ['For your ' + roomById[brief.room].name.toLowerCase(), [...suggested]],
+    ...Object.entries(groups).map(([title, kinds]) => [title, kinds.filter(k => !suggested.has(k))]),
+  ]
   const toggle = (k) => {
-    const removing = !available(k)
+    const removing = brief.kinds.includes(k)
     const sizes = { ...brief.sizes },
       quantities = { ...brief.quantities }
     if (removing) {
       delete sizes[k]
       delete quantities[k]
+    } else {
+      quantities[k] = 1
     }
     setBrief({
       ...brief,
@@ -82,24 +85,20 @@ export default function PiecePicker({ brief, setBrief }) {
       keep: brief.keep?.filter((x) => x !== k),
     })
   }
-  const add = (k) => (
-    <button
-      type="button"
-      key={k}
-      className="piece-add"
-      onClick={() => toggle(k)}
-      aria-label={'Add ' + KINDS[k].label}
-    >
-      <Plus size={13} />
+  function choice(k) {
+    const selected = brief.kinds.includes(k)
+    return <button type="button" key={k} className="piece-add" aria-pressed={selected}
+      aria-label={(selected ? 'Deselect ' : 'Add ') + KINDS[k].label} onClick={() => toggle(k)}>
+      {selected ? <Check size={13} /> : <Plus size={13} />}
       {KINDS[k].label}
     </button>
-  )
+  }
   return (
     <fieldset className="field furniture-field">
       <legend>
         Furniture <span className="legend-note">{brief.kinds.length} selected</span>
       </legend>
-      <div className="piece-list">
+      {!!brief.kinds.length && <div className="piece-list">
         {brief.kinds.map((k) => {
           const options = sizeOptions(k)
           return (
@@ -157,44 +156,23 @@ export default function PiecePicker({ brief, setBrief }) {
             </div>
           )
         })}
+      </div>}
+      <label className="piece-search">
+        <Search size={16} aria-hidden="true" />
+        <input type="search" aria-label="Search furniture" placeholder="Search all furniture"
+          value={query} onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }} />
+      </label>
+      <div className="piece-library" aria-label="Available furniture">
+        {sections.map(([group, kinds]) => {
+          const visible = kinds.filter(matches)
+          return visible.length > 0 && <div key={group}>
+            <h4>{group}</h4>
+            <div className="piece-suggestions">{visible.map(choice)}</div>
+          </div>
+        })}
+        {!Object.keys(KINDS).some(matches) && <p className="muted small">No furniture matches “{query}”.</p>}
       </div>
-      {!!suggestions.filter(available).length && !browse && (
-        <div className="piece-suggestions">{suggestions.filter(available).slice(0, 4).map(add)}</div>
-      )}
-      <button
-        className="browse-pieces"
-        type="button"
-        aria-expanded={browse}
-        onClick={() => {
-          setBrowse(!browse)
-          setQuery('')
-        }}
-      >
-        {browse ? <X size={15} /> : <Search size={15} />}{' '}
-        {browse ? 'Close furniture catalog' : 'Browse all furniture'}
-      </button>
-      {browse && (
-        <div className="piece-library">
-          <input
-            type="search"
-            autoFocus
-            aria-label="Search furniture"
-            placeholder="Search furniture"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {Object.entries(groups).map(
-            ([group, kinds]) =>
-              kinds.some(matches) && (
-                <div key={group}>
-                  <h4>{group}</h4>
-                  <div className="piece-suggestions">{kinds.filter(matches).map(add)}</div>
-                </div>
-              ),
-          )}
-          {!Object.keys(KINDS).some(matches) && <p className="muted small">No more matching pieces.</p>}
-        </div>
-      )}
     </fieldset>
   )
 }

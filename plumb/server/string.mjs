@@ -90,3 +90,10 @@ export async function searchWeb(query, { signal } = {}) {
     ]
   })
 }
+
+export async function searchImages(query, { signal } = {}) {
+  const { text } = await request('search', { query, engine: 'google', searchType: 'images', safeSearch: true }, signal)
+  const data = JSON.parse(text)
+  if (!Array.isArray(data.images)) throw Error('String did not return image results.')
+  return data.images.slice(0, 60)
+}
