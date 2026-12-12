@@ -374,7 +374,7 @@ async function run(software) {
     }, example)
     await page.reload()
     await page.getByRole('tab', { name: 'Brief', exact: true }).click()
-    await click('Generate designs')
+    await click(features.live ? 'Use saved prices instead' : 'Generate designs')
     await page.waitForSelector('.concept-grid button')
     let saved = await project(page)
     assert.equal(
