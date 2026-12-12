@@ -114,7 +114,7 @@ export function Start({
                     '',
                     'We’ll tailor the furniture list to your space.',
                     'Set your budget, pieces and delivery preferences.',
-                    'Choose a style, describe your own idea or attach a design you love.',
+                    'Find a look you love, talk it through or bring your Pinterest board.',
                     auth
                       ? 'Add four room photos, one per wall, or use your camera. You can attach a floor plan to the same scan.'
                       : 'Upload four photos, one per wall.',

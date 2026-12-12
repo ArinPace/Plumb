@@ -3,18 +3,10 @@ import Inspiration from './Inspiration.jsx'
 import { localDirection } from '../lib/inspiration.js'
 import { api, savedStores } from '../lib/string.js'
 import PiecePicker from './PiecePicker.jsx'
-import { ROOMS, STYLES, STORES, SHOPPING_STORES, money } from '../lib/catalog.js'
+import { ROOMS, STORES, SHOPPING_STORES, money } from '../lib/catalog.js'
 import { BRIEF_COLORS, deltaE } from '../lib/color.js'
-const palettes = {
-  minimal: ['#f2ebde', '#deccb9', '#c09f7d', '#795948'],
-  midcentury: ['#efdbb5', '#bc7934', '#5c746b', '#6b3925'],
-  japandi: ['#efe8da', '#cfb99c', '#899379', '#3d4235'],
-  industrial: ['#d2ccc3', '#948278', '#915139', '#303434'],
-  coastal: ['#f1e6ce', '#dfdcd5', '#accacd', '#496b83'],
-  classic: ['#eadfce', '#af9666', '#734845', '#363e51'],
-}
 import { today } from '../lib/rooms.js'
-import { Check, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
 export default function Brief({
   step,
@@ -28,6 +20,7 @@ export default function Brief({
   live,
   user,
 }) {
+  const [inspirationBusy, setInspirationBusy] = useState(false)
   const [interpreting, setInterpreting] = useState(false)
   const request = useRef(null)
   const current = useRef(brief)
@@ -89,7 +82,7 @@ export default function Brief({
       className="panel-body brief"
       onSubmit={(e) => {
         e.preventDefault()
-        if ((step === 1 || !problem) && !searching && !interpreting) submit(live)
+        if ((step === 1 || !problem) && !searching && !interpreting && !inspirationBusy) submit(live)
       }}
     >
       {!step && (
@@ -152,40 +145,8 @@ export default function Brief({
 
       {(!step || step === 3) && (
         <>
-          <fieldset className="field">
-            <legend>
-              Style <span className="legend-note">up to 2</span>
-            </legend>
-            <div className="styles-grid">
-              {STYLES.map((s) => (
-                <button
-                  type="button"
-                  key={s.id}
-                  aria-pressed={brief.styles.includes(s.id)}
-                  className={'style-choice' + (brief.styles.includes(s.id) ? ' on' : '')}
-                  onClick={() => toggle('styles', s.id, 2)}
-                >
-                  <span
-                    className="material"
-                    style={{
-                      background:
-                        'linear-gradient(112deg,' +
-                        palettes[s.id].map((c, i) => c + ' ' + i * 25 + '% ' + (i + 1) * 25 + '%').join(',') +
-                        ')',
-                    }}
-                  />
-                  <span>{s.name}</span>
-                  {brief.styles.includes(s.id) && (
-                    <i>
-                      <Check size={12} />
-                    </i>
-                  )}
-                </button>
-              ))}
-            </div>
-          </fieldset>
           <Inspiration brief={brief} setBrief={setBrief} user={user} live={live}
-            interpret={interpret} interpreting={interpreting} />
+            interpret={interpret} interpreting={interpreting} onBusy={setInspirationBusy} />
         </>
       )}
 
@@ -273,6 +234,7 @@ export default function Brief({
       )}
       {(!step || step === 3) && (
         <>
+          <details className="mood-color-options"><summary>Fine-tune colors</summary>
           <fieldset className="field">
             <legend>
               Colors{' '}
@@ -309,6 +271,7 @@ export default function Brief({
               ))}
             </div>
           </fieldset>
+          </details>
         </>
       )}
 
@@ -348,7 +311,7 @@ export default function Brief({
             <button
               type="submit"
               className="btn btn-primary btn-block btn-lg"
-              disabled={!!problem || searching || building || interpreting}
+              disabled={!!problem || searching || building || interpreting || inspirationBusy}
             >
               {searching
                 ? 'Searching…'
@@ -363,7 +326,7 @@ export default function Brief({
               <button
                 type="button"
                 className="link-btn"
-                disabled={!!problem || searching || building || interpreting}
+                disabled={!!problem || searching || building || interpreting || inspirationBusy}
                 onClick={() => submit(false)}
               >
                 Use saved prices instead
@@ -382,7 +345,7 @@ export default function Brief({
       {step && (
         <div className="next-step">
           {problem && step === 2 && <p role="alert">{problem}</p>}
-          <button className="btn btn-primary btn-lg btn-block" disabled={interpreting || (step === 2 && !!problem)}>
+          <button className="btn btn-primary btn-lg btn-block" disabled={interpreting || inspirationBusy || (step === 2 && !!problem)}>
             Continue <ArrowRight size={16} />
           </button>
         </div>

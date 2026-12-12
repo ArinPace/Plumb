@@ -13,7 +13,7 @@ Target is the fifth live search retailer. Its parser selects exact TCIN metadata
 
 ## Design references
 
-The mood step and the studio brief share the same inspiration editor. Signed-in shoppers can search public design images with String or paste a full Pinterest link, a pin.it link or a supported design article. A reference retains its publisher, source URL and available preview. The design agent receives the idea and attached evidence. Its bounded palette, style and retail terms influence live candidate discovery, saved ranking and layout selection. Missing model credentials or a failed model request use a labeled local interpretation.
+The mood step and the studio brief share a visual search editor with room-specific photo examples, a short design conversation and a saved mood board. Public Pinterest board imports extract readable public pins through String. The optional read-only OAuth integration lives in server/pinterest.mjs and needs an approved Pinterest app with the credentials and callback described in README.md. The OAuth state is bound to the signed-in user, tokens use encrypted HttpOnly cookies, and sessions expire within one hour. Live OAuth is blocked until credentials are supplied. Signed-in shoppers can search public design images with String or paste a full Pinterest link, a pin.it link or a supported design article. A reference retains its publisher, source URL and available preview. The design agent receives the idea and attached evidence. Its bounded palette, style and retail terms influence live candidate discovery, saved ranking and layout selection. Missing model credentials or a failed model request use a labeled local interpretation.
 
 ## Public floor plans
 

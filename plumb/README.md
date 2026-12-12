@@ -60,3 +60,10 @@ PLUMB_TEST_URL=https://plumb-0zde.netlify.app CHROMIUM_PATH=/path/to/chromium np
 ```
 
 The suite covers private storage, checkout failures, retail parsing, layout constraints, watchlist races and signed staging webhooks. Browser tests use local retailer fixtures. The smoke test exercises room setup, two Twin beds, substitutions, shopping lists, orbit, drag, measure, compare, image export, WebGL context loss and software drawing at phone, tablet and desktop widths. For the signed-in NYU lookup, save and reopen check, run against a loopback server with `PLUMB_LOCAL_AUTH=1` and saved catalog mode. Set `PLUMB_SCREENSHOTS` to a directory to keep visual evidence. On macOS, `PLUMB_BROWSER_PYTHON` can point to a local Python with the Browser Use dependencies pinned in `scripts/build-browser.sh` to run the native browser-driver fixture.
+
+
+## Visual mood search and Pinterest
+
+The mood step starts with a search field and photographic examples for the selected room. **Talk to Plumb** keeps a short design conversation and applies its direction to furniture matching. The attached mood board is saved with the room.
+
+Public Pinterest board links are read through String. Only readable public pins appear. Account connection uses Pinterest OAuth with `boards:read,pins:read`. Configure `PINTEREST_CLIENT_ID` and `PINTEREST_CLIENT_SECRET` in Netlify and register `https://plumb-0zde.netlify.app/api/pinterest/callback` in the approved Pinterest app. Until configured, the UI explains account setup and offers public-board import. The access token stays in an encrypted, HttpOnly cookie bound to the Plumb user and expires within one hour. Account connection needs reauthorization afterward. [Pinterest authentication documentation](https://developers.pinterest.com/docs/getting-started/set-up-authentication-and-authorization/)

@@ -23,7 +23,7 @@ const localApi = {
   },
 }
 async function install(server) {
-  const vars = loadEnv(server.config.mode, process.cwd(), ['PLUMB_', 'STRING_', 'RESEND_', 'OPENAI_', 'BILT_'])
+  const vars = loadEnv(server.config.mode, process.cwd(), ['PLUMB_', 'STRING_', 'RESEND_', 'OPENAI_', 'BILT_', 'PINTEREST_'])
   for (const [key, value] of Object.entries(vars)) process.env[key] ??= value
   const { apiMiddleware } = await import(new URL('./server/local.mjs', import.meta.url).href)
   apiMiddleware(server)

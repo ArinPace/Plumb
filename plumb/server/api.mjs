@@ -1,3 +1,4 @@
+import { pinterest, pinterestConfigured } from './pinterest.mjs'
 import { getStore } from '@netlify/blobs'
 import { biltConfigured, checkBiltConnection, biltWebhook } from './bilt.mjs'
 import { biltHostedConfigured, hostedSession, hostedWebhook } from './hosted.mjs'
@@ -94,13 +95,15 @@ export async function handle(request) {
     if (path === 'bilt/webhook') return await biltWebhook(request)
     if (path === 'bilt/hosted-webhook') return await hostedWebhook(request)
     const origin = request.headers.get('origin')
-    if ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site')
+    const pinterestCallback = path === 'pinterest/callback' && request.method === 'GET'
+    if (!pinterestCallback && ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site'))
       return reply({ error: 'Open Plumb directly.' }, 403)
     if (path.startsWith('account/')) return await account(request)
     const live = !!(process.env.STRING_API_KEY || process.env.STRING_KEY)?.trim()
     if (path === 'status') {
       const auth = authMode(request)
       return reply({
+        pinterest: !!auth && pinterestConfigured(),
         live: !!auth && live,
         ai: !!auth && !!process.env.OPENAI_API_KEY,
         auth,
@@ -109,6 +112,10 @@ export async function handle(request) {
       })
     }
     const user = await requireUser(request)
+    if (path.startsWith('pinterest/')) {
+      await limit(user, 'pinterest', 48)
+      return await pinterest(request, user)
+    }
     if (path === 'watch') return await (await import('./watch.mjs')).watch(request, user)
     if (!['search', 'cart', 'plans', 'revise', 'inspiration', 'bilt', 'hosted'].includes(path))
       return reply({ error: 'Not found.' }, 404)
@@ -126,7 +133,7 @@ export async function handle(request) {
       AbortSignal.timeout(path === 'cart' && !onNetlify() ? 150000 : 50000),
     ])
     if (path === 'inspiration') {
-      if (b.action !== 'interpret' && !live) return reply({ error: 'Live inspiration search requires a String connection.' }, 503)
+      if (!['interpret', 'chat'].includes(b.action) && !live) return reply({ error: 'Live inspiration search requires a String connection.' }, 503)
       return reply(await inspiration(b, signal))
     }
     if (path === 'bilt') {

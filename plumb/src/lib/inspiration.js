@@ -75,3 +75,20 @@ export function matchingTerms(product, direction) {
     typeof term === 'string' && /^[a-z0-9][a-z0-9 -]{1,31}$/i.test(term) &&
     term.toLowerCase().split(/[ -]+/).every(word => words.has(word)))
 }
+
+const livingPhotos = {
+  minimal: '1600210492486-724fe5c67fb0',
+  midcentury: '1618221195710-dd6b41faaea6',
+  japandi: '1600210492493-0946911123ea',
+  industrial: '1600607687920-4e2a09cf159d',
+  coastal: '1616486338812-3dadae4b4ace',
+  classic: '1600210491892-03d54c0aaf87',
+}
+export function inspirationPhoto(room, style) {
+  if (room === 'living') return '/styles/' + livingPhotos[style] + '-big.jpg'
+  return style === 'minimal' ? '/' + room + '.jpg' : '/styles/rooms/' + room + '-' + style + '.jpg'
+}
+
+export function referenceKey(reference) {
+  return reference.url + (reference.image ? '#' + reference.image : '')
+}

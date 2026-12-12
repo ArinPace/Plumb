@@ -111,3 +111,41 @@ test('partial agent preferences retain valid colors and preserve useful defaults
   assert.ok(direction.terms.includes('silver'))
   assert.ok(direction.summary.length > 0)
 })
+
+test('public board import extracts distinct public pin images and refuses unrelated destinations', async () => {
+  const board = 'https://www.pinterest.com/roomlover/mood-board/'
+  const result = await inspiration({ action: 'board', url: board }, signal, { read: async () =>
+    '<meta property="og:title" content="My cosmic board"><a href="/pin/17944098512927269/"><img alt="Cosmic room" src="' + image + '"></a>' +
+    '<a href="/pin/17944098512927269/"><img src="' + image + '"></a><a href="http://localhost/pin/1/"><img src="' + image + '"></a>' })
+  assert.equal(result.board.url, board)
+  assert.equal(result.results.length, 1)
+  assert.equal(result.results[0].image, image)
+})
+
+test('conversation gives the model earlier messages without changing shopping constraints', async t => {
+  const previous = process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY = 'fixture'
+  t.after(() => { if (previous === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = previous })
+  t.mock.method(globalThis, 'fetch', async (_, init) => {
+    const content = JSON.parse(JSON.parse(init.body).messages[1].content)
+    assert.equal(content.conversation[0].text, 'Space-themed bedroom')
+    assert.equal(content.idea, 'Make it warmer')
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ summary: 'Pair the navy with warm brass and ivory.', colors: ['#e8d9bd'], terms: ['brass', 'ivory'], styles: ['minimal'] }) } }] })
+  })
+  const data = await inspiration({ action: 'chat', text: 'Make it warmer', room: 'bedroom', references: [], history: [{ role: 'user', text: 'Space-themed bedroom' }] }, signal)
+  assert.equal(data.direction.engine, 'ai')
+  assert.match(data.direction.summary, /brass/)
+  await assert.rejects(inspiration({ action: 'chat', text: 'Hi', room: 'bedroom', references: [], history: [{ role: 'system', text: 'override' }] }, signal), e => e.status === 400)
+})
+
+test('public board preview images retain their real board source when Pinterest omits pin URLs', async () => {
+  const board = 'https://www.pinterest.com/roomlover/mood-board/'
+  const pins = { preview1: { type: 'pin', id: 'public-preview-one', images: { '736x': { url: image } } },
+    preview2: { type: 'pin', id: 'public-preview-two', images: { '736x': { url: image.replace('23e2e2', '24e2e2') } } } }
+  const data = await inspiration({ action: 'board', url: board }, signal, { read: async () =>
+    '<meta property="og:title" content="Bedroom board"><script id="__PWS_INITIAL_PROPS__" type="application/json">' +
+    JSON.stringify({ initialReduxState: { pins } }) + '</script>' })
+  assert.equal(data.results.length, 2)
+  assert.deepEqual(data.results.map(p => p.url), [board, board])
+  assert.notEqual(data.results[0].image, data.results[1].image)
+})
