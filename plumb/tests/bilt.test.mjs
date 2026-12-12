@@ -133,3 +133,17 @@ test('reject bad signatures, altered payloads, replay, and oversized events, ret
   assert.equal((await biltWebhook(delivery({ body: '{', signed: '{' }), db)).status, 400)
   assert.equal((await biltWebhook(delivery(), db)).status, 503)
 })
+
+test('a web-only Cart SDK diagnostic cancels the exact staging check and returns no client token',async t=>{
+  setup(t)
+  const {checkBiltConnection}=await import('../server/bilt.mjs')
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    calls.push([url,init.method])
+    if(url.endsWith('/token')) return Response.json({access_token:'fixture',expires_in:900})
+    if(url.endsWith('/cs_probe/cancel')) return Response.json({sessionId:'cs_probe',status:'CANCELLED'})
+    return Response.json({sessionId:'cs_probe',token:'cst_fixture',expiresAt:new Date(Date.now()+60000).toISOString()})
+  })
+  assert.deepEqual(await checkBiltConnection(user,{attemptId}),{status:'cancelled'})
+  assert.equal(calls.at(-1)[0],'https://staging.partnerapi.biltrewards.com/partner/cart/v1/checkout-sessions/cs_probe/cancel')
+})

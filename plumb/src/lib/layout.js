@@ -61,7 +61,15 @@ export function planSet(items, center, room) {
     const bed = first('bed')
     const headZ = C.z - 1.6
     const bedZ = headZ + d(bed) / 2
-    set(bed, C.x, bedZ)
+    const beds = byKind.bed || []
+    const span = beds.reduce((sum, item) => sum + w(item), 0) + Math.max(0, beds.length - 1) * .58
+    let edge = C.x - span / 2
+    for (const item of beds) {
+      set(item, edge + w(item) / 2, headZ + d(item) / 2)
+      edge += w(item) + .58
+    }
+    set(first('wardrobe'), C.x + span / 2 + .48, C.z + .2, deg(-90))
+    set(first('desk'), C.x - span / 2 - .65, C.z + .55, deg(90))
     set(first('rug'), C.x, bedZ + 0.4)
     const ns = byKind.nightstand || []
     ns.forEach((n, i) => set(n, C.x + (i % 2 ? 1 : -1) * (w(bed) / 2 + 0.35), headZ + 0.25))

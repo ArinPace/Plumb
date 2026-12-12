@@ -7,30 +7,32 @@ import { x } from 'tar'
 
 let runtime
 const root = ['server', 'plumb/server'].find((p) => existsSync(join(process.cwd(), p, 'driver.py')))
-export const hasDriver = () => root && existsSync(join(root, 'browser-runtime.tar.gz'))
+const localPython = () => !process.env.NETLIFY && !process.env.SITE_ID && process.env.PLUMB_BROWSER_PYTHON
+export const hasDriver = () => root && (existsSync(join(root, 'browser-runtime.tar.gz')) || Boolean(localPython() && existsSync(localPython())))
 async function install() {
   const path = await mkdtemp(join(tmpdir(), 'plumb-py-'))
   await x({ file: join(root, 'browser-runtime.tar.gz'), cwd: path })
   return path
 }
 export async function driveCart(job, signal, onStart) {
-  const path = await (runtime ??= install())
-  const home = await mkdtemp(join(tmpdir(), 'pc-'))
+  const python = localPython()
+  const path = python ? null : await (runtime ??= install().catch(err => { runtime = undefined; throw err }))
+  const home = await mkdtemp('/tmp/plumb-cart-')
   try {
-    const child = spawn(join(path, 'bin/python3.12'), ['-B', join(process.cwd(), root, 'driver.py')], {
+    const child = spawn(python || join(path, 'bin/python3.12'), ['-B', join(process.cwd(), root, 'driver.py')], {
       cwd: home,
       detached: true,
       stdio: ['pipe', 'pipe', 'ignore'],
       env: {
-        PYTHONHOME: path,
-        LD_LIBRARY_PATH: join(path, 'lib'),
-        PATH: join(path, 'bin') + ':/usr/bin:/bin',
+        ...(path ? { PYTHONHOME:path, LD_LIBRARY_PATH:join(path,'lib'), SSL_CERT_FILE:join(path,'lib/python3.12/site-packages/certifi/cacert.pem') } : {}),
+        PATH: (path ? join(path, 'bin') : join(python, '..')) + ':/usr/bin:/bin',
         HOME: home,
+        BH_RUNTIME_DIR: home,
+        BH_TMP_DIR: home,
         TMPDIR: home,
         ANONYMIZED_TELEMETRY: 'false',
         BROWSER_USE_SETUP_LOGGING: 'false',
         BU_CAPTCHA_SOLVER: 'off',
-        SSL_CERT_FILE: join(path, 'lib/python3.12/site-packages/certifi/cacert.pem'),
       },
     })
     let started = false

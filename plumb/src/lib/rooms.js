@@ -14,6 +14,7 @@ export function boxRoom(width = 5, depth = 4, height = 2.7) {
     items: [],
     wallSystems: [],
     manual: true,
+    provenance: 'measured',
   }
 }
 export function exampleRoom() {
@@ -26,3 +27,15 @@ export function exampleRoom() {
 }
 export const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 export const profile = () => window.dispatchEvent(new Event('plumb:account'))
+
+const roomEstimates = { bedroom: [3.6, 3.8], office: [3.4, 3.2], living: [4.8, 4], dining: [4, 3.6], kitchen: [3.8, 3.4] }
+export function estimatedRoom(kind) {
+  return { ...boxRoom(...(roomEstimates[kind] || roomEstimates.living)), provenance: 'estimate', assumed: { height: true } }
+}
+export function planRoom(measure, provenance) {
+  return { ...boxRoom(measure.width, measure.depth), provenance, assumed: { height: true } }
+}
+export function roomBasis(room) {
+  if (room.sample) return 'Example room'
+  return ({ listed:'Listed floor dimensions', 'image-estimate':'Plan image estimate', estimate:'Estimated dimensions', measured:'Entered measurements' })[room.provenance] || (room.manual ? 'Entered measurements' : 'Photo reconstruction')
+}

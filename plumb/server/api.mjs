@@ -1,9 +1,10 @@
 import { getStore } from '@netlify/blobs'
-import { biltConfigured, biltSession, biltWebhook } from './bilt.mjs'
+import { biltConfigured, checkBiltConnection, biltWebhook } from './bilt.mjs'
 import { biltHostedConfigured, hostedSession, hostedWebhook } from './hosted.mjs'
 import { account, requireUser, authMode } from './account.mjs'
 import { prepareCart } from './cart.mjs'
 import { floorplans, revise } from './planner.mjs'
+import { constraintsValid } from '../src/lib/sizes.js'
 import { KINDS, roomById, styleName } from '../src/lib/catalog.js'
 
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
@@ -40,7 +41,8 @@ function checkBrief(b) {
       Number.isFinite(b.budget) &&
       b.budget > 0 &&
       b.budget <= 1000000 &&
-      arr(b.kinds, (x) => Object.hasOwn(KINDS, x)) &&
+      arr(b.kinds, (x) => Object.hasOwn(KINDS, x), Object.keys(KINDS).length) &&
+      constraintsValid(b) &&
       b.kinds.length &&
       arr(b.styles, (x) => Object.hasOwn(styleName, x), 6) &&
       arr(b.colors, (x) => /^#[a-f0-9]{6}$/i.test(x)) &&
@@ -106,21 +108,20 @@ export async function handle(request) {
       return reply({ error: 'Not found.' }, 404)
     if (request.method !== 'POST' || request.headers.get('content-type')?.split(';')[0] !== 'application/json')
       return reply({ error: 'Send a JSON POST.' }, 405)
-    if (!live && ['cart', 'plans', 'search'].includes(path))
+    if (!live && ['cart', 'search'].includes(path))
       return reply({ error: 'String is not configured on this server.' }, 503)
     const raw = await request.text()
     ensure(raw.length < 64000, 'Request too large.')
     const b = JSON.parse(raw)
     ensure(b && typeof b === 'object', 'Invalid input.')
-    await limit(user, path, { cart: 10, search: 20, plans: 8, revise: 40, bilt: 8, hosted: 8 }[path])
+    await limit(user, path, { cart: 10, search: 48, plans: 8, revise: 40, bilt: 8, hosted: 8 }[path])
     const signal = AbortSignal.any([
       request.signal,
       AbortSignal.timeout(path === 'cart' && !onNetlify() ? 150000 : 50000),
     ])
     if (path === 'bilt') {
       // This web client cannot exchange the mobile kit's cst_ token. Never expose it.
-      const { sessionId, expiresAt } = await biltSession(user, b, signal)
-      return reply({ sessionId, expiresAt })
+      return reply(await checkBiltConnection(user, b, signal))
     }
     if (path === 'hosted') return reply(await hostedSession(user, b, signal))
     if (path === 'cart') {
@@ -135,10 +136,11 @@ export async function handle(request) {
         typeof b.address === 'string' &&
           b.address.trim().length >= 6 &&
           b.address.length <= 160 &&
+          (b.detail === undefined || (typeof b.detail === 'string' && b.detail.length <= 52)) &&
           Object.hasOwn(roomById, b.room),
         'Enter a street address and city.',
       )
-      return reply(await floorplans(b.address, b.room, signal))
+      return reply(await floorplans(b.address, b.room, signal, b.detail))
     }
     checkBrief(b.brief)
     if (path === 'revise') {

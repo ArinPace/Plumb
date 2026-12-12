@@ -7,7 +7,10 @@ export default function BiltDemo({ status, lines, user, approved }) {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
   const attempts = useRef({})
-  if (!status?.bilt && !status?.hosted) return null
+  if (!status?.bilt && !status?.hosted) return <details className="agent"><summary>Bilt integration <span>Preview</span></summary>
+    <p>Partner staging is awaiting credentials. Bilt’s Checkout Studio demonstrates its hosted checkout with test data.</p>
+    <a className="link-btn" href="https://developers.bilt.com/playground/" target="_blank" rel="noreferrer">Explore Bilt Checkout Studio ↗</a>
+  </details>
   const supports = lines.every(({ product }) => prices.get(product.id) === product.price)
   const open = async (kind) => {
     setPending(true)
@@ -25,11 +28,7 @@ export default function BiltDemo({ status, lines, user, approved }) {
         window.location.assign(page.href)
       } else {
         delete attempts.current[kind]
-        setMessage(
-          'Bilt opened a test check until ' +
-            new Date(result.expiresAt).toLocaleTimeString() +
-            '. No purchase was made.',
-        )
+        setMessage('Bilt opened and released the staging merchant check.')
       }
     } catch (e) {
       if (e.message.includes('new staging')) delete attempts.current[kind]

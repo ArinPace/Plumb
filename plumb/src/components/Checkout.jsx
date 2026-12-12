@@ -32,13 +32,13 @@ function AgentCard({ sum, budget, onChange }) {
         </div>
         <span>{sum.orders.map((o) => storeById[o.store].name).join(' + ')} · Furniture</span>
         <div className="row">
-          <strong>{Math.floor(sum.merchandise * rate).toLocaleString()} pts</strong>
+          <strong>{Math.floor(sum.merchandise * rate).toLocaleString()} proposed pts</strong>
           <span>{approved ? 'Within limit' : enabled ? 'Over limit or expired' : 'Paused'}</span>
         </div>
       </div>
       <p>
         Illustrative points on merchandise. In this proposal, an AI provider could match a store’s points for using
-        its model. No card is issued, no retailer partnership is assumed and no rewards are earned.
+        its model. The card, points and sponsor match are a design proposal.
       </p>
       <div className="size-grid dates">
         <label>
@@ -211,8 +211,9 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
             {
               store,
               zip: brief.zip,
-              lines: lines.map(({ product: { store, sku, name, url, price, variantId } }) => ({
-                product: { store, sku, name, url, price, variantId },
+              lines: lines.map(({ product: { store, sku, name, kind, dims, url, price, variantId } }) => ({
+                product: { store, sku, name, kind, dims, url, price, variantId },
+                requestedSize: brief.sizes?.[kind] || undefined,
                 qty: 1,
               })),
             },

@@ -44,7 +44,7 @@ export function biltConfigured() {
     lookup?.protocol === 'https:' &&
     !lookup.username &&
     !lookup.password &&
-    !/(^|\.)(ikea\.com|article\.com|nathanjames\.com)$/.test(lookup.hostname) &&
+    !/(^|\.)(ikea\.com|article\.com|wayfair\.com|nathanjames\.com)$/.test(lookup.hostname) &&
     publicKeys().length
   )
 }
@@ -117,6 +117,17 @@ export async function biltSession(user, body, signal) {
   )
     throw reply('Bilt returned an invalid or expired session.', 502)
   return { sessionId: result.sessionId, expiresAt: result.expiresAt, token: result.token }
+}
+
+// The web diagnostic creates a staging session and releases its partner check.
+export async function checkBiltConnection(user, body, signal) {
+  const session = await biltSession(user, body, signal)
+  if (!/^[a-zA-Z0-9_-]{1,150}$/.test(session.sessionId)) throw reply('Invalid Bilt session identifier.',502)
+  const state = await post(CART + '/' + encodeURIComponent(session.sessionId) + '/cancel',
+    { Authorization:'Bearer ' + cached.access }, undefined, signal)
+  if (state.sessionId !== session.sessionId || state.status !== 'CANCELLED')
+    throw reply('Bilt opened the staging check but did not confirm its release.',502)
+  return { status:'cancelled' }
 }
 
 const statuses = new Set(['completed', 'expired', 'cancelled', 'reversed'])

@@ -404,13 +404,26 @@ function buildFloor(room) {
   ctx.fillStyle = room.floorColor
   ctx.fillRect(0, 0, 512, 512)
   if (room.floorWood) {
-    // Faint board joints, one board every 18 cm.
-    ctx.strokeStyle = 'rgba(40,28,16,0.16)'
-    ctx.lineWidth = 2
-    for (let i = 0; i < 512; i += 512 / (1.44 / 0.18)) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke() }
-    for (let k = 0; k < 18; k++) {
-      const x = Math.floor(Math.random() * 8) * (512 / 8), y = Math.random() * 512
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 512 / 8, y); ctx.stroke()
+    // Repeatable grain and staggered end joints at an 18 cm plank width.
+    for (let board=0; board<8; board++) {
+      const x=board*64
+      ctx.fillStyle = board%3===0 ? 'rgba(255,244,215,.09)' : 'rgba(78,49,27,.035)'
+      ctx.fillRect(x,0,64,512)
+      for(let grain=1;grain<24;grain++) {
+        ctx.strokeStyle = grain%4 ? 'rgba(82,52,33,.045)' : 'rgba(255,244,213,.12)'
+        ctx.lineWidth = grain%4 ? 1 : 1.5
+        ctx.beginPath()
+        for(let y=0;y<=512;y+=8) {
+          const dx=x+grain*2.6+Math.sin(y/82+board+grain*.17)*1.7
+          if(y) ctx.lineTo(dx,y); else ctx.moveTo(dx,y)
+        }
+        ctx.stroke()
+      }
+      ctx.strokeStyle='rgba(70,47,31,.22)'
+      ctx.lineWidth=1.25
+      ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,512)
+      const joint=(board*173+79)%512
+      ctx.moveTo(x,joint);ctx.lineTo(x+64,joint);ctx.stroke()
     }
   }
   const tex = new THREE.CanvasTexture(c)

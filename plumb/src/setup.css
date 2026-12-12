@@ -177,3 +177,31 @@
     margin-bottom: 20px;
   }
 }
+
+.piece-list { border-top: 1px solid var(--rule); }
+.piece-row, .piece-controls, .piece-add, .piece-remove, .browse-pieces { display:flex; align-items:center; }
+.piece-row { gap:8px; flex-wrap:wrap; justify-content:space-between; border-bottom:1px solid var(--rule); padding:9px 0; }
+.piece-row strong { font-size:14px; font-weight:600; }
+.piece-controls { gap:4px; margin-left:auto; }
+.piece-controls select { width:auto; max-width:135px; min-height:36px; border:1px solid var(--rule); border-radius:6px; background:var(--paper); color:var(--ink); font:inherit; font-size:12px; padding:4px; }
+.piece-remove { min-width:32px; min-height:36px; justify-content:center; background:transparent; border:0; color:var(--muted); }
+.piece-suggestions { display:flex; flex-wrap:wrap; gap:6px; }
+.piece-add, .browse-pieces { background:transparent; color:var(--chalk); gap:6px; border:1px solid var(--rule); border-radius:6px; padding:7px 10px; font:inherit; font-size:13px; }
+.piece-add:hover, .browse-pieces:hover { background:var(--chalk-tint); }
+.browse-pieces { justify-content:center; min-height:40px; }
+.piece-library { display:grid; gap:12px; padding:14px; background:var(--chalk-tint); border-radius:8px; max-height:320px; overflow:auto; }
+.piece-library input { width:100%; padding:10px; border:1px solid var(--rule); border-radius:5px; background:var(--paper); font:inherit; }
+.piece-library h4 { margin:0 0 7px; font-size:12px; }
+.piece-library .piece-add { background:var(--paper); }
+.address-plan { background:var(--chalk-tint); border:1px solid var(--rule); border-radius:12px; padding:clamp(14px,3vw,23px); margin-bottom:12px; }
+.address-title,.plan-actions { display:flex; align-items:center; gap:10px; color:var(--chalk); }
+.address-title h3 { font:500 25px/1.2 var(--serif); margin:0; }
+.address-plan form, .plan-result { display:grid; gap:11px; margin-top:15px; }
+.address-plan label { display:block; font-size:13px; font-weight:600; }
+.address-plan label span { font-weight:400; }
+.address-plan input, .address-plan select { display:block; width:100%; background:var(--paper); color:var(--ink); border:1px solid var(--rule); padding:10px; margin-top:5px; font:inherit; border-radius:6px; }
+.address-plan form p,.plan-result p,.plan-result h4,.plan-result figure { margin:0; }
+.address-plan .plan-actions button,.methods .plan-result .btn { margin:0; }
+.plan-result { border-top:1px solid var(--rule); padding-top:14px; }
+.plan-result img { width:100%; max-height:300px; object-fit:contain; background:white; border-radius:5px; }
+.plan-result figcaption,.plan-result p,.address-plan [role=status] { font-size:13px; }

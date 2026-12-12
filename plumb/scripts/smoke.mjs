@@ -1,78 +1,206 @@
-// Run against a freshly built preview or a deployed URL. No signups or cart requests.
+// Guest flows work on the deployed site. The optional OTP/save check runs on loopback only.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
 import { preview } from 'vite'
+
 const target = process.env.PLUMB_TEST_URL
 const server = target ? null : await preview({ preview: { host: '127.0.0.1', port: 5178, strictPort: true } })
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH,
-  proxy: target && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
-})
-try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 930 } })
-  const errors = []
-  page.on('pageerror', (e) => errors.push(String(e)))
-  const click = (label) => page.getByText(label, { exact: true }).first().click()
-  const base = target || 'http://127.0.0.1:5178'
-  const status = await page.request.get(new URL('/api/status', base).href)
-  assert.equal(status.status(), 200)
-  const features = await status.json()
-  assert.equal(typeof features.live, 'boolean')
-  const gated = await page.request.post(new URL('/api/cart', base).href, { data: { lines: [] } })
-  assert.equal(gated.status(), 401)
-  await page.goto(base, { waitUntil: 'domcontentloaded' })
-  await click('Try a home office')
-  await page.waitForSelector('.stage-wrap canvas')
-  assert.equal(await page.locator('.concept-grid button').count(), 3)
-  await click('Compare')
-  await page.locator('.panel-foot button').click()
-  assert.equal(await page.locator('.cart-line').count(), 3)
-  const direct = page.locator('.checkout-dialog a.btn')
-  const url = await direct.getAttribute('href')
-  assert.equal(
-    url,
-    'https://nathanjames.com/cart/40110879014998:1,40526020313174:1,41608875671638:1?storefront=true',
-  )
-  await page.locator('summary').first().click()
-  await page.locator('.agent input[type=number]').fill('50')
-  await page.waitForSelector('.checkout-dialog .form-error')
-  assert.equal(await direct.count(), 0)
-  await page.locator('.checkout-dialog .icon-btn').click()
-  await click('New room')
-  await click('Clear')
-  await page.setViewportSize({ width: 390, height: 844 })
-  await click('Explore with saved prices')
-  for (const [name, id] of [
-    ['Bedroom', 'bedroom'],
-    ['Kitchen', 'kitchen'],
-    ['Dining room', 'dining'],
-    ['Home office', 'office'],
-    ['Living room', 'living'],
-  ]) {
-    await page.getByRole('radio', { name }).click()
-    if (id !== 'living')
-      assert.equal(await page.locator('.inspiration img').getAttribute('src'), '/' + id + '.jpg')
+const base = target || 'http://127.0.0.1:5178'
+const screenshots = process.env.PLUMB_SCREENSHOTS
+const project = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('plumb.studio.v1')))
+const shot = async (page, name) => {
+  if (screenshots) {
+    await mkdir(screenshots, { recursive: true })
+    await page.screenshot({ path: join(screenshots, name + '.png'), timeout: 20000 })
   }
-  await click('Continue')
-  for (const width of [1440, 1366, 683, 390]) {
-    await page.setViewportSize({ width, height: 844 })
-    for (const selector of ['.pieces>span', '.check-name', '.field .label']) {
-      const heights = await page.locator(selector).evaluateAll((nodes) => nodes.map((el) => el.offsetHeight))
-      assert.ok(heights.length && heights.every((h) => h > 10), selector + ' clipped at ' + width)
+}
+async function hasDrawing(page) {
+  return page.locator('.stage-canvas').evaluate((canvas) => {
+    const small = document.createElement('canvas')
+    small.width = 80
+    small.height = 64
+    const ctx = small.getContext('2d')
+    ctx.drawImage(canvas, 0, 0, 80, 64)
+    const data = ctx.getImageData(0, 0, 80, 64).data,
+      colors = new Set()
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i + 3] > 80) colors.add([data[i] >> 3, data[i + 1] >> 3, data[i + 2] >> 3].join(','))
+    return colors.size > 22
+  })
+}
+async function run(software) {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: software
+      ? ['--disable-webgl', '--disable-webgl2']
+      : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+  })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 930 } })
+    page.setDefaultTimeout(12000)
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const click = (name) => page.getByRole('button', { name, exact: true }).first().click()
+    const canvas = page.locator('.stage-canvas')
+    await page.goto(base, { waitUntil: 'domcontentloaded' })
+    const status = await page.request.get(new URL('/api/status', base).href)
+    assert.equal(status.status(), 200)
+    const features = await status.json()
+    assert.equal(typeof features.live, 'boolean')
+    assert.equal(
+      (await page.request.post(new URL('/api/cart', base).href, { data: { lines: [] } })).status(),
+      401,
+    )
+    await shot(page, 'welcome')
+    await click('Try a home office')
+    await page.waitForSelector('.concept-grid button')
+    assert.equal(await page.locator('.concept-grid button').count(), 3)
+    await page.waitForSelector('.stage-canvas[data-renderer="' + (software ? 'software' : 'webgl') + '"]')
+    await page.waitForFunction(() => document.querySelector('.stage-canvas')?.width > 150)
+    await page.waitForTimeout(240)
+    assert.ok(await hasDrawing(page), 'empty rendered room')
+    await shot(page, software ? 'office-software' : 'office-webgl')
+    await click('View room from above')
+    await click('Tags')
+    const tag = page.locator('.room-tag').first()
+    await tag.click()
+    await page.waitForSelector('.studio-product')
+    // Top-view tags are projected from the exact world center of each piece.
+    const uid = await tag.getAttribute('data-uid')
+    const before = (await project(page)).lines.find((l) => l.uid === uid).placed
+    const c = await tag.boundingBox()
+    await click('Tags')
+    const origin = { x: c.x + c.width / 2, y: c.y + c.height / 2 + 9 }
+    await page.mouse.move(origin.x, origin.y)
+    await page.mouse.down()
+    await page.mouse.move(origin.x + 34, origin.y + 15, { steps: 6 })
+    await page.mouse.up()
+    const after = (await project(page)).lines.find((l) => l.uid === uid).placed
+    assert.ok(
+      Math.hypot(after.x - before.x, after.z - before.z) > 0.01,
+      'drag did not move selected furniture',
+    )
+    await click('Reset camera')
+    const frame = await canvas.boundingBox()
+    const initial = await canvas.evaluate((el) => el.toDataURL())
+    await page.mouse.move(frame.x + frame.width * 0.13, frame.y + frame.height * 0.22)
+    await page.mouse.down()
+    await page.mouse.move(frame.x + frame.width * 0.31, frame.y + frame.height * 0.34, { steps: 8 })
+    await page.mouse.up()
+    await page.waitForTimeout(120)
+    assert.notEqual(await canvas.evaluate((el) => el.toDataURL()), initial, 'orbit did not redraw')
+    await click('Measure')
+    await page.mouse.click(frame.x + frame.width * 0.46, frame.y + frame.height * 0.55)
+    await page.mouse.click(frame.x + frame.width * 0.57, frame.y + frame.height * 0.62)
+    await page.waitForFunction(() =>
+      /\d+\.\d+ m/.test(document.querySelector('.measure-label')?.textContent || ''),
+    )
+    await click('Measure')
+    await click('Compare')
+    await page.waitForSelector('input[type=range]')
+    await click('Done')
+    await click('Save image')
+    const img = page.getByRole('dialog', { name: 'Room image' }).locator('img')
+    await img.waitFor()
+    assert.ok((await img.getAttribute('src')).startsWith('data:image/jpeg'))
+    await click('Close')
+    await page.locator('.panel-foot button').click()
+    assert.equal(await page.locator('.cart-line').count(), 3)
+    const direct = page.locator('.cart-store a.btn')
+    assert.equal(
+      await direct.getAttribute('href'),
+      'https://nathanjames.com/cart/40110879014998:1,40526020313174:1,41608875671638:1?storefront=true',
+    )
+    await page.locator('summary').first().click()
+    await page.locator('.agent input[type=number]').fill('50')
+    await page.waitForSelector('.checkout-dialog .form-error')
+    assert.equal(await direct.count(), 0)
+    await page.locator('.checkout-dialog .icon-btn').click()
+    if (!software) {
+      await canvas.evaluate((el) =>
+        el.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(),
+      )
+      await page.waitForSelector('.stage-canvas[data-renderer="software"]')
+      await page.waitForTimeout(220)
+      assert.ok(await hasDrawing(page), 'blank after WebGL context loss')
     }
-    assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
+    await click('New room')
+    await click('Clear')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await click('Explore with saved prices')
+    for (const [name, id] of [
+      ['Kitchen', 'kitchen'],
+      ['Dining room', 'dining'],
+      ['Home office', 'office'],
+      ['Living room', 'living'],
+      ['Bedroom', 'bedroom'],
+    ]) {
+      await page.getByRole('radio', { name, exact: true }).click()
+      if (id !== 'living')
+        assert.equal(await page.locator('.inspiration img').getAttribute('src'), '/' + id + '.jpg')
+    }
+    await click('Continue')
+    await page.getByLabel('Bed size', { exact: true }).selectOption('Twin')
+    await page.getByLabel('Bed quantity', { exact: true }).selectOption('2')
+    for (const k of ['Nightstand', 'Rug', 'Dresser']) await click('Remove ' + k)
+    await click('Browse all furniture')
+    for (const name of ['Wardrobe', 'Desk']) {
+      await page.getByRole('searchbox', { name: 'Search furniture' }).fill(name)
+      await click('Add ' + name)
+    }
+    await click('Close furniture catalog')
+    for (const width of [1440, 1366, 683, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const selector of ['.piece-row', '.piece-controls select', '.check-name', '.field .label']) {
+        const heights = await page.locator(selector).evaluateAll((ns) => ns.map((n) => n.offsetHeight))
+        assert.ok(heights.length && heights.every((h) => h > 10), selector + ' clipped at ' + width)
+      }
+      assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
+    }
+    await shot(page, 'preferences-mobile')
+    await click('Continue')
+    await click('Japandi')
+    assert.match(await page.locator('.inspiration img').getAttribute('src'), /bedroom-japandi/)
+    await click('Continue')
+    await shot(page, 'room-input-mobile')
+    await click('Enter dimensions')
+    await click('Build room')
+    await page.waitForSelector('.concept-grid button')
+    let saved = await project(page)
+    assert.equal(
+      saved.lines.filter((l) => l.product.kind === 'bed' && l.product.name.endsWith('Twin')).length,
+      2,
+    )
+    await shot(page, 'bedroom-mobile')
+    await page.reload()
+    await page.waitForSelector('.stage-canvas')
+    assert.deepEqual((await project(page)).brief.sizes, { bed: 'Twin' })
+    await page.getByRole('tab', { name: /Designs/ }).click()
+    await page.getByLabel('Edit design').fill('Change the beds to Queen')
+    await click('Apply design edit')
+    await page.waitForFunction(
+      () =>
+        JSON.parse(sessionStorage.getItem('plumb.studio.v1')).lines.filter(
+          (l) => l.product.kind === 'bed' && /Queen/.test(l.product.name),
+        ).length === 2,
+    )
+    await page.getByRole('tab', { name: /Shopping list/ }).click()
+    assert.equal(await page.locator('.item-name').filter({ hasText: /Queen/ }).count(), 2)
+    await page.getByRole('tab', { name: 'Brief', exact: true }).click()
+    await page.getByLabel('Bed size', { exact: true }).selectOption('Twin XL')
+    assert.equal((await project(page)).lines.length, 0)
+    assert.equal(await page.locator('.panel-foot button').count(), 0)
+    assert.deepEqual(errors, [])
+    console.log(software ? 'Software rendering' : 'WebGL and context-loss recovery', 'passed on', base)
+  } finally {
+    await browser.close()
   }
-  await click('Continue')
-  await click('Continue')
-  await click('Enter dimensions')
-  await click('Build room')
-  await page.waitForSelector('.stage-wrap')
-  await page.waitForSelector('.concept-grid button')
-  assert.equal(await page.evaluate(() => document.body.scrollWidth), 390)
-  assert.deepEqual(errors, [])
-  console.log('Passed desktop and mobile flows on', base, features)
+}
+try {
+  await run(false)
+  await run(true)
 } finally {
-  await browser.close()
   if (server) server.httpServer.close()
 }

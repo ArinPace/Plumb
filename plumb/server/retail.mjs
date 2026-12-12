@@ -1,4 +1,6 @@
 // Only Shopify public product data, never a user's authenticated cart or customer account.
+import { parseListing } from './catalog.mjs'
+import { fitsSize } from '../src/lib/sizes.js'
 import { fetchWeb } from './string.mjs'
 
 import { cartLink } from '../src/lib/permalink.js'
@@ -6,7 +8,7 @@ import { cartLink } from '../src/lib/permalink.js'
 export async function retailCart({ lines }, signal, progress, interact, open, close) {
   const warnings = []
   if (!Array.isArray(lines) || !lines.length || lines.length > 16) throw Error('Bad cart')
-  const inputs = lines.map(({ product: p, qty = 1 }) => {
+  const inputs = lines.map(({ product: p, qty = 1, requestedSize }) => {
     if (
       p?.store !== 'nathan' ||
       !/^https:\/\/nathanjames\.com\/products\/[a-z0-9-]{1,200}$/.test(p.url) ||
@@ -15,6 +17,9 @@ export async function retailCart({ lines }, signal, progress, interact, open, cl
     )
       throw Error('Bad item')
     return {
+      kind: p.kind,
+      requestedSize,
+      dims: p.dims,
       variantId: String(p.variantId),
       sku: String(p.sku),
       url: p.url,
@@ -38,9 +43,16 @@ export async function retailCart({ lines }, signal, progress, interact, open, cl
   const checks = await Promise.all(
     items.map(async (item) => {
       const path = item.url + '.js'
-      const data = JSON.parse(
-        await fetchWeb(path, { signal, format: 'raw', validateFinal: (final) => final === path }),
-      )
+      const raw = await fetchWeb(path, { signal, format:'raw', validateFinal:final => final === path })
+      const data = JSON.parse(raw)
+      if (item.requestedSize && item.requestedSize !== 'any') {
+        const fresh = parseListing(item.url,raw,item.kind)
+        if (!fresh || !fitsSize(fresh,item.requestedSize) || fresh.variantId !== item.variantId ||
+            (item.dims && ['w','d','h'].some(k=>item.dims[k] !== fresh.dims[k]))) {
+          item.reason = 'The selected size or dimensions changed.'
+          return false
+        }
+      }
       const variant = data.variants?.find((v) => String(v.id) === item.variantId && String(v.sku) === item.sku)
       if (!variant?.available || variant.price !== Math.round(item.price * 100)) {
         item.reason = 'Price or availability changed. Refresh this piece.'

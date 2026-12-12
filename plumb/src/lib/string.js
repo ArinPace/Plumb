@@ -22,9 +22,15 @@ export async function search(brief, read, onEvent, signal, live) {
     const groups = await Promise.all(
       brief.stores.map(async (store) => {
         onEvent({ store, status: 'running', message: 'Checking listings and dimensions' })
+        const data = { listings: [] }
         try {
-          const data = await api('search', { brief: { ...brief, stores: [store] } }, signal)
-          warnings.push(...(data.warnings || []))
+          for (let i = 0; i < brief.kinds.length; i += 8) {
+            const kinds = brief.kinds.slice(i, i + 8)
+            const subset = (map) => Object.fromEntries(Object.entries(map || {}).filter(([k]) => kinds.includes(k)))
+            const batch = await api('search', { brief: { ...brief, kinds, sizes: subset(brief.sizes), quantities: subset(brief.quantities), stores: [store] } }, signal)
+            warnings.push(...(batch.warnings || []))
+            data.listings.push(...batch.listings)
+          }
           onEvent({
             store,
             status: data.listings.length ? 'done' : 'error',
@@ -36,7 +42,7 @@ export async function search(brief, read, onEvent, signal, live) {
           if (signal.aborted) throw e
           warnings.push(storeById[store].name + ' · ' + e.message)
           onEvent({ store, status: 'error', message: 'Unavailable' })
-          return []
+          return data.listings
         }
       }),
     )

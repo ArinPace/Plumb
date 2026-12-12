@@ -19,6 +19,8 @@ const NATHAN_COLLECTIONS = {
   media: 'tv-stands-entertainment-centers-media-consoles',
   bed: 'bed-frames',
 }
+import collection from '../src/lib/collection.json' with { type: 'json' }
+import { fitsSize } from '../src/lib/sizes.js'
 import seeds from './retailer-pages.json' with { type: 'json' }
 const IKEA = 'https://www.ikea.com/us/en/'
 const COLLECTIONS = {
@@ -347,7 +349,7 @@ function standalone(kind, name) {
 }
 
 function nathanProduct(id, body, kind) {
-  let offer, name, description, image
+  let offer, name, description, image, modelUrl
   if (body.trimStart().startsWith('{')) {
     let data
     try {
@@ -364,6 +366,9 @@ function nathanProduct(id, body, kind) {
       (v.quantity_rule?.min ?? 1) > 1
     )
       return null
+    const source = (data.media || []).filter(m=>m?.media_type==='model').flatMap(m=>m.sources || [])
+      .find(s=>s.mime_type==='model/gltf-binary' && /\.glb(?:\?|$)/i.test(s.url))
+    modelUrl = asset(source?.url,'nathan')
     name = data.title
     description = data.description
     image = v.featured_image?.src || data.featured_image
@@ -427,6 +432,7 @@ function nathanProduct(id, body, kind) {
     store: 'nathan',
     url: id.url,
     id: 'live-nathan-' + variantId,
+    ...(modelUrl ? {modelUrl} : {}),
     sku: String(sku),
     variantId,
     name: plain(name).slice(0, 180),
@@ -504,7 +510,7 @@ export function parseListing(input, html, kind) {
   if (offer?.priceCurrency && offer.priceCurrency !== 'USD') return null
   const ref = identity(offer?.url)
   if (ref && (ref.store !== store || ref.sku !== sku)) return null
-  let wayfairPrice, wayfairSize, wayfairImage
+  let wayfairPrice, wayfairSize, wayfairImage, retailVariant
   if (store === 'wayfair') {
     if (!html.toLowerCase().includes(sku.toLowerCase())) return null
     const raw = html.replaceAll('\\"', '"')
@@ -513,6 +519,7 @@ export function parseListing(input, html, kind) {
       .split(prefix)[1]
       ?.match(/^"([A-Za-z0-9_-]+)","displayListingVariantId":"([A-Za-z0-9]+)_/)
     if (!variant || variant[2].toLowerCase() !== sku.toLowerCase()) return null
+    retailVariant = variant[1]
     const start = raw.indexOf(prefix + JSON.stringify(variant[1]) + ',"pricing":')
     if (start < 0) return null
     const priceBlock = raw.slice(start, start + 1800)
@@ -554,6 +561,7 @@ export function parseListing(input, html, kind) {
   return {
     ...id,
     id: 'live-' + store + '-' + sku,
+    ...(retailVariant ? { variantId: retailVariant } : {}),
     name,
     kind,
     price,
@@ -651,7 +659,7 @@ async function discover(store, kind, signal) {
 function prioritize(rows, brief, kind) {
   const budget = Number(brief.budget)
   const target = budget * (SHARES[brief.room][kind] || 0.1)
-  const quantity = SET_QTY[brief.room]?.[kind] || 1
+  const quantity = brief.quantities?.[kind] || SET_QTY[brief.room]?.[kind] || 1
   const colors = Array.isArray(brief.colors)
     ? brief.colors.slice(0, 8).filter((c) => /^#[0-9a-f]{6}$/i.test(c))
     : []
@@ -692,7 +700,7 @@ export async function searchFurniture(brief, { signal } = {}) {
     brief.budget <= 0 ||
     !Array.isArray(brief.stores) ||
     brief.stores.length > 12 ||
-    (Array.isArray(brief.kinds) && brief.kinds.length > 32)
+    (Array.isArray(brief.kinds) && brief.kinds.length > Object.keys(KINDS).length)
   ) {
     throw new Error('Choose a room, a budget and at least one store')
   }
@@ -701,16 +709,18 @@ export async function searchFurniture(brief, { signal } = {}) {
   const room = roomById[brief.room]
   const kinds =
     Array.isArray(brief.kinds) && brief.kinds.length
-      ? [...new Set(brief.kinds.filter((k) => room.kinds.includes(k)))]
+      ? [...new Set(brief.kinds.filter((k) => Object.hasOwn(KINDS, k)))]
       : room.kinds
   if (!kinds.length) throw new Error('Choose at least one furniture type for this room')
   const todo = []
   for (const store of stores)
     for (const kind of kinds) {
       if (store === 'nathan' && !Object.hasOwn(NATHAN_COLLECTIONS, kind)) continue
-      if (todo.length < 12) todo.push({ kind, store })
+      todo.push({ kind, store })
     }
-  const timeout = AbortSignal.timeout(24000)
+  // The client sends one retailer and at most eight categories per batch.
+  if (todo.length > 12) throw new Error('Split this search into smaller groups of pieces.')
+  const timeout = AbortSignal.timeout(29000)
   const limit = signal ? AbortSignal.any([signal, timeout]) : timeout
   const warnings = new Set()
   const blocked = new Set()
@@ -732,7 +742,16 @@ export async function searchFurniture(brief, { signal } = {}) {
     const { store, kind } = task
     if (fatal || blocked.has(store)) return
     try {
-      const rows = await cached(store + '-' + kind, () => discover(store, kind, limit))
+      const size = brief.sizes?.[kind]
+      const hints = collection.filter((p) => p.kind === kind && p.store === store && fitsSize(p, size))
+      // Size-specific snapshots guide URL selection only. Every proposed URL is read as a live PDP.
+      const useHints = store === 'ikea' && hints.length && (size && size !== 'any' || !['sofa', 'armchair', 'coffee', 'side', 'rug', 'floorlamp', 'shelf', 'plant', 'media', 'nightstand', 'dresser', 'mirror', 'desk', 'chair', 'dtable', 'pouf'].includes(kind))
+      let rows = useHints ? hints : await cached(store + '-' + kind, () => discover(store, kind, limit))
+      if (kind === 'bed' && size && size !== 'any' && !hints.length && store === 'ikea') {
+        const hits = await searchWeb('site:ikea.com/us/en/p/ "' + size + '" bed frame', { signal: limit })
+        rows = [...hits.filter((h) => identity(h.url)?.store === store).map((h) => ({ url: productURL(h.url), name: h.title })), ...rows]
+      }
+      if (kind === 'bed' && size && size !== 'any') rows = rows.filter((p) => fitsSize({ kind, name: p.name }, size) || !/\b(?:twin|full|queen|king)\b/i.test(p.name))
       task.items = prioritize(rows, brief, kind)
     } catch (err) {
       failed(store, err)
@@ -750,7 +769,7 @@ export async function searchFurniture(brief, { signal } = {}) {
     if (fatal || blocked.has(store)) return
     try {
       const p = await cached(kind + url, () => readListing(url, kind, { signal: limit }))
-      if (p && p.price <= brief.budget) entry.product = p
+      if (p && p.price <= brief.budget && fitsSize(p, brief.sizes?.[kind])) entry.product = p
     } catch (err) {
       failed(store, err)
     }

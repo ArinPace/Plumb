@@ -129,9 +129,12 @@ async function browserFixture(t, scenario) {
           '<main><form onsubmit="event.preventDefault();quote.innerText=\'Delivery to \'+postal.value+\' $29.99\'"><input name="zip" id="postal"><button>Check delivery</button></form><p id="quote"></p><div id="rows"></div><aside><a href="' +
           armchair.url +
           '">Similar products</a><button>Add to bag</button></aside><a href="/checkout">Checkout</a></main>' +
-          '<script>for(const k of Object.keys(localStorage)){const row=document.createElement("section"); row.innerHTML=\'<a href="\'+k+\'">Product</a><input type="number" value="\'+localStorage[k]+\'"><span>$49.99</span><button>Remove</button>\'; rows.appendChild(row)}</script>',
+          '<script>for(const k of Object.keys(localStorage)){const row=document.createElement("section"); row.dataset.variantId="wf42"; row.innerHTML=\'<a href="\'+k+\'">Product</a><input type="number" value="\'+localStorage[k]+\'"><span>$49.99</span><button>Remove</button>\'; rows.appendChild(row)}</script>',
       })
     }
+    if (url.hostname === 'www.wayfair.com') return route.fulfill({
+      contentType:'text/html',body:'<div data-testing-id="Features_quantityStepper"></div><button data-testing-id="atc-button" data-variant-id="wf42" onclick="localStorage[location.pathname]=1">Add to cart</button>'
+    })
     if (url.pathname.includes('armchair')) return route.fulfill({ status: 404, body: 'sold out' })
     const action = scenario === 'wrong quantity' ? '1' : 'qty.value'
     return route.fulfill({
@@ -187,7 +190,7 @@ test('local browser adds actual requested quantity, hands off only a verified ca
 test('Article product IDs and changed prices', options, async (t) => {
   await browserFixture(t)
   const out = await prepareCart(cart(sofa))
-  assert.equal(out.status, 'ready')
+  assert.equal(out.status, 'partial')
   assert.equal(out.items[0].priceMatched, false)
   assert.match(out.warnings[0], /prices differ/)
 })
@@ -258,6 +261,7 @@ test('Wayfair verifies an exact product in the basket', options, async (t) => {
     store: 'wayfair',
     price: 49.99,
     sku: 'w115617506',
+    variantId: 'wf42',
     name: 'Desk',
     url: 'https://www.wayfair.com/furniture/pdp/loon-peak-modern-minimalist-style-home-desk-w115617506.html',
   }
@@ -269,7 +273,7 @@ test('Wayfair verifies an exact product in the basket', options, async (t) => {
 
 test(
   'Browser Use drives a real browser over local CDP and preserves the cart',
-  { skip: options.skip || !existsSync('server/browser-runtime.tar.gz') },
+  { skip: options.skip || (!existsSync('server/browser-runtime.tar.gz') && !process.env.PLUMB_BROWSER_PYTHON) },
   async (t) => {
     const { driveCart } = await import('../server/driver.mjs')
     const local = await chromium.launchPersistentContext('', {
@@ -300,6 +304,26 @@ test(
       AbortSignal.timeout(25000),
       () => {},
     )
-    assert.deepEqual(result.rows, ['1'])
+    assert.deepEqual(result.rows, ['1'], JSON.stringify(result))
   },
 )
+
+test('IKEA switches its primary button label after stepping to two and the basket must confirm Twin', options, async (t) => {
+  const { pageAction,readCartRows,verifyRows }=await import('../server/cart.mjs')
+  const b=await chromium.launch({executablePath})
+  t.after(()=>b.close())
+  const page=await b.newPage()
+  const item={sku:'00395252',kind:'bed',requestedSize:'Twin',qty:2,price:59,url:'https://www.ikea.com/us/en/p/neiden-bed-frame-pine-00395252/'}
+  const path=new URL(item.url).pathname
+  await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:
+    '<aside><button>Add to bag</button></aside><div class="js-add-to-cart-section"><div class="quantity-picker"><input id="qty" inputmode="numeric" value="1"><button aria-label="Increase quantity" onclick="qty.value=2;add.textContent=\'Add 2 items to cart\'">+</button></div><button id="add" onclick="document.body.dataset.qty=qty.value">Add to bag</button></div>'}))
+  await page.goto(item.url)
+  for(const control of ['quantity','add']) {
+    const action=await page.evaluate(pageAction,{path,qty:2,pointer:true})
+    assert.equal(action.control,control);await page.mouse.click(action.x,action.y)
+  }
+  assert.equal(await page.locator('body').getAttribute('data-qty'),'2')
+  await page.setContent('<main><section><a href="'+item.url+'">NEIDEN Twin</a><input type="number" value="2"><p>$118.00</p></section></main>')
+  const rows=await page.evaluate(readCartRows,[item]);verifyRows([item],rows)
+  assert.equal(item.verified,true);assert.equal(item.priceMatched,true)
+})

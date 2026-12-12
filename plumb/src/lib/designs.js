@@ -1,8 +1,9 @@
+import { fitsSize, bedSize, sizeOptions } from './sizes.js'
 import { KINDS, SET_QTY, STORES, STYLES, roomById } from './catalog.js'
 import { BRIEF_COLORS, NAMED } from './color.js'
 import { planSet } from './layout.js'
 import { orderSummary } from './orders.js'
-import { scoreProduct } from './suggest.js'
+import { deliveryDate, matchesBrief, scoreProduct } from './suggest.js'
 
 const unique = (values) => [...new Set(values)]
 const valid = (n) => Number.isFinite(n) && n > 0
@@ -162,16 +163,8 @@ function place(lines, brief, room, angle, kept) {
   return out
 }
 
-function deliveryDate(p, brief) {
-  return p.delivery?.zip === brief.zip && /^\d{4}-\d{2}-\d{2}$/.test(p.delivery?.date) ? p.delivery.date : null
-}
-
 function eligible(p, brief, room) {
-  if (!sizeOK(p) || !valid(p.price) || p.price > brief.budget || !brief.stores.includes(p.store)) return false
-  if (p.availability === 'out_of_stock') return false
-  const by = deliveryDate(p, brief)
-  if (brief.deliveryFrom && (by ? by < brief.deliveryFrom : brief.strictDelivery)) return false
-  if (brief.deliveryBy && (by ? by > brief.deliveryBy : brief.strictDelivery)) return false
+  if (!sizeOK(p) || !matchesBrief(p, brief)) return false
   if (!room) return true
   const w = room.x1 - room.x0,
     d = room.z1 - room.z0
@@ -248,6 +241,10 @@ export function generateDesigns({ products = [], brief, room = null, read = null
   if (!roomById[b.room] || !valid(b.budget)) return []
   const wanted = unique(b.kinds ?? roomById[b.room].kinds).filter((k) => Object.hasOwn(KINDS, k))
   const kept = new Set((b.keep || []).filter((k) => wanted.includes(k)))
+  for (const k of kept) {
+    const old = lines.filter(l=>l.product.kind===k && !l.ordered)
+    if (old.some(l=>!fitsSize(l.product,b.sizes?.[k])) || (b.quantities?.[k] && old.length !== b.quantities[k])) kept.delete(k)
+  }
   const pinned = lines
     .filter((l) => kept.has(l.product.kind) && !l.ordered)
     .map((l) => {
@@ -305,7 +302,11 @@ export function generateDesigns({ products = [], brief, room = null, read = null
     if (missing.length)
       warnings.push(
         'Still needed: ' +
-          missing.map((k) => KINDS[k].label.toLowerCase()).join(', ') +
+          missing.map((k) => {
+            const count = result.filter(l => l.product.kind === k).length
+            const size = k === 'bed' && b.sizes?.bed && b.sizes.bed !== 'any' ? b.sizes.bed + ' ' : ''
+            return (qtyFor(k) - count) + ' ' + size + (qtyFor(k)-count === 1 ? KINDS[k].label : KINDS[k].plural).toLowerCase()
+          }).join(', ') +
           '. Check stock, room and budget.',
       )
     if (b.deliveryFrom && !b.deliveryBy && result.some((l) => !deliveryDate(l.product, b)))
@@ -365,7 +366,8 @@ function deadline(text, now) {
 }
 
 const aliases = {
-  sofa: 'sofas?|couch(?:es)?|sectionals?',
+  ...Object.fromEntries(Object.entries(KINDS).map(([id, k]) => [id, k.label.toLowerCase() + '|' + k.plural.toLowerCase()])),
+  sofa: '(?<!sleeper )sofas?|couch(?:es)?|sectionals?',
   armchair: 'armchairs?|lounge chairs?',
   coffee: 'coffee tables?',
   side: 'side tables?|end tables?',
@@ -378,8 +380,8 @@ const aliases = {
   nightstand: 'nightstands?|bedside tables?',
   dresser: 'dressers?',
   mirror: '(?:floor )?mirrors?',
-  desk: 'desks?',
-  chair: '(?<!lounge )chairs?',
+  desk: '(?<!standing )(?<!gaming )desks?',
+  chair: '(?<!lounge )(?<!office )(?<!folding )chairs?',
   dtable: 'dining tables?',
   pouf: 'poufs?|ottomans?',
 }
@@ -450,7 +452,22 @@ export function parseRevision(text, brief, lines = [], now = new Date()) {
     for (const [kind, name] of Object.entries(aliases)) {
       const hit = clause.match(pattern(name))
       if (!hit) continue
-      const quantity = clause.slice(0, hit.index).trim().split(' ').pop()
+      const prefix = clause.slice(0, hit.index).trim()
+      const target = clause.match(/\b(?:to|with|for)\s+(?:(?:a|an|one|two|three|four|\d+)\s+)?(twin[ -]xl|california king|cal king|twin|full|queen|king)\b/)?.[1]
+      const size = kind === 'bed' && (bedSize(target) || bedSize(clause))
+      if (kind !== 'bed' && sizeOptions(kind).length) {
+        const adjective = clause.slice(0,hit.index).match(/\b(compact|small|narrow|medium|large|wide)\s+$/)?.[1]
+        if (adjective) {
+          next.sizes = {...next.sizes, [kind]: ['compact','small','narrow'].includes(adjective) ? 'small' : adjective==='medium' ? 'medium' : 'large'}
+          keep.delete(kind)
+        }
+      }
+      if (size && !['remove', 'drop', 'without', 'skip', 'no'].includes(action)) {
+        next.sizes = { ...next.sizes, bed: size }
+        kinds.add(kind)
+        keep.delete(kind)
+      }
+      const quantity = (size ? prefix.replace(/\b(?:twin(?:[ -](?:xl|extra long))?|(?:california |cal )?king|queen|full)(?:[ -]size[d]?)?$/i, '') : prefix).trim().split(' ').pop()
       const count = Number(quantity) || numbers.indexOf(quantity)
       if (['keep', 'preserve', 'leave'].includes(action)) {
         kinds.add(kind)
@@ -466,6 +483,16 @@ export function parseRevision(text, brief, lines = [], now = new Date()) {
         if (count > 0 && count <= 12) next.quantities = { ...next.quantities, [kind]: count }
       }
     }
+  }
+  if (!next.sizes?.bed || next.sizes.bed === brief.sizes?.bed) {
+    const toSize = t.match(/\b(?:change|switch|make|use|instead|replace|swap)\b.*?\b(?:to |with |a |an )?(twin[ -]xl|california king|cal king|twin|full|queen|king)\b/)
+    if (toSize && kinds.has('bed')) {
+      next.sizes = { ...next.sizes, bed: bedSize(toSize[1]) }
+      keep.delete('bed')
+    }
+  }
+  for (const key of ['quantities', 'sizes']) {
+    if (next[key]) next[key] = Object.fromEntries(Object.entries(next[key]).filter(([k]) => kinds.has(k)))
   }
   // Preserve unchanged array references so the optional language backend can
   // fill gaps without modifying explicitly understood criteria.

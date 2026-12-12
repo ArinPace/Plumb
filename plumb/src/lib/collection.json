@@ -1851,5 +1851,2577 @@
     "availability": "in_stock",
     "sample": false,
     "verifiedAt": "2026-12-12T19:29:37.070Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "29007794",
+    "url": "https://www.ikea.com/us/en/p/tarva-bed-frame-pine-luroey-s29007794/",
+    "id": "live-ikea-29007794",
+    "name": "TARVA Bed frame - pine/Luröy Queen",
+    "kind": "bed",
+    "price": 199,
+    "dims": {
+      "w": 160,
+      "d": 208.9,
+      "h": 92.1
+    },
+    "color": "#D8B983",
+    "wood": "#D8B983",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/tarva-bed-frame-pine-luroey__1102036_pe866857_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:26:59.593Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "29009482",
+    "url": "https://www.ikea.com/us/en/p/malm-bed-frame-white-luroey-s29009482/",
+    "id": "live-ikea-29009482",
+    "name": "MALM Bed frame - white/Luröy Queen",
+    "kind": "bed",
+    "price": 299,
+    "dims": {
+      "w": 168,
+      "d": 211.1,
+      "h": 100
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/malm-bed-frame-white-luroey__1101527_pe866706_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:26:59.507Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "29129601",
+    "url": "https://www.ikea.com/us/en/p/brimnes-bed-frame-with-storage-headboard-white-luroey-s29129601/",
+    "id": "live-ikea-29129601",
+    "name": "BRIMNES Bed frame with storage & headboard - white/Luröy Full",
+    "kind": "bed",
+    "price": 499,
+    "dims": {
+      "w": 141,
+      "d": 228.9,
+      "h": 111.1
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/brimnes-bed-frame-with-storage-headboard-white-luroey__1101935_pe866863_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:26:59.864Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40570183",
+    "url": "https://www.ikea.com/us/en/p/stjaernoe-bed-frame-anthracite-40570183/",
+    "id": "live-ikea-40570183",
+    "name": "STJÄRNÖ Bed frame - anthracite Queen",
+    "kind": "bed",
+    "price": 229,
+    "dims": {
+      "w": 161,
+      "d": 211.1,
+      "h": 134.9
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stjaernoe-bed-frame-anthracite__1298074_pe936047_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:00.094Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20603622",
+    "url": "https://www.ikea.com/us/en/p/tonstad-bed-frame-oak-veneer-20603622/",
+    "id": "live-ikea-20603622",
+    "name": "TONSTAD Bed frame - oak veneer Queen",
+    "kind": "bed",
+    "price": 399,
+    "dims": {
+      "w": 161,
+      "d": 211.1,
+      "h": 115.9
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/tonstad-bed-frame-oak-veneer__1419004_pe976809_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:00.296Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "49634736",
+    "url": "https://www.ikea.com/us/en/p/vihals-bed-frame-with-2-storage-boxes-white-s49634736/",
+    "id": "live-ikea-49634736",
+    "name": "VIHALS Bed frame with 2 storage boxes - white Queen",
+    "kind": "bed",
+    "price": 189,
+    "dims": {
+      "w": 159.1,
+      "d": 208,
+      "h": 66
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vihals-bed-frame-with-2-storage-boxes-white__1448740_pe989650_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:00.527Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "50506436",
+    "url": "https://www.ikea.com/us/en/p/vevelstad-bed-frame-white-50506436/",
+    "id": "live-ikea-50506436",
+    "name": "VEVELSTAD Bed frame - white Queen",
+    "kind": "bed",
+    "price": 149,
+    "dims": {
+      "w": 158.1,
+      "d": 208,
+      "h": 27
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vevelstad-bed-frame-white__1035359_pe840535_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:00.702Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "70261268",
+    "url": "https://www.ikea.com/us/en/p/tarva-bed-frame-pine-70261268/",
+    "id": "live-ikea-70261268",
+    "name": "TARVA Bed frame - pine Twin",
+    "kind": "bed",
+    "price": 119,
+    "dims": {
+      "w": 105.1,
+      "d": 199.1,
+      "h": 92.1
+    },
+    "color": "#D8B983",
+    "wood": "#D8B983",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/tarva-bed-frame-pine__1101955_pe866881_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:01.074Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "00395252",
+    "url": "https://www.ikea.com/us/en/p/neiden-bed-frame-pine-00395252/",
+    "id": "live-ikea-00395252",
+    "name": "NEIDEN Bed frame - pine Twin",
+    "kind": "bed",
+    "price": 59,
+    "dims": {
+      "w": 101,
+      "d": 194.9,
+      "h": 65.1
+    },
+    "color": "#D8B983",
+    "wood": "#D8B983",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/neiden-bed-frame-pine__1101966_pe866783_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:01.150Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10518276",
+    "url": "https://www.ikea.com/us/en/p/vevelstad-bed-frame-white-10518276/",
+    "id": "live-ikea-10518276",
+    "name": "VEVELSTAD Bed frame - white Twin",
+    "kind": "bed",
+    "price": 99,
+    "dims": {
+      "w": 101.9,
+      "d": 196.9,
+      "h": 27
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vevelstad-bed-frame-white__1097674_pe865098_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:01.334Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "00605684",
+    "url": "https://www.ikea.com/us/en/p/mellgrund-bed-frame-off-white-00605684/",
+    "id": "live-ikea-00605684",
+    "name": "MELLGRUND Bed frame - off-white Twin",
+    "kind": "bed",
+    "price": 169,
+    "dims": {
+      "w": 104.1,
+      "d": 198.1,
+      "h": 128.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/mellgrund-bed-frame-off-white__1473291_pe1001063_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:01.714Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "49009481",
+    "url": "https://www.ikea.com/us/en/p/malm-bed-frame-white-luroey-s49009481/",
+    "id": "live-ikea-49009481",
+    "name": "MALM Bed frame - white/Luröy King",
+    "kind": "bed",
+    "price": 399,
+    "dims": {
+      "w": 208.9,
+      "d": 211.1,
+      "h": 100
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/malm-bed-frame-white-luroey__1101527_pe866706_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:01.865Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "19129606",
+    "url": "https://www.ikea.com/us/en/p/brimnes-bed-frame-with-storage-headboard-white-luroey-s19129606/",
+    "id": "live-ikea-19129606",
+    "name": "BRIMNES Bed frame with storage & headboard - white/Luröy King",
+    "kind": "bed",
+    "price": 679,
+    "dims": {
+      "w": 199.1,
+      "d": 241.9,
+      "h": 111.1
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/brimnes-bed-frame-with-storage-headboard-white-luroey__1101935_pe866863_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:01.984Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90574800",
+    "url": "https://www.ikea.com/us/en/p/brimnes-wardrobe-with-3-doors-white-90574800/",
+    "id": "live-ikea-90574800",
+    "name": "BRIMNES Wardrobe with 3 doors - white 46x19 3/4x74 3/4 \"",
+    "kind": "wardrobe",
+    "price": 249.99,
+    "dims": {
+      "w": 116.8,
+      "d": 50.2,
+      "h": 189.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/brimnes-wardrobe-with-3-doors-white__1268958_pe928897_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:02.119Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20441757",
+    "url": "https://www.ikea.com/us/en/p/kleppstad-wardrobe-with-3-doors-white-20441757/",
+    "id": "live-ikea-20441757",
+    "name": "KLEPPSTAD Wardrobe with 3 doors - white 46 1/8x21 5/8x69 1/4 \"",
+    "kind": "wardrobe",
+    "price": 199.99,
+    "dims": {
+      "w": 117.2,
+      "d": 54.9,
+      "h": 175.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/kleppstad-wardrobe-with-3-doors-white__0753594_pe748782_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:02.640Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30574799",
+    "url": "https://www.ikea.com/us/en/p/brimnes-wardrobe-with-2-doors-white-30574799/",
+    "id": "live-ikea-30574799",
+    "name": "BRIMNES Wardrobe with 2 doors - white 30 3/4x19 5/8x74 3/4 \"",
+    "kind": "wardrobe",
+    "price": 199.99,
+    "dims": {
+      "w": 78.1,
+      "d": 49.8,
+      "h": 189.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/brimnes-wardrobe-with-2-doors-white__1268948_pe928889_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:02.524Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "50231630",
+    "url": "https://www.ikea.com/us/en/p/rigga-clothes-rack-white-50231630/",
+    "id": "live-ikea-50231630",
+    "name": "RIGGA Clothes rack - white",
+    "kind": "rack",
+    "price": 19.99,
+    "dims": {
+      "w": 111.1,
+      "d": 51.1,
+      "h": 126
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/rigga-clothes-rack-white__0710721_pe727742_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:02.626Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "60179434",
+    "url": "https://www.ikea.com/us/en/p/mulig-clothes-rack-white-60179434/",
+    "id": "live-ikea-60179434",
+    "name": "MULIG Clothes rack - white 39x59 7/8 \"",
+    "kind": "rack",
+    "price": 9.99,
+    "dims": {
+      "w": 99.1,
+      "d": 46,
+      "h": 152.1
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/mulig-clothes-rack-white__0710723_pe727744_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:03.070Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "00570222",
+    "url": "https://www.ikea.com/us/en/p/grafjaellet-clothes-rack-with-shoe-storage-anthracite-00570222/",
+    "id": "live-ikea-00570222",
+    "name": "GRÅFJÄLLET Clothes rack with shoe storage - anthracite 35 3/8x14 1/8x68 7/8 \"",
+    "kind": "rack",
+    "price": 59.99,
+    "dims": {
+      "w": 89.9,
+      "d": 35.9,
+      "h": 174.9
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/grafjaellet-clothes-rack-with-shoe-storage-anthracite__1327718_pe944560_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:03.229Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "70620346",
+    "url": "https://www.ikea.com/us/en/p/malm-dressing-table-white-70620346/",
+    "id": "live-ikea-70620346",
+    "name": "MALM Dressing table - white 47 1/4x16 1/8x30 3/4 \"",
+    "kind": "vanity",
+    "price": 149.99,
+    "dims": {
+      "w": 120,
+      "d": 41,
+      "h": 78.1
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/malm-dressing-table-white__1550503_pe1022440_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:03.254Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30374413",
+    "url": "https://www.ikea.com/us/en/p/hemnes-dressing-table-with-mirror-white-30374413/",
+    "id": "live-ikea-30374413",
+    "name": "HEMNES Dressing table with mirror - white 39 3/8x19 5/8 \"",
+    "kind": "vanity",
+    "price": 249.99,
+    "dims": {
+      "w": 100,
+      "d": 49.8,
+      "h": 159.1
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/hemnes-dressing-table-with-mirror-white__0627085_pe693165_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:03.641Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "70290459",
+    "url": "https://www.ikea.com/us/en/p/brimnes-dressing-table-white-70290459/",
+    "id": "live-ikea-70290459",
+    "name": "BRIMNES Dressing table - white 27 1/2x16 1/2 \"",
+    "kind": "vanity",
+    "price": 99.99,
+    "dims": {
+      "w": 69.9,
+      "d": 41.9,
+      "h": 77.2
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/brimnes-dressing-table-white__0627086_pe693167_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:03.799Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "60632019",
+    "url": "https://www.ikea.com/us/en/p/stegesund-bench-light-bamboo-60632019/",
+    "id": "live-ikea-60632019",
+    "name": "STEGESUND Bench - light bamboo 31 1/8x13 3/8 \"",
+    "kind": "bench",
+    "price": 59.99,
+    "dims": {
+      "w": 79.1,
+      "d": 34,
+      "h": 47
+    },
+    "color": "#BEB4A7",
+    "wood": "#B59570",
+    "colorName": "",
+    "styles": [
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stegesund-bench-light-bamboo__1531968_pe1015823_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:03.808Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10593807",
+    "url": "https://www.ikea.com/us/en/p/skogsta-bench-with-storage-acacia-black-10593807/",
+    "id": "live-ikea-10593807",
+    "name": "SKOGSTA Bench with storage - acacia/black 47 1/4 \"",
+    "kind": "bench",
+    "price": 149.99,
+    "dims": {
+      "w": 120,
+      "d": 46,
+      "h": 45.1
+    },
+    "color": "#D5C4B0",
+    "wood": "#262626",
+    "colorName": "beige, brown, black",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "industrial",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/skogsta-bench-with-storage-acacia-black__1542797_pe1018528_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:04.171Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10572782",
+    "url": "https://www.ikea.com/us/en/p/valtorp-bench-with-storage-samsala-dark-yellow-green-10572782/",
+    "id": "live-ikea-10572782",
+    "name": "VALTORP Bench - with storage/Samsala dark yellow-green 40 1/2 \"",
+    "kind": "bench",
+    "price": 199.99,
+    "dims": {
+      "w": 102.9,
+      "d": 46,
+      "h": 47
+    },
+    "color": "#617557",
+    "wood": "#B59570",
+    "colorName": "green",
+    "styles": [
+      "midcentury"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/valtorp-bench-with-storage-samsala-dark-yellow-green__1320862_pe941404_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:04.374Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40609406",
+    "url": "https://www.ikea.com/us/en/p/purrpingla-laundry-bag-with-stand-beige-40609406/",
+    "id": "live-ikea-40609406",
+    "name": "PURRPINGLA Laundry bag with stand - beige 11 gallon",
+    "kind": "hamper",
+    "price": 29.99,
+    "dims": {
+      "w": 20.3,
+      "d": 43.8,
+      "h": 57.2
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/purrpingla-laundry-bag-with-stand-beige__1465309_pe995059_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:04.400Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30553607",
+    "url": "https://www.ikea.com/us/en/p/jaell-laundry-bag-with-stand-white-30553607/",
+    "id": "live-ikea-30553607",
+    "name": "JÄLL Laundry bag with stand - white 13 gallon",
+    "kind": "hamper",
+    "price": 5.99,
+    "dims": {
+      "w": 43.2,
+      "d": 41.9,
+      "h": 59.7
+    },
+    "color": "#BA8151",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/jaell-laundry-bag-with-stand-white__1195672_pe902553_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:04.674Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20614239",
+    "url": "https://www.ikea.com/us/en/p/purrpingla-laundry-bag-beige-20614239/",
+    "id": "live-ikea-20614239",
+    "name": "PURRPINGLA Laundry bag - beige 26 gallon",
+    "kind": "hamper",
+    "price": 24.99,
+    "dims": {
+      "w": 47,
+      "d": 36.8,
+      "h": 57.8
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/purrpingla-laundry-bag-beige__0954079_pe803161_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:05.007Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "60530266",
+    "url": "https://www.ikea.com/us/en/p/staell-shoe-cabinet-with-4-compartments-white-60530266/",
+    "id": "live-ikea-60530266",
+    "name": "STÄLL Shoe cabinet with 4 compartments - white 37 3/4x6 3/4x35 3/8 \"",
+    "kind": "shoe",
+    "price": 149.99,
+    "dims": {
+      "w": 95.9,
+      "d": 17.1,
+      "h": 89.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/staell-shoe-cabinet-with-4-compartments-white__1126561_pe875781_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:05.282Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80480393",
+    "url": "https://www.ikea.com/us/en/p/brusali-shoe-cabinet-with-3-compartments-white-80480393/",
+    "id": "live-ikea-80480393",
+    "name": "BRUSALI Shoe cabinet with 3 compartments - white 24x11 3/4x51 1/8 \"",
+    "kind": "shoe",
+    "price": 99.99,
+    "dims": {
+      "w": 61,
+      "d": 29.8,
+      "h": 129.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/brusali-shoe-cabinet-with-3-compartments-white__0828435_pe776595_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:05.100Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "50587692",
+    "url": "https://www.ikea.com/us/en/p/gullaberg-shoe-cabinet-with-2-compartments-white-50587692/",
+    "id": "live-ikea-50587692",
+    "name": "GULLABERG Shoe cabinet with 2 compartments - white 34 5/8x11 3/4x48 \"",
+    "kind": "shoe",
+    "price": 179.99,
+    "dims": {
+      "w": 87.9,
+      "d": 29.8,
+      "h": 121.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/gullaberg-shoe-cabinet-with-2-compartments-white__1384131_pe962849_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:05.608Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20585883",
+    "url": "https://www.ikea.com/us/en/p/aelganaes-shoe-rack-black-20585883/",
+    "id": "live-ikea-20585883",
+    "name": "ÄLGANÄS Shoe rack - black 29 7/8x9 1/2x23 1/4 \"",
+    "kind": "shoerack",
+    "price": 19.99,
+    "dims": {
+      "w": 75.9,
+      "d": 24.1,
+      "h": 59.1
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/aelganaes-shoe-rack-black__1358334_pe953840_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:05.688Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80624645",
+    "url": "https://www.ikea.com/us/en/p/vasskaer-shoe-rack-bamboo-80624645/",
+    "id": "live-ikea-80624645",
+    "name": "VASSKÄR Shoe rack - bamboo 23 5/8 \"",
+    "kind": "shoerack",
+    "price": 16.99,
+    "dims": {
+      "w": 60,
+      "d": 29.8,
+      "h": 34.9
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vasskaer-shoe-rack-bamboo__1165482_pe890877_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:06.096Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20620061",
+    "url": "https://www.ikea.com/us/en/p/grejig-shoe-rack-gray-20620061/",
+    "id": "live-ikea-20620061",
+    "name": "GREJIG Shoe rack - gray 22 7/8x10 5/8x6 3/4 \"",
+    "kind": "shoerack",
+    "price": 4.99,
+    "dims": {
+      "w": 58.1,
+      "d": 27,
+      "h": 17.1
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/grejig-shoe-rack-gray__1499925_pe1006838_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:06.141Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40300662",
+    "url": "https://www.ikea.com/us/en/p/brimnes-cabinet-with-doors-white-40300662/",
+    "id": "live-ikea-40300662",
+    "name": "BRIMNES Cabinet with doors - white 30 3/4x37 3/8 \"",
+    "kind": "cabinet",
+    "price": 99,
+    "dims": {
+      "w": 78.1,
+      "d": 41,
+      "h": 94.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/brimnes-cabinet-with-doors-white__0627105_pe693181_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:06.152Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40383737",
+    "url": "https://www.ikea.com/us/en/p/lommarp-cabinet-with-glass-doors-dark-blue-green-40383737/",
+    "id": "live-ikea-40383737",
+    "name": "LOMMARP Cabinet with glass doors - dark blue-green 33 7/8x78 3/8 \"",
+    "kind": "cabinet",
+    "price": 499,
+    "dims": {
+      "w": 86,
+      "d": 48.9,
+      "h": 199.1
+    },
+    "color": "#203B59",
+    "wood": "#B59570",
+    "colorName": "blue",
+    "styles": [
+      "japandi",
+      "midcentury",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/lommarp-cabinet-with-glass-doors-dark-blue-green__0739331_pe741694_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:06.893Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "00529242",
+    "url": "https://www.ikea.com/us/en/p/havsta-cabinet-with-base-white-00529242/",
+    "id": "live-ikea-00529242",
+    "name": "HAVSTA Cabinet with base - white 31 7/8x18 1/2x35 \"",
+    "kind": "cabinet",
+    "price": 289,
+    "dims": {
+      "w": 81,
+      "d": 47,
+      "h": 88.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/havsta-cabinet-with-base-white__1296025_pe935659_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:06.671Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40391657",
+    "url": "https://www.ikea.com/us/en/p/tornviken-kitchen-island-off-white-oak-40391657/",
+    "id": "live-ikea-40391657",
+    "name": "TORNVIKEN Kitchen island - off-white/oak 49 5/8x30 3/8 \"",
+    "kind": "island",
+    "price": 449.99,
+    "dims": {
+      "w": 126,
+      "d": 77.2,
+      "h": 89.9
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "brown, white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "coastal",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/tornviken-kitchen-island-off-white-oak__0736817_pe740760_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:06.686Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20359154",
+    "url": "https://www.ikea.com/us/en/p/vadholma-kitchen-island-black-oak-20359154/",
+    "id": "live-ikea-20359154",
+    "name": "VADHOLMA Kitchen island - black/oak 49 5/8x31 1/8x35 3/8 \"",
+    "kind": "island",
+    "price": 699,
+    "dims": {
+      "w": 126,
+      "d": 79.1,
+      "h": 89.9
+    },
+    "color": "#C3A16B",
+    "wood": "#262626",
+    "colorName": "brown, black",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "industrial",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vadholma-kitchen-island-black-oak__0736820_pe740762_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:07.264Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30586783",
+    "url": "https://www.ikea.com/us/en/p/raskog-utility-cart-white-30586783/",
+    "id": "live-ikea-30586783",
+    "name": "RÅSKOG Utility cart - white 13 3/4x17 3/4x30 3/8 \"",
+    "kind": "cart",
+    "price": 39.99,
+    "dims": {
+      "w": 45.1,
+      "d": 34.9,
+      "h": 77.2
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/raskog-utility-cart-white__1366882_pe957173_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:07.169Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20399777",
+    "url": "https://www.ikea.com/us/en/p/nissafors-utility-cart-black-20399777/",
+    "id": "live-ikea-20399777",
+    "name": "NISSAFORS Utility cart - black 19 7/8x11 3/4x32 5/8 \"",
+    "kind": "cart",
+    "price": 29.99,
+    "dims": {
+      "w": 29.8,
+      "d": 50.5,
+      "h": 82.9
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/nissafors-utility-cart-black__0672522_pe716744_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:07.422Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "60471224",
+    "url": "https://www.ikea.com/us/en/p/vesken-cart-black-60471224/",
+    "id": "live-ikea-60471224",
+    "name": "VESKEN Cart - black 21 1/4x7 1/8x28 \"",
+    "kind": "cart",
+    "price": 17.99,
+    "dims": {
+      "w": 54,
+      "d": 18.1,
+      "h": 71.1
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vesken-cart-black__0832005_pe777545_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:07.704Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "50618194",
+    "url": "https://www.ikea.com/us/en/p/rosentorp-bar-stool-with-backrest-counter-height-white-50618194/",
+    "id": "live-ikea-50618194",
+    "name": "ROSENTORP Bar stool with backrest - counter height/white 24 3/4 \"",
+    "kind": "barstool",
+    "price": 85,
+    "dims": {
+      "w": 40,
+      "d": 45.1,
+      "h": 92.1
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/rosentorp-bar-stool-with-backrest-counter-height-white__1434524_pe983576_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:07.853Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80652431",
+    "url": "https://www.ikea.com/us/en/p/stig-bar-stool-with-backrest-counter-height-white-white-80652431/",
+    "id": "live-ikea-80652431",
+    "name": "STIG Bar stool with backrest - counter height white/white 24 3/4 \"",
+    "kind": "barstool",
+    "price": 34.99,
+    "dims": {
+      "w": 40,
+      "d": 41.9,
+      "h": 89.9
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stig-bar-stool-with-backrest-counter-height-white-white__1553910_pe1023760_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:07.992Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "60131734",
+    "url": "https://www.ikea.com/us/en/p/glenn-bar-stool-counter-height-white-chrome-plated-60131734/",
+    "id": "live-ikea-60131734",
+    "name": "GLENN Bar stool - counter height white/chrome plated 26 \"",
+    "kind": "barstool",
+    "price": 125,
+    "dims": {
+      "w": 49.8,
+      "d": 47.9,
+      "h": 88.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/glenn-bar-stool-counter-height-white-chrome-plated__0728083_pe736048_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:08.163Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "00473546",
+    "url": "https://www.ikea.com/us/en/p/alex-drawer-unit-white-00473546/",
+    "id": "live-ikea-00473546",
+    "name": "ALEX Drawer unit - white 14 1/8x27 1/2 \"",
+    "kind": "drawers",
+    "price": 95,
+    "dims": {
+      "w": 35.9,
+      "d": 58.1,
+      "h": 69.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/alex-drawer-unit-white__0977775_pe813763_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:08.220Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80485423",
+    "url": "https://www.ikea.com/us/en/p/alex-drawer-unit-on-casters-white-80485423/",
+    "id": "live-ikea-80485423",
+    "name": "ALEX Drawer unit on casters - white 26 3/8x26 \"",
+    "kind": "drawers",
+    "price": 229.99,
+    "dims": {
+      "w": 67,
+      "d": 47.9,
+      "h": 66
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/alex-drawer-unit-on-casters-white__0977785_pe813769_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:08.389Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10585082",
+    "url": "https://www.ikea.com/us/en/p/grunnarp-sleeper-sofa-gunnared-light-brown-pink-10585082/",
+    "id": "live-ikea-10585082",
+    "name": "GRUNNARP Sleeper sofa - Gunnared light brown-pink",
+    "kind": "sleeper",
+    "price": 999,
+    "dims": {
+      "w": 232.1,
+      "d": 88.9,
+      "h": 87
+    },
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "brown",
+    "styles": [
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/grunnarp-sleeper-sofa-gunnared-light-brown-pink__1409881_pe972424_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:08.681Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90341151",
+    "url": "https://www.ikea.com/us/en/p/friheten-sleeper-sofa-skiftebo-dark-gray-90341151/",
+    "id": "live-ikea-90341151",
+    "name": "FRIHETEN Sleeper sofa - Skiftebo dark gray",
+    "kind": "sleeper",
+    "price": 899,
+    "dims": {
+      "w": 225.1,
+      "d": 105.1,
+      "h": 82.9
+    },
+    "color": "#555555",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/friheten-sleeper-sofa-skiftebo-dark-gray__0525504_pe644868_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:08.690Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30349329",
+    "url": "https://www.ikea.com/us/en/p/hemnes-daybed-frame-with-3-drawers-white-30349329/",
+    "id": "live-ikea-30349329",
+    "name": "HEMNES Daybed frame with 3 drawers - white Twin",
+    "kind": "daybed",
+    "price": 449,
+    "dims": {
+      "w": 199.1,
+      "d": 105.1,
+      "h": 82.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/hemnes-daybed-frame-with-3-drawers-white__1078996_pe857423_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:08.728Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40228708",
+    "url": "https://www.ikea.com/us/en/p/brimnes-daybed-frame-with-2-drawers-white-40228708/",
+    "id": "live-ikea-40228708",
+    "name": "BRIMNES Daybed frame with 2 drawers - white Twin",
+    "kind": "daybed",
+    "price": 299,
+    "dims": {
+      "w": 194.9,
+      "d": 104.1,
+      "h": 58.1
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/brimnes-daybed-frame-with-2-drawers-white__1101301_pe866570_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:09.202Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40613088",
+    "url": "https://www.ikea.com/us/en/p/fyresdal-daybed-frame-white-40613088/",
+    "id": "live-ikea-40613088",
+    "name": "FYRESDAL Daybed frame - white Twin",
+    "kind": "daybed",
+    "price": 249,
+    "dims": {
+      "w": 196.9,
+      "d": 105.1,
+      "h": 94
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/fyresdal-daybed-frame-white__1408790_pe972006_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:09.318Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90614071",
+    "url": "https://www.ikea.com/us/en/p/arnaesvall-recliner-rocker-and-swivel-armchair-hakebo-gray-green-90614071/",
+    "id": "live-ikea-90614071",
+    "name": "ARNÄSVALL Recliner rocker and swivel armchair - Hakebo gray-green",
+    "kind": "recliner",
+    "price": 499,
+    "dims": {
+      "w": 91.1,
+      "d": 93,
+      "h": 105.1
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray, green",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/arnaesvall-recliner-rocker-and-swivel-armchair-hakebo-gray-green__1426054_pe979672_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:09.602Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40613903",
+    "url": "https://www.ikea.com/us/en/p/gryteryd-recliner-rocker-armchair-hakebo-dark-gray-40613903/",
+    "id": "live-ikea-40613903",
+    "name": "GRYTERYD Recliner rocker armchair - Hakebo dark gray",
+    "kind": "recliner",
+    "price": 399,
+    "dims": {
+      "w": 75.9,
+      "d": 94,
+      "h": 102.9
+    },
+    "color": "#555555",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/gryteryd-recliner-rocker-armchair-hakebo-dark-gray__1426045_pe979669_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:09.726Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "70613911",
+    "url": "https://www.ikea.com/us/en/p/skulnaes-recliner-rocker-and-swivel-armchair-hakebo-beige-70613911/",
+    "id": "live-ikea-70613911",
+    "name": "SKULNÄS Recliner rocker and swivel armchair - Hakebo beige",
+    "kind": "recliner",
+    "price": 499,
+    "dims": {
+      "w": 87.9,
+      "d": 97.2,
+      "h": 107
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/skulnaes-recliner-rocker-and-swivel-armchair-hakebo-beige__1426050_pe979674_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:09.995Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10586604",
+    "url": "https://www.ikea.com/us/en/p/stockholm-2025-sideboard-oak-veneer-10586604/",
+    "id": "live-ikea-10586604",
+    "name": "STOCKHOLM 2025 Sideboard - oak veneer 63 1/4x16 1/2x32 3/4 \"",
+    "kind": "buffet",
+    "price": 599,
+    "dims": {
+      "w": 160.7,
+      "d": 41.9,
+      "h": 83.2
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stockholm-2025-sideboard-oak-veneer__1397699_pe967720_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:10.145Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "70568720",
+    "url": "https://www.ikea.com/us/en/p/skruvby-sideboard-black-blue-70568720/",
+    "id": "live-ikea-70568720",
+    "name": "SKRUVBY Sideboard - black-blue 47 1/4x14 3/4x35 3/8 \"",
+    "kind": "buffet",
+    "price": 199,
+    "dims": {
+      "w": 120,
+      "d": 37.5,
+      "h": 89.9
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "blue",
+    "styles": [
+      "minimal",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/skruvby-sideboard-black-blue__1241238_pe919728_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:10.287Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90491720",
+    "url": "https://www.ikea.com/us/en/p/vihals-sideboard-white-90491720/",
+    "id": "live-ikea-90491720",
+    "name": "VIHALS Sideboard - white 55 1/8x18 1/2x29 1/2 \"",
+    "kind": "buffet",
+    "price": 199,
+    "dims": {
+      "w": 140,
+      "d": 47,
+      "h": 74.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vihals-sideboard-white__1035578_pe838113_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:10.363Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "89621789",
+    "url": "https://www.ikea.com/us/en/p/vihals-bar-table-counter-height-white-white-s89621789/",
+    "id": "live-ikea-89621789",
+    "name": "VIHALS Bar table - counter height white/white 49 1/4x29 1/8x36 1/4 \"",
+    "kind": "bartable",
+    "price": 129.99,
+    "dims": {
+      "w": 125.1,
+      "d": 74,
+      "h": 92.1
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vihals-bar-table-counter-height-white-white__1494415_pe1004734_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:10.688Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "50511230",
+    "url": "https://www.ikea.com/us/en/p/roenninge-bar-table-birch-50511230/",
+    "id": "live-ikea-50511230",
+    "name": "RÖNNINGE Bar table - birch 29 1/2x29 1/2 \"",
+    "kind": "bartable",
+    "price": 299.99,
+    "dims": {
+      "w": 74.9,
+      "d": 74.9,
+      "h": 105.1
+    },
+    "color": "#DBC49C",
+    "wood": "#DBC49C",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/roenninge-bar-table-birch__1044552_pe842223_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:10.972Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "09288224",
+    "url": "https://www.ikea.com/us/en/p/stensele-bar-table-anthracite-anthracite-s09288224/",
+    "id": "live-ikea-09288224",
+    "name": "STENSELE Bar table - anthracite/anthracite 27 3/8 \"",
+    "kind": "bartable",
+    "price": 229.99,
+    "dims": {
+      "w": 69.5,
+      "d": 69.5,
+      "h": 105.1
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal",
+      "japandi",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stensele-bar-table-anthracite-anthracite__0662006_pe711686_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:10.918Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "60416925",
+    "url": "https://www.ikea.com/us/en/p/kyrre-stool-birch-60416925/",
+    "id": "live-ikea-60416925",
+    "name": "KYRRE Stool - birch",
+    "kind": "stool",
+    "price": 19.99,
+    "dims": {
+      "w": 41.9,
+      "d": 47.9,
+      "h": 45.1
+    },
+    "color": "#DBC49C",
+    "wood": "#DBC49C",
+    "colorName": "beige, brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/kyrre-stool-birch__1488024_pe1003293_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:11.472Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80485338",
+    "url": "https://www.ikea.com/us/en/p/perjohan-stool-with-storage-pine-80485338/",
+    "id": "live-ikea-80485338",
+    "name": "PERJOHAN Stool with storage - pine",
+    "kind": "stool",
+    "price": 49.99,
+    "dims": {
+      "w": 48.9,
+      "d": 27.9,
+      "h": 45.1
+    },
+    "color": "#D8B983",
+    "wood": "#D8B983",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/perjohan-stool-with-storage-pine__1018243_pe831131_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:11.515Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40606629",
+    "url": "https://www.ikea.com/us/en/p/haegernaes-stool-antique-stain-pine-40606629/",
+    "id": "live-ikea-40606629",
+    "name": "HÄGERNÄS Stool - antique stain pine",
+    "kind": "stool",
+    "price": 19.99,
+    "dims": {
+      "w": 32.1,
+      "d": 32.1,
+      "h": 45.1
+    },
+    "color": "#D8B983",
+    "wood": "#D8B983",
+    "colorName": "pine",
+    "styles": [
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/haegernaes-stool-antique-stain-pine__1392144_pe966005_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:11.460Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "99552865",
+    "url": "https://www.ikea.com/us/en/p/relatera-desk-sit-stand-white-s99552865/",
+    "id": "live-ikea-99552865",
+    "name": "RELATERA Desk sit/stand - white 46 1/8x23 5/8 \"",
+    "kind": "standing",
+    "price": 169.99,
+    "dims": {
+      "w": 128,
+      "d": 60,
+      "h": 65.1
+    },
+    "color": "#BA8151",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/relatera-desk-sit-stand-white__1293258_pe935140_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:11.999Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "29530278",
+    "url": "https://www.ikea.com/us/en/p/mittzon-desk-sit-stand-electric-walnut-veneer-black-s29530278/",
+    "id": "live-ikea-29530278",
+    "name": "MITTZON Desk sit/stand - electric walnut veneer/black 63x31 1/2 \"",
+    "kind": "standing",
+    "price": 679.99,
+    "dims": {
+      "w": 160,
+      "d": 80,
+      "h": 126
+    },
+    "color": "#76543E",
+    "wood": "#76543E",
+    "colorName": "walnut",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/mittzon-desk-sit-stand-electric-walnut-veneer-black__1209453_pe909230_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:12.128Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "49620956",
+    "url": "https://www.ikea.com/us/en/p/travsport-desk-sit-stand-electric-oak-effect-beige-s49620956/",
+    "id": "live-ikea-49620956",
+    "name": "TRAVSPORT Desk sit/stand - electric oak effect/beige 47 1/4x27 1/2 \"",
+    "kind": "standing",
+    "price": 349.99,
+    "dims": {
+      "w": 120,
+      "d": 69.9,
+      "h": 117.2
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "oak",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/travsport-desk-sit-stand-electric-oak-effect-beige__1545052_pe1019554_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:12.099Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30396448",
+    "url": "https://www.ikea.com/us/en/p/milsbo-glass-door-cabinet-anthracite-30396448/",
+    "id": "live-ikea-30396448",
+    "name": "MILSBO Glass-door cabinet - anthracite 28 3/4x68 7/8 \"",
+    "kind": "display",
+    "price": 349.99,
+    "dims": {
+      "w": 73,
+      "d": 41.9,
+      "h": 174.9
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/milsbo-glass-door-cabinet-anthracite__0647484_pe704497_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:12.582Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "50450137",
+    "url": "https://www.ikea.com/us/en/p/rudsta-glass-door-cabinet-anthracite-50450137/",
+    "id": "live-ikea-50450137",
+    "name": "RUDSTA Glass-door cabinet - anthracite 31 1/2x14 5/8x47 1/4 \"",
+    "kind": "display",
+    "price": 179.99,
+    "dims": {
+      "w": 80,
+      "d": 37.1,
+      "h": 120
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/rudsta-glass-door-cabinet-anthracite__0939002_pe794384_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:12.694Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "00520519",
+    "url": "https://www.ikea.com/us/en/p/blaliden-glass-door-cabinet-black-00520519/",
+    "id": "live-ikea-00520519",
+    "name": "BLÅLIDEN Glass-door cabinet - black 13 3/4x12 5/8x59 1/2 \"",
+    "kind": "display",
+    "price": 139.99,
+    "dims": {
+      "w": 34.9,
+      "d": 32.1,
+      "h": 151.1
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/blaliden-glass-door-cabinet-black__1186283_pe898753_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:12.499Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "09440491",
+    "url": "https://www.ikea.com/us/en/p/kivik-chaise-tibbleby-beige-gray-s09440491/",
+    "id": "live-ikea-09440491",
+    "name": "KIVIK Chaise - Tibbleby beige/gray",
+    "kind": "chaise",
+    "price": 450,
+    "dims": {
+      "w": 89.9,
+      "d": 162.9,
+      "h": 82.9
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige, gray",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/kivik-chaise-tibbleby-beige-gray__1577301_pe1033076_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:13.064Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "09305624",
+    "url": "https://www.ikea.com/us/en/p/soederhamn-chaise-viarp-beige-brown-s09305624/",
+    "id": "live-ikea-09305624",
+    "name": "SÖDERHAMN Chaise - Viarp beige/brown",
+    "kind": "chaise",
+    "price": 640,
+    "dims": {
+      "w": 93,
+      "d": 151.1,
+      "h": 82.9
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/soederhamn-chaise-viarp-beige-brown__1577082_pe1032922_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:13.124Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10601124",
+    "url": "https://www.ikea.com/us/en/p/centerhalv-office-chair-black-10601124/",
+    "id": "live-ikea-10601124",
+    "name": "CENTERHALV Office chair - black",
+    "kind": "officechair",
+    "price": 199.99,
+    "dims": {
+      "w": 68.9,
+      "d": 66,
+      "h": 129.9
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/centerhalv-office-chair-black__1408739_pe971989_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:13.398Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90489029",
+    "url": "https://www.ikea.com/us/en/p/flintan-office-chair-black-90489029/",
+    "id": "live-ikea-90489029",
+    "name": "FLINTAN Office chair - black",
+    "kind": "officechair",
+    "price": 99.99,
+    "dims": {
+      "w": 71.1,
+      "d": 71.1,
+      "h": 114
+    },
+    "color": "#BA8151",
+    "wood": "#262626",
+    "colorName": "tan",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/flintan-office-chair-black__1007236_pe825956_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:13.624Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90289172",
+    "url": "https://www.ikea.com/us/en/p/markus-office-chair-vissle-dark-gray-90289172/",
+    "id": "live-ikea-90289172",
+    "name": "MARKUS Office chair - Vissle dark gray Medium",
+    "kind": "officechair",
+    "price": 299.99,
+    "dims": {
+      "w": 61.9,
+      "d": 60,
+      "h": 140
+    },
+    "color": "#555555",
+    "wood": "#B59570",
+    "colorName": "dark gray",
+    "styles": [
+      "minimal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/markus-office-chair-vissle-dark-gray__0724714_pe734597_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:13.748Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "99442476",
+    "url": "https://www.ikea.com/us/en/p/uppland-loveseat-kilanda-light-beige-s99442476/",
+    "id": "live-ikea-99442476",
+    "name": "UPPLAND Loveseat - Kilanda light beige",
+    "kind": "loveseat",
+    "price": 799,
+    "dims": {
+      "w": 181.9,
+      "d": 92.1,
+      "h": 92.1
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/uppland-loveseat-kilanda-light-beige__1577714_pe1033461_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:14.017Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "09010617",
+    "url": "https://www.ikea.com/us/en/p/klippan-loveseat-vissle-gray-s09010617/",
+    "id": "live-ikea-09010617",
+    "name": "KLIPPAN Loveseat - Vissle gray",
+    "kind": "loveseat",
+    "price": 349,
+    "dims": {
+      "w": 180,
+      "d": 87.9,
+      "h": 66
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/klippan-loveseat-vissle-gray__1576907_pe1032801_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:14.138Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "29318319",
+    "url": "https://www.ikea.com/us/en/p/morabo-loveseat-gunnared-dark-gray-wood-s29318319/",
+    "id": "live-ikea-29318319",
+    "name": "MORABO Loveseat - Gunnared dark gray/wood",
+    "kind": "loveseat",
+    "price": 749,
+    "dims": {
+      "w": 166.1,
+      "d": 92.1,
+      "h": 81
+    },
+    "color": "#555555",
+    "wood": "#B59570",
+    "colorName": "dark gray",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/morabo-loveseat-gunnared-dark-gray-wood__1576946_pe1032849_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:14.445Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90607688",
+    "url": "https://www.ikea.com/us/en/p/stoense-rug-low-pile-green-90607688/",
+    "id": "live-ikea-90607688",
+    "name": "STOENSE Rug, low pile - green 5 ' 7 \"x7 ' 10 \"",
+    "kind": "rug",
+    "price": 149.99,
+    "dims": {
+      "w": 238.8,
+      "d": 170.2,
+      "h": 1.9
+    },
+    "color": "#617557",
+    "wood": "#B59570",
+    "colorName": "green",
+    "styles": [
+      "midcentury"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stoense-rug-low-pile-green__1405714_pe970548_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:14.664Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "50277393",
+    "url": "https://www.ikea.com/us/en/p/lohals-rug-flatwoven-natural-50277393/",
+    "id": "live-ikea-50277393",
+    "name": "LOHALS Rug, flatwoven - natural 5 ' 3 \"x7 ' 7 \"",
+    "kind": "rug",
+    "price": 129.99,
+    "dims": {
+      "w": 231.1,
+      "d": 160,
+      "h": 1.3
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/lohals-rug-flatwoven-natural__0280221_pe419173_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:14.709Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10525026",
+    "url": "https://www.ikea.com/us/en/p/onsevig-rug-low-pile-multicolor-10525026/",
+    "id": "live-ikea-10525026",
+    "name": "ONSEVIG Rug, low pile - multicolor 6 ' 7 \"x9 ' 10 \"",
+    "kind": "rug",
+    "price": 199.99,
+    "dims": {
+      "w": 299.7,
+      "d": 200.7,
+      "h": 1.3
+    },
+    "color": "#BEB4A7",
+    "wood": "#B59570",
+    "colorName": "multicolor",
+    "styles": [],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/onsevig-rug-low-pile-multicolor__0941458_pe795476_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:15.107Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20307481",
+    "url": "https://www.ikea.com/us/en/p/lohals-rug-flatwoven-natural-20307481/",
+    "id": "live-ikea-20307481",
+    "name": "LOHALS Rug, flatwoven - natural 2 ' 7 \"x4 ' 11 \"",
+    "kind": "rug",
+    "price": 49.99,
+    "dims": {
+      "w": 149.9,
+      "d": 78.7,
+      "h": 1.3
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/lohals-rug-flatwoven-natural__0428163_pe583379_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:15.090Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "60624175",
+    "url": "https://www.ikea.com/us/en/p/morum-rug-flatwoven-in-outdoor-dark-green-60624175/",
+    "id": "live-ikea-60624175",
+    "name": "MORUM Rug flatwoven, in/outdoor - dark green 2 ' 7 \"x6 ' 7 \"",
+    "kind": "rug",
+    "price": 49.99,
+    "dims": {
+      "w": 200.7,
+      "d": 78.7,
+      "h": 0.6
+    },
+    "color": "#617557",
+    "wood": "#B59570",
+    "colorName": "green",
+    "styles": [
+      "midcentury"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/morum-rug-flatwoven-in-outdoor-dark-green__1477806_pe999296_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:15.648Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30582445",
+    "url": "https://www.ikea.com/us/en/p/kallax-desk-white-30582445/",
+    "id": "live-ikea-30582445",
+    "name": "KALLAX Desk - white 43 3/4x15 3/8 \"",
+    "kind": "desk",
+    "price": 79.99,
+    "dims": {
+      "w": 111.1,
+      "d": 39.1,
+      "h": 77.2
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/kallax-desk-white__1327543_pe944490_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:15.497Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90214308",
+    "url": "https://www.ikea.com/us/en/p/micke-desk-white-90214308/",
+    "id": "live-ikea-90214308",
+    "name": "MICKE Desk - white 55 7/8x19 5/8 \"",
+    "kind": "desk",
+    "price": 109.99,
+    "dims": {
+      "w": 141.9,
+      "d": 49.8,
+      "h": 74.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/micke-desk-white__0736020_pe740347_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:15.793Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20293766",
+    "url": "https://www.ikea.com/us/en/p/moerbylanga-table-oak-veneer-brown-stained-20293766/",
+    "id": "live-ikea-20293766",
+    "name": "MÖRBYLÅNGA Table - oak veneer brown stained 86 5/8x39 3/8 \"",
+    "kind": "dtable",
+    "price": 899.99,
+    "dims": {
+      "w": 220,
+      "d": 100,
+      "h": 74
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/moerbylanga-table-oak-veneer-brown-stained__0737110_pe740888_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:16.141Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "19324995",
+    "url": "https://www.ikea.com/us/en/p/docksta-table-white-white-s19324995/",
+    "id": "live-ikea-19324995",
+    "name": "DOCKSTA Table - white/white 40 1/2 \"",
+    "kind": "dtable",
+    "price": 279.99,
+    "dims": {
+      "w": 102.9,
+      "d": 102.9,
+      "h": 74.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "round",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/docksta-table-white-white__0803262_pe768820_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:16.383Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "19442480",
+    "url": "https://www.ikea.com/us/en/p/uppland-sofa-hakebo-gray-green-s19442480/",
+    "id": "live-ikea-19442480",
+    "name": "UPPLAND Sofa - Hakebo gray/green",
+    "kind": "sofa",
+    "price": 849,
+    "dims": {
+      "w": 224.2,
+      "d": 92.1,
+      "h": 92.1
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray, green",
+    "styles": [
+      "minimal",
+      "midcentury"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/uppland-sofa-hakebo-gray-green__1577722_pe1033469_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:16.542Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "69489639",
+    "url": "https://www.ikea.com/us/en/p/hyltarp-sofa-gransel-natural-s69489639/",
+    "id": "live-ikea-69489639",
+    "name": "HYLTARP Sofa - Gransel natural",
+    "kind": "sofa",
+    "price": 1249,
+    "dims": {
+      "w": 232.1,
+      "d": 93,
+      "h": 91.1
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/hyltarp-sofa-gransel-natural__1577698_pe1033445_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:16.792Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80507627",
+    "url": "https://www.ikea.com/us/en/p/utespelare-gaming-desk-black-80507627/",
+    "id": "live-ikea-80507627",
+    "name": "UTESPELARE Gaming desk - black 63x31 1/2 \"",
+    "kind": "gaming",
+    "price": 279.99,
+    "dims": {
+      "w": 160,
+      "d": 80,
+      "h": 78.1
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/utespelare-gaming-desk-black__0985179_pe816538_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:16.891Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40586400",
+    "url": "https://www.ikea.com/us/en/p/utvisning-gaming-desk-with-shelf-black-40586400/",
+    "id": "live-ikea-40586400",
+    "name": "UTVISNING Gaming desk with shelf - black 47 1/4x23 5/8 \"",
+    "kind": "gaming",
+    "price": 179.99,
+    "dims": {
+      "w": 120,
+      "d": 60,
+      "h": 92.1
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/utvisning-gaming-desk-with-shelf-black__1336683_pe947436_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:17.070Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80585818",
+    "url": "https://www.ikea.com/us/en/p/malomrade-gaming-desk-sit-stand-with-monitor-arms-electric-black-80585818/",
+    "id": "live-ikea-80585818",
+    "name": "MÅLOMRÅDE Gaming desk sit/stand - with monitor arms/electric black 70 7/8x31 1/2 \"",
+    "kind": "gaming",
+    "price": 899,
+    "dims": {
+      "w": 180,
+      "d": 80,
+      "h": 196.9
+    },
+    "color": "#BA8151",
+    "wood": "#262626",
+    "colorName": "tan",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/malomrade-gaming-desk-sit-stand-with-monitor-arms-electric-black__1459771_pe993714_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:17.152Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "00217797",
+    "url": "https://www.ikea.com/us/en/p/gunde-folding-chair-black-00217797/",
+    "id": "live-ikea-00217797",
+    "name": "GUNDE Folding chair - black",
+    "kind": "folding",
+    "price": 14.99,
+    "dims": {
+      "w": 41,
+      "d": 45.1,
+      "h": 78.1
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/gunde-folding-chair-black__0728313_pe736184_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:17.220Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10534318",
+    "url": "https://www.ikea.com/us/en/p/froesvi-folding-chair-black-10534318/",
+    "id": "live-ikea-10534318",
+    "name": "FRÖSVI Folding chair - black",
+    "kind": "folding",
+    "price": 35,
+    "dims": {
+      "w": 44.1,
+      "d": 51.1,
+      "h": 77.2
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "japandi",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/froesvi-folding-chair-black__1181799_pe896796_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:17.624Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90651742",
+    "url": "https://www.ikea.com/us/en/p/vihals-folding-chair-black-90651742/",
+    "id": "live-ikea-90651742",
+    "name": "VIHALS Folding chair - black",
+    "kind": "folding",
+    "price": 25,
+    "dims": {
+      "w": 42.9,
+      "d": 47,
+      "h": 80
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vihals-folding-chair-black__1541914_pe1018253_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:17.721Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10415594",
+    "url": "https://www.ikea.com/us/en/p/ekrar-hat-and-coat-stand-white-10415594/",
+    "id": "live-ikea-10415594",
+    "name": "EKRAR Hat and coat stand - white 66 1/2 \"",
+    "kind": "coat",
+    "price": 19.99,
+    "dims": {
+      "w": 62.9,
+      "d": 62.9,
+      "h": 168.9
+    },
+    "color": "#BA8151",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/ekrar-hat-and-coat-stand-white__0710637_pe727670_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:17.784Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "50586145",
+    "url": "https://www.ikea.com/us/en/p/nipasen-coat-rack-and-bench-w-shoe-storage-black-50586145/",
+    "id": "live-ikea-50586145",
+    "name": "NIPÅSEN Coat rack and bench w shoe storage - black 74 3/4x13 3/4x31 1/8 \"",
+    "kind": "coat",
+    "price": 99.99,
+    "dims": {
+      "w": 79.1,
+      "d": 34.9,
+      "h": 189.9
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/nipasen-coat-rack-and-bench-w-shoe-storage-black__1390535_pe965439_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T20:27:18.244Z"
   }
 ]

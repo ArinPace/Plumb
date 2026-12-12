@@ -349,15 +349,17 @@ function bed(p, W, D, H) {
   const g = new THREE.Group()
   const upholstered = p.variant === 'upholstered'
   const frameMat = upholstered ? fabric(p.color) : isMetalish(p.color) ? metal(p.color) : wood(p.color)
-  const baseH = 0.3
+  const baseH = Math.min(0.3, H * 0.52)
   g.add(rbox(W, baseH - 0.06, D, upholstered ? 0.04 : 0.01, frameMat, 0, 0.06 + (baseH - 0.06) / 2, 0))
   legs4(g, W, D, 0.06, legMat(p.wood), 0.08, 0.02, 0.02)
-  const mattressH = 0.22
+  const mattressH = Math.min(0.22, H * 0.25)
   g.add(rbox(W - 0.06, mattressH, D - 0.1, 0.05, solid('#F1EFEA', 0.95), 0, baseH + mattressH / 2, 0.03))
   const duvetColor = upholstered ? '#ECE7DC' : '#D9D3C7'
   g.add(rbox(W + 0.02, 0.07, D * 0.66, 0.035, fabric(duvetColor), 0, baseH + mattressH + 0.01, D / 2 - (D * 0.66) / 2 + 0.02))
-  for (const s of [-1, 1]) {
-    const pillow = rbox(W * 0.4, 0.13, 0.36, 0.06, fabric('#F4F1EA'), s * W * 0.23, baseH + mattressH + 0.07, -D / 2 + 0.3)
+  const throwMat = fabric(shade(p.wood || '#A38769', .12))
+  g.add(rbox(W - .025, .025, D * .18, .012, throwMat, 0, baseH + mattressH + .06, D * .32))
+  for (const s of W < 1.21 ? [0] : [-1, 1]) {
+    const pillow = rbox(W * (s ? .4 : .65), 0.13, 0.36, 0.06, fabric('#F4F1EA'), s * W * 0.23, baseH + mattressH + 0.07, -D / 2 + 0.3)
     pillow.rotation.x = -0.25
     g.add(pillow)
   }
@@ -418,7 +420,19 @@ function desk(p, W, D, H) {
   } else {
     legs4(g, W, D, H - 0.03, legMat(p.wood), 0.05, 0.02, 0.014)
   }
-  if (p.variant === 'drawer') g.add(rbox(W * 0.35, 0.09, D - 0.08, 0.005, top, W * 0.25, H - 0.075, 0))
+  if (p.variant === 'drawer' || /drawer|vanity/i.test(p.name)) {
+    const pairs = /vanity|4.drawers|four drawers/i.test(p.name) ? [-1,1] : [1]
+    for (const side of pairs) {
+      const width = W * (pairs.length === 2 ? .21 : .32)
+      const x = side * (W / 2 - width / 2 - .03)
+      const rows = pairs.length === 2 ? 2 : 1
+      for (let i=0; i<rows; i++) {
+        const y=H-.085-i*.096
+        g.add(rbox(width,.091,D-.065,.006,top,x,y,0))
+        g.add(box(.055,.009,.012,metal('#AC8C59'),x,y,D/2-.028))
+      }
+    }
+  }
   return g
 }
 
@@ -426,7 +440,7 @@ function chair(p, W, D, H) {
   const g = new THREE.Group()
   const seatY = 0.45
   const legM = legMat(p.wood)
-  if (p.variant === 'upholstered') {
+  if (p.variant === 'upholstered' || /upholster|suede|boucl|velvet|fabric/i.test(p.name)) {
     g.add(rbox(W, 0.08, D - 0.04, 0.03, fabric(p.color), 0, seatY, 0.02))
     const back = rbox(W - 0.02, H - seatY - 0.04, 0.07, 0.03, fabric(p.color), 0, seatY + (H - seatY) / 2, -D / 2 + 0.05)
     back.rotation.x = -0.1
@@ -476,27 +490,124 @@ function sideTable(p, W, D, H) {
   return g
 }
 
+function utilityFrame(p, W, D, H) {
+  const g = new THREE.Group()
+  const rails = metal(p.color), timber = wood(p.wood)
+  if (p.kind === 'coat') {
+    g.add(cyl(W*.43, W*.48, .045, timber, 0, .022, 0))
+    g.add(cyl(.022, .032, H-.035, timber, 0, H/2, 0))
+    for (let i=0; i<5; i++) {
+      const angle=i*2*Math.PI/5, length=Math.min(W,D)*.38
+      const hook = cyl(.012,.016,length,rails,Math.cos(angle)*length*.35,H*(.68+i*.052),Math.sin(angle)*length*.35)
+      hook.rotation.z=Math.PI*.32
+      hook.rotation.order='YXZ'
+      hook.rotation.y=-angle
+      g.add(hook)
+    }
+  } else if (p.kind === 'rack') {
+    for (const side of [-1,1]) {
+      g.add(box(.028,H,.028,rails,side*(W/2-.022),H/2,0))
+      g.add(box(.06,.045,D,rails,side*(W/2-.03),.024,0))
+    }
+    g.add(box(W,.028,.028,rails,0,H-.02,0))
+    g.add(box(W-.04,.032,D*.85,timber,0,.12,0))
+  } else {
+    const cart = p.kind === 'cart'
+    const lift = cart ? .08 : .015
+    legs4(g, W,D,H-lift,rails,.025,.013,.013)
+    for (let i=0; i<(cart?3:2); i++) {
+      const y = lift + (H-lift-.035) * i / (cart?2:1)
+      if (cart) {
+        g.add(rbox(W,.03,D,.012,timber,0,y,0))
+        for (const side of [-1,1]) g.add(box(W,.045,.014,rails,0,y+.025,side*(D/2-.009)))
+      } else for (let j=0;j<5;j++) g.add(box(W,.022,D*.12,timber,0,y,(j-2)*D*.19))
+    }
+    if (cart) for(const x of [-1,1]) for(const z of [-1,1]) {
+      const wheel=cyl(.035,.035,.02,metal('#48483F'),x*(W/2-.03),.037,z*(D/2-.03))
+      wheel.rotation.z=Math.PI/2
+      g.add(wheel)
+    }
+  }
+  return g
+}
+function pedestalSeat(p,W,D,H) {
+  const g=new THREE.Group(), seat=fabric(p.color), base=metal(p.wood)
+  const office=p.kind==='officechair', seatY=office ? H*.42 : H*.86
+  g.add(rbox(W*.92,.075,D*(office?.84:.94),.035,seat,0,seatY,0))
+  if (office) {
+    const back=rbox(W*.76,H*.48,.07,.032,seat,0,H*.76,-D*.36)
+    back.rotation.x=-.09
+    g.add(back)
+    for(const side of [-1,1]) {
+      g.add(box(.025,H*.13,.028,base,side*W*.44,seatY+H*.065,0))
+      g.add(rbox(.045,.035,D*.38,.015,seat,side*W*.44,seatY+H*.13,0))
+    }
+    g.add(cyl(.026,.043,seatY,base,0,seatY/2,0))
+    for(let i=0;i<5;i++){
+      const a=i*2*Math.PI/5, len=Math.min(W,D)*.46
+      const spoke=box(.032,.035,len,base,Math.sin(a)*len/2,.07,Math.cos(a)*len/2)
+      spoke.rotation.y=a
+      g.add(spoke,cyl(.033,.033,.045,base,Math.sin(a)*len,.025,Math.cos(a)*len))
+    }
+  } else {
+    legs4(g,W,D,seatY,base,.055,.024,.017)
+    for(const x of [-1,1]) g.add(box(.022,.025,D-.09,base,x*(W/2-.055),seatY*.38,0))
+  }
+  return g
+}
+function screen(p,W,D,H) {
+  const g=new THREE.Group(), frame=wood(p.wood), panel=fabric(p.color)
+  for(let i=0;i<3;i++){
+    const leaf=new THREE.Group(), w=W/3
+    leaf.add(box(w-.025,H-.07,.025,panel,0,H/2,0))
+    for(const x of [-1,1]) leaf.add(box(.018,H,.038,frame,x*(w/2-.008),H/2,0))
+    leaf.position.x=(i-1)*w*.95
+    leaf.rotation.y=(i%2 ? -1:1)*Math.atan2(D*.65,w)
+    g.add(leaf)
+  }
+  return g
+}
+function basket(p,W,D,H) {
+  const g=new THREE.Group(), bag=fabric(p.color), rim=wood(p.wood)
+  g.add(rbox(W,H*.93,D,.035,bag,0,H*.47,0))
+  g.add(rbox(W*.94,.025,D*.94,.01,rim,0,H*.95,0))
+  g.add(rbox(W*.83,.015,D*.82,.008,solid('#61574A'),0,H*.967,0))
+  return g
+}
+
 export function buildModel(p) {
   const W = p.dims.w / 100, D = p.dims.d / 100, H = p.dims.h / 100
   let g
   switch (p.kind) {
-    case 'sofa': g = seating(p, W, D, H, false); break
-    case 'armchair': g = seating(p, W, D, H, true); break
+    case 'sleeper': case 'loveseat': case 'sofa': g = seating(p, W, D, H, false); break
+    case 'recliner': case 'chaise': case 'armchair': g = seating(p, W, D, H, true); break
     case 'coffee': g = coffeeTable(p, W, D, H); break
     case 'side': g = sideTable(p, W, D, H); break
     case 'rug': g = rug(p, W, D); break
     case 'floorlamp': g = floorLamp(p, W, D, H); break
-    case 'shelf': g = bookcase(p, W, D, H); break
+    case 'display': case 'shelf': g = bookcase(p, W, D, H); break
     case 'plant': g = planter(p, W, D, H); break
-    case 'media': g = cabinet(p, W, D, H); break
-    case 'nightstand': g = cabinet(p, W, D, H, { drawers: { cols: 1, rows: 2 } }); break
+    case 'wardrobe': case 'shoe': case 'cabinet': case 'buffet': case 'media': g = cabinet(p, W, D, H); break
+    case 'drawers': case 'nightstand': g = cabinet(p, W, D, H, { drawers: { cols: 1, rows: 2 } }); break
     case 'dresser': g = cabinet(p, W, D, H, { drawers: { cols: 2, rows: 3 } }); break
     case 'bed': g = bed(p, W, D, H); break
     case 'mirror': g = mirror(p, W, D, H); break
-    case 'desk': g = desk(p, W, D, H); break
-    case 'chair': g = chair(p, W, D, H); break
-    case 'dtable': g = diningTable(p, W, D, H); break
+    case 'standing': case 'gaming': case 'vanity': case 'desk': g = desk(p, W, D, H); break
+    case 'folding': case 'chair': g = chair(p, W, D, H); break
+    case 'bench': case 'stool': case 'bartable': case 'dtable': g = diningTable(p, W, D, H); break
     case 'pouf': g = pouf(p, W, D, H); break
+    case 'officechair': case 'barstool': g = pedestalSeat(p,W,D,H); break
+    case 'rack': case 'coat': case 'shoerack': case 'cart': g = utilityFrame(p,W,D,H); break
+    case 'divider': g = screen(p,W,D,H); break
+    case 'hamper': g = basket(p,W,D,H); break
+    case 'daybed':
+      g = bed(p,D,W,H)
+      g.rotation.y = Math.PI / 2
+      break
+    case 'island':
+      g = cabinet(p,W*.94,D*.88,H*.96)
+      g.add(rbox(W,H*.045,D,.012,wood(p.wood),0,H*.978,0))
+      break
     default: g = new THREE.Group(); g.add(box(W, H, D, solid(p.color), 0, H / 2, 0))
   }
   g.userData.footprint = { w: W, d: D, h: H }

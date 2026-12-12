@@ -8,14 +8,13 @@ import {
   Camera,
   Upload,
   Ruler,
-  MapPin,
   ScanLine,
   Check,
   X,
   ArrowUpRight,
 } from 'lucide-react'
 import { STYLES, money, KINDS } from '../lib/catalog.js'
-import { api } from '../lib/string.js'
+import AddressPlan from './AddressPlan.jsx'
 import { boxRoom, profile } from '../lib/rooms.js'
 
 const photos = {
@@ -50,9 +49,6 @@ export function Start({
   const [dialog, show] = useState('')
   const [sizes, set] = useState([5, 4, 2.7])
   const [unit, units] = useState('m')
-  const [address, enter] = useState('')
-  const [plans, found] = useState(null)
-  const [loading, load] = useState(false)
   const [failure, warn] = useState('')
   const scale = unit === 'm' ? 1 : 0.3048
   const measure = () => {
@@ -60,29 +56,13 @@ export function Start({
     if (d.every((v) => v >= 1.49 && v <= 20.01)) manual(boxRoom(...d))
     else warn('Enter measurements between 1.5 and 20 meters.')
   }
-  const lookup = async () => {
-    if (!user) {
-      profile()
-      return
-    }
-    load(true)
-    warn('')
-    found(null)
-    try {
-      found((await api('plans', { address, room: roomType })).matches)
-    } catch (e) {
-      warn(e.message)
-    } finally {
-      load(false)
-    }
-  }
   return (
     <div className="journey">
       <div className="inspiration">
         <img
           className="scene"
-          src={roomType === 'living' ? stylePhoto(style) : '/' + roomType + '.jpg'}
-          alt={roomById[roomType].name + ' inspiration'}
+          src={roomType === 'living' ? stylePhoto(style) : style === 'minimal' ? '/' + roomType + '.jpg' : '/styles/rooms/' + roomType + '-' + style + '.jpg'}
+          alt={(STYLES.find(s => s.id === style)?.name || '') + ' ' + roomById[roomType].name.toLowerCase() + ' inspiration'}
         />
         <span className="overline">Plumb &nbsp; / &nbsp; {roomById[roomType].name}</span>
         {!step && (
@@ -100,7 +80,7 @@ export function Start({
               <span className="overline">Plumb studio</span>
               <h2>Plan your space.</h2>
               <p>
-                Turn photos or measurements into a furnished 3D room. Compare layouts and shop the pieces
+                Start with an address, photos or measurements. Compare furnished 3D rooms and shop the pieces
                 within your budget.
               </p>
               {auth && (
@@ -149,8 +129,8 @@ export function Start({
                     'We’ll tailor the furniture list to your space.',
                     'Set your budget, pieces and delivery preferences.',
                     'Choose up to two styles and any colors you love.',
-                    live && user
-                      ? 'Find a floor plan by address, upload photos or enter measurements.'
+                    auth
+                      ? 'Start with your address or add photos of the room.'
                       : 'Upload photos or enter your measurements.',
                   ][step]
                 }
@@ -166,12 +146,7 @@ export function Start({
                 />
               ) : (
                 <div className="methods">
-                  {live && user && (
-                    <button className="btn btn-lg" onClick={() => show('plan')}>
-                      <MapPin size={17} />
-                      Find floor plan by address
-                    </button>
-                  )}
+                  {auth && <AddressPlan roomType={roomType} user={user} onBuild={manual}/>}
                   <button className="btn btn-primary btn-lg" onClick={onUpload} disabled={busy}>
                     <Upload size={17} />
                     {busy ? 'Reading photos…' : 'Upload photos'}
@@ -184,8 +159,8 @@ export function Start({
                     <Ruler size={17} />
                     Enter dimensions
                   </button>
-                  <button className="link-btn" onClick={() => manual(boxRoom(5.4, 4.3))}>
-                    Use a 5.4 × 4.3 m room
+                  <button className="link-btn" onClick={() => manual({ ...boxRoom(5.4, 4.3), sample:true })}>
+                    Use a 5.4 × 4.3 m example
                   </button>
                   <button className="link-btn" onClick={onScan}>
                     <ScanLine size={16} /> Test a four-photo scan
@@ -207,68 +182,11 @@ export function Start({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="row">
-              <h2>{dialog === 'plan' ? 'Find a floor plan' : 'Room dimensions'}</h2>
+              <h2>Room dimensions</h2>
               <button className="icon-btn" aria-label="Close" onClick={() => show('')}>
                 <X />
               </button>
             </div>
-            {dialog === 'plan' && (
-              <>
-                <p>
-                  Search public listings with String. Only the address you enter here is sent for this search.
-                  Check the floor and unit before using any measurements.
-                </p>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    lookup()
-                  }}
-                  className="row"
-                >
-                  <input
-                    className="studio-input"
-                    placeholder="Street, unit, city"
-                    aria-label="Address"
-                    autoComplete="off"
-                    maxLength={160}
-                    minLength={6}
-                    required
-                    value={address}
-                    onChange={(e) => enter(e.target.value)}
-                  />
-                  <button className="btn btn-primary" disabled={loading || !live}>
-                    {loading ? 'Looking…' : user ? 'Search' : 'Sign in'}
-                  </button>
-                </form>
-                {!live && (
-                  <small>
-                    Address search requires a connected String server. You can enter dimensions below.
-                  </small>
-                )}
-                {plans?.length === 0 && (
-                  <p>No floor plans found. Use your own measurements or scan the room.</p>
-                )}
-                {plans?.map((p, i) => (
-                  <div key={i} className="plan-hit">
-                    <a href={p.url} target="_blank" rel="noreferrer">
-                      {p.title || 'Open listing'} <ArrowUpRight size={13} />
-                    </a>
-                    <p>{p.snippet.slice(0, 220)}</p>
-                    {p.measure && (
-                      <button
-                        className="link-btn"
-                        onClick={() => {
-                          units('m')
-                          set([p.measure.width, p.measure.depth, 2.7])
-                        }}
-                      >
-                        Copy {p.measure.quote} for review
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </>
-            )}
             <div className="row">
               <strong>Rectangular room</strong>
               <div className="seg">
@@ -311,7 +229,7 @@ export function Start({
   )
 }
 
-export function Concepts({ results, index, choose, revise, busy, brief }) {
+export function Concepts({ results, index, choose, revise, busy, brief, useSaved }) {
   const [prompt, type] = useState('')
   if (!results) return null
   const current = results.designs?.[index]
@@ -347,10 +265,11 @@ export function Concepts({ results, index, choose, revise, busy, brief }) {
         </>
       ) : (
         <p>
-          No layout fits these constraints. Your previous room is unchanged. Try a larger budget or fewer
+          No layout fits these constraints. Try a larger budget or fewer
           pieces.
         </p>
       )}
+      {results.live && (!current || current.missing?.length > 0) && <button className="btn" onClick={useSaved}>Try saved prices for this brief</button>}
       <form
         className="edit-row"
         onSubmit={async (e) => {

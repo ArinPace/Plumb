@@ -9,6 +9,7 @@ import Tape from './components/Tape.jsx'
 import { KINDS, STORES, CATALOG, roomById, money } from './lib/catalog.js'
 import { analyzePhoto, downscale, loadImage } from './lib/analyze.js'
 import { renderSampleScan } from './lib/offscreen.js'
+import { matchesBrief, rank } from './lib/suggest.js'
 import { search, api } from './lib/string.js'
 import { freeSpot } from './lib/layout.js'
 import { orderSummary } from './lib/orders.js'
@@ -21,7 +22,7 @@ import { Start, Concepts } from './components/Studio.jsx'
 import Account from './components/Account.jsx'
 import Watch from './components/Watch.jsx'
 import { generateDesigns, parseRevision, validatePlacement } from './lib/designs.js'
-import { exampleRoom, profile, today } from './lib/rooms.js'
+import { exampleRoom, profile, today, roomBasis } from './lib/rooms.js'
 import { RoomDiagram, Capture, UploadReview, askMotionPermission, fovFor } from './components/Scan.jsx'
 
 const STORAGE_KEY = 'plumb.studio.v1'
@@ -35,6 +36,7 @@ const DEFAULT_BRIEF = {
   stores: ['ikea'],
   kinds: ['sofa', 'coffee', 'rug', 'armchair'],
   quantities: {},
+  sizes: {},
 }
 function load() {
   try {
@@ -104,12 +106,26 @@ export default function App() {
   const stageRef = useRef(null)
   const fileRef = useRef(null)
   const buildId = useRef(0)
+  const briefVersion = useRef(0)
   const toastTimer = useRef(0)
   const searchAbort = useRef(null)
 
   useEffect(() => {
     if (panel.current) panel.current.scrollTop = 0
   }, [tab, searching])
+  function editBrief(next) {
+    searchAbort.current?.abort()
+    briefVersion.current++
+    setSearching(false)
+    setSearchError(null)
+    setResults(null)
+    setSwap(null)
+    setRun({})
+    setCheckoutOpen(false)
+    setSelected(null)
+    if (lines.length) setLines([])
+    setBrief(next)
+  }
   function project() {
     const data = { version: 1, scan, room, read, brief, lines, results, run, design }
     if (new Blob([JSON.stringify(data)]).size > 3500000) {
@@ -122,7 +138,7 @@ export default function App() {
     if (data?.version !== 1 || !data.room || !roomById[data.brief?.room] || !Array.isArray(data.lines))
       throw Error('This project is incomplete.')
     startOver()
-    setBrief(data.brief)
+    setBrief({ ...DEFAULT_BRIEF, ...data.brief })
     setRun(data.run || {})
     setRoom(data.room)
     setLines(data.lines)
@@ -551,6 +567,8 @@ export default function App() {
     const space = model || exampleRoom()
     if (!model) freshRoom(space)
     setSearching(true)
+    setResults(null)
+    setLines([])
     setSearchError(null)
     setSwap(null)
     setTab('finds')
@@ -588,7 +606,7 @@ export default function App() {
   const revise = async (text) => {
     setEditing(true)
     setSearchError(null)
-    const version = buildId.current
+    const version = buildId.current, draftVersion = briefVersion.current
     try {
       let next,
         engine = 'local'
@@ -602,7 +620,7 @@ export default function App() {
         next = changes.brief
         engine = changes.engine
       } else next = parseRevision(text, brief, lines)
-      if (version !== buildId.current) return false
+      if (version !== buildId.current || draftVersion !== briefVersion.current) return false
       if (JSON.stringify(next) === JSON.stringify(brief))
         throw Error('Try “Keep the sofa and spend $200 less” or “Use Japandi style”.')
       if (
@@ -620,7 +638,10 @@ export default function App() {
         (next.deliveryBy ? ' · by ' + next.deliveryBy : '')
       setBrief(next)
       const retry =
-        next.stores.some((s) => !brief.stores.includes(s)) || next.kinds.some((k) => !brief.kinds.includes(k))
+        JSON.stringify(next.sizes || {}) !== JSON.stringify(brief.sizes || {}) ||
+        JSON.stringify(next.quantities || {}) !== JSON.stringify(brief.quantities || {}) ||
+        next.zip !== brief.zip || next.deliveryFrom !== brief.deliveryFrom || next.deliveryBy !== brief.deliveryBy ||
+        next.strictDelivery !== brief.strictDelivery || next.budget !== brief.budget || next.stores.some((s) => !brief.stores.includes(s)) || next.kinds.some((k) => !brief.kinds.includes(k))
       if (retry) return await runSearch(results.live, next, room, lines, note)
       const designs = generateDesigns({
         products: results.ranked.map((r) => r.product),
@@ -629,10 +650,11 @@ export default function App() {
         read,
         lines,
       })
-      const updated = { ...results, designs, note }
+      const updated = { ...results, ranked: rank(results.ranked.map((option) => option.product), next, read), designs, note }
       setResults(updated)
       setDesign(0)
       if (designs.length) choose(0, updated)
+      else setLines([])
       return true
     } catch (e) {
       setSearchError(e.message)
@@ -682,6 +704,11 @@ export default function App() {
     if (!Object.hasOwn(KINDS, product?.kind) || !results?.ranked.some((x) => x.product.id === product.id))
       return
     product = results.ranked.find((x) => x.product.id === product.id).product
+    if (!matchesBrief(product, brief) || !brief.kinds.includes(product.kind)) return
+    if (orderSummary([...lines, { product }], brief.zip).total > brief.budget) {
+      say('Adding this piece would exceed your room budget.')
+      return
+    }
     const id = uid()
     const line = {
       uid: id,
@@ -765,7 +792,16 @@ export default function App() {
     setTab('finds')
   }
   const swapIn = (product) => {
-    if (!swap) return
+    if (!swap || swap.kind !== product.kind || !matchesBrief(product, brief)) return
+    const line = lines.find((l) => l.uid === swap.uid)
+    if (!line || (line.placed && !validatePlacement(product, line.placed, room, lines.filter((l) => l.uid !== line.uid)))) {
+      say('This piece needs more clearance in that spot.')
+      return
+    }
+    if (orderSummary(lines.map((l) => l.uid === line.uid ? { ...l, product } : l), brief.zip).total > brief.budget) {
+      say('This swap would exceed the room budget.')
+      return
+    }
     setLines((ls) => ls.map((l) => (l.uid === swap.uid ? { ...l, product, ordered: undefined } : l)))
     setSelected(swap.uid)
     say(`Swapped in ${product.name}.`)
@@ -1077,7 +1113,7 @@ export default function App() {
                         ? 'Know how long that really is? Type it to set the room’s exact scale.'
                         : 'Click two points to measure, say the ends of a wall or a door’s width. Esc to stop.'
                     : view === 'model'
-                      ? `${room.width.toFixed(2)} × ${room.depth.toFixed(2)} m, ${room.height.toFixed(2)} m high. ${scan ? scaleNote : room.sample ? 'Example room.' : 'Measured room.'} Drag to orbit.`
+                      ? `${room.width.toFixed(room.provenance?.includes('estimate') ? 1 : 2)} × ${room.depth.toFixed(room.provenance?.includes('estimate') ? 1 : 2)} m. ${scan ? scaleNote : roomBasis(room) + (room.assumed?.height ? ' · ceiling height assumed.' : '.')} Drag to orbit.`
                       : lines.some((l) => l.placed)
                         ? 'Drag to move. R rotates, arrows nudge, Delete takes out.'
                         : results
@@ -1127,7 +1163,7 @@ export default function App() {
               step={step}
               go={setStep}
               brief={brief}
-              setBrief={setBrief}
+              setBrief={editBrief}
               auth={status.auth}
               manual={(space) => {
                 freshRoom(space)
@@ -1180,7 +1216,7 @@ export default function App() {
               {tab === 'brief' && (
                 <Brief
                   brief={brief}
-                  setBrief={setBrief}
+                  setBrief={editBrief}
                   read={read}
                   room={room}
                   building={build.state === 'running'}
@@ -1209,6 +1245,7 @@ export default function App() {
                       index={design}
                       choose={choose}
                       revise={revise}
+                      useSaved={() => runSearch(false)}
                       busy={editing}
                       brief={brief}
                     />

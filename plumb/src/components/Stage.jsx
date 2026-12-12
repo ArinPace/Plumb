@@ -63,7 +63,9 @@ function retailerUrl(product, field) {
     const url = new URL(product[field])
     const domain = field === 'modelUrl' ? sources[product.store] : storeById[product.store]?.domain
     if (!domain || url.protocol !== 'https:' || url.port || url.username || url.password) return null
-    if (url.hostname !== domain && !url.hostname.endsWith('.' + domain)) return null
+    const shopify = product.store === 'nathan' && url.hostname === 'cdn.shopify.com' && url.pathname.startsWith('/s/files/1/2179/1185/')
+    const wayfair = field === 'modelUrl' && product.store === 'wayfair' && (url.hostname === 'wfcdn.com' || url.hostname.endsWith('.wfcdn.com'))
+    if (!shopify && !wayfair && url.hostname !== domain && !url.hostname.endsWith('.' + domain)) return null
     if (field === 'modelUrl' && !/\.glb$/i.test(url.pathname)) return null
     return url.href
   } catch { return null }
@@ -170,11 +172,11 @@ function displayRoom(room) {
   return model
 }
 
-function frameRoom(st, room) {
+function frameRoom(st, room, overhead = false) {
   const { orbit, controls } = st
   const { x, z } = st.roomCenter
   const width = room.x1 - room.x0, depth = room.z1 - room.z0
-  const forward = new THREE.Vector3(.62, 1.17, 1).normalize()
+  const forward = (overhead ? new THREE.Vector3(0,1,.005) : new THREE.Vector3(.62,1.17,1)).normalize()
   const side = new THREE.Vector3().crossVectors(orbit.up, forward).normalize()
   const up = new THREE.Vector3().crossVectors(forward, side)
   const slope = Math.tan(THREE.MathUtils.degToRad(orbit.fov / 2))
@@ -657,7 +659,7 @@ const Viewport = forwardRef(function Viewport(
     st.houseModel = model
     st.roomCenter = { x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 }
     // First appearance: the generic box stretches to the measured room, then the model rises into it.
-    if (!st.shownRoom && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!room.manual && !software && !st.shownRoom && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       st.shownRoom = true
       const from = { x0: -2, x1: 2, z0: -2, z1: 2, height: 2.6 }
       const chalk = genericBox(from)
@@ -728,7 +730,7 @@ const Viewport = forwardRef(function Viewport(
     const entering = view === 'model' && st.view !== 'model'
     st.view = view
     st.occlusion = occlusion
-    st.home = () => { if (room) frameRoom(st, room) }
+    st.home = (overhead = false) => { if (room) frameRoom(st, room, overhead === true) }
     const extent = room && [room.x0, room.x1, room.z0, room.z1, room.height].join(',')
     if (entering || (view === 'model' && extent !== st.extent)) st.home()
     st.extent = extent
@@ -973,6 +975,7 @@ const Viewport = forwardRef(function Viewport(
               <path d="M3 8a7 7 0 1 1 1 6M3 3v5h5"/>
             </svg>
           </button>}
+          {view === 'model' && <button type="button" title="View room from above" aria-label="View room from above" onClick={() => t.current.home?.(true)}>Plan view</button>}
           {canCompare && !comparing && <button type="button" aria-pressed={showTags} onClick={() => setShowTags(!showTags)}>
             <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
               <path d="M2.5 2.5h7l8 8-7 7-8-8z"/><circle cx="6.5" cy="6.5" r="1"/>

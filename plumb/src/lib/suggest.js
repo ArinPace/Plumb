@@ -1,6 +1,7 @@
 // Ranks listings against the brief and the room read, and assembles a suggested set within budget.
 import { SHARES, SET_QTY, KINDS, roomById, styleName, storeById, money } from './catalog.js'
 import { deltaE, nameColor } from './color.js'
+import { fitsSize } from './sizes.js'
 
 export function budgetLine(brief, kind) {
   const shares = SHARES[brief.room] || {}
@@ -72,10 +73,23 @@ export function scoreProduct(p, brief, read) {
   return { score, reasons }
 }
 
+export function deliveryDate(product, brief) {
+  const quote = product.delivery
+  return quote?.zip === brief.zip && /^\d{4}-\d{2}-\d{2}$/.test(quote?.date) ? quote.date : null
+}
+
+export function matchesBrief(product, brief) {
+  if (!brief.stores.includes(product.store) || !fitsSize(product, brief.sizes?.[product.kind])) return false
+  if (product.availability === 'out_of_stock' || !(product.price > 0 && product.price <= brief.budget)) return false
+  const date = deliveryDate(product, brief)
+  if (!date) return !(brief.strictDelivery && (brief.deliveryFrom || brief.deliveryBy))
+  return (!brief.deliveryFrom || date >= brief.deliveryFrom) && (!brief.deliveryBy || date <= brief.deliveryBy)
+}
+
 export function rank(products, brief, read) {
   const kinds = brief.kinds || roomById[brief.room].kinds
   return products
-    .filter((p) => kinds.includes(p.kind) && brief.stores.includes(p.store) && p.price <= brief.budget)
+    .filter((p) => kinds.includes(p.kind) && matchesBrief(p, brief))
     .map((p) => ({ product: p, ...scoreProduct(p, brief, read) }))
     .sort((a, b) => b.score - a.score)
 }
@@ -83,7 +97,7 @@ export function rank(products, brief, read) {
 // Best piece per category, then trade down until the set fits the budget.
 export function suggestedSet(ranked, brief) {
   const kinds = brief.kinds || roomById[brief.room].kinds
-  const qtyFor = (k) => (SET_QTY[brief.room] && SET_QTY[brief.room][k]) || 1
+  const qtyFor = (k) => brief.quantities?.[k] || (SET_QTY[brief.room] && SET_QTY[brief.room][k]) || 1
   const byKind = {}
   for (const r of ranked) (byKind[r.product.kind] ||= []).push(r)
 

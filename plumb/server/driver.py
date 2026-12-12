@@ -21,13 +21,15 @@ def drive(job):
               if(!document.body) return null
               const text=document.title+' '+document.body.innerText.slice(0,1800)
               return {url:location.href,ready:document.readyState!=='loading',
-                blocked:/access denied|request blocked|verify (?:that )?you are human|are you a robot|unusual traffic|complete the captcha|sign in to continue|just a moment[.]+/i.test(text)}
+                blocked:/access denied|request blocked|verify (?:that )?you are human|are you a robot|press\\s*(?:&|and)\\s*hold|before we continue|access to this page has been denied|unusual traffic|complete the captcha|sign in to continue|just a moment[.]+/i.test(text)}
             })()""")
             if not state:
                 continue
             if state['blocked']:
                 raise PermissionError()
             current = urlsplit(state['url'])
+            if current.scheme == 'about' and current.path == 'blank':
+                continue
             if current.hostname != target.hostname or current.scheme != 'https':
                 raise PermissionError()
             if state['ready'] and current.path.rstrip('/') == target.path.rstrip('/'):
@@ -40,19 +42,22 @@ def drive(job):
             actions.append('redirect')
             continue
         time.sleep(1.4)  # let the retailer hydrate its controls before clicking
-        args = json.dumps([urlsplit(item['url']).path, item['qty'], True])
-        for _ in range(14):
+        args = json.dumps(dict(path=urlsplit(item['url']).path, qty=item['qty'], pointer=True, variant=item.get('variantId')))
+        for _ in range(24):
             time.sleep(.25)
-            action = js('('+job['action']+')(...'+args+')')
+            action = js('('+job['action']+')('+args+')')
             if action == 'blocked':
                 raise PermissionError()
             if isinstance(action, dict):
                 time.sleep(.18)
-                confirm = js('('+job['action']+')(...'+args+')')
-                if confirm != action:
+                confirm = js('('+job['action']+')('+args+')')
+                if not isinstance(confirm, dict) or confirm.get('control') != action.get('control') or abs(confirm['x']-action['x']) > 2 or abs(confirm['y']-action['y']) > 2:
                     action = 'waiting'
                     continue
                 click_at_xy(action['x'], action['y'])
+                if action.get('control') == 'quantity':
+                    action = 'waiting'
+                    continue
                 action = 'clicked'
                 for _ in range(14):
                     time.sleep(.35)
@@ -69,6 +74,12 @@ def drive(job):
             return {'error':'rejected'}
     if not visit(job['cart']):
         return {'error':'cart'}
+    if urlsplit(job['cart']).hostname == 'www.article.com' and any(it['qty'] > 1 for it in job['items']):
+        time.sleep(.7)
+        js('('+job['rows']+')('+json.dumps({'items':job['items'], 'adjust':True})+')')
+        time.sleep(.8)
+        if not visit(job['cart']):
+            return {'error':'cart'}
     for _ in range(14):
         time.sleep(.32)
         rows = js('('+job['rows']+')('+json.dumps(job['items'])+')')

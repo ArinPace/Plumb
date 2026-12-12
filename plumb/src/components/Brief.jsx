@@ -1,5 +1,6 @@
 import React from 'react'
-import { ROOMS, STYLES, STORES, money, KINDS, roomById, SET_QTY } from '../lib/catalog.js'
+import PiecePicker from './PiecePicker.jsx'
+import { ROOMS, STYLES, STORES, money } from '../lib/catalog.js'
 import { BRIEF_COLORS, deltaE } from '../lib/color.js'
 const palettes = {
   minimal: ['#f2ebde', '#deccb9', '#c09f7d', '#795948'],
@@ -99,6 +100,7 @@ export default function Brief({
                       kinds: r.kinds.slice(0, 4),
                       keep: [],
                       quantities: {},
+                      sizes: {},
                       replace: [],
                     })
                   }
@@ -196,49 +198,7 @@ export default function Brief({
             </label>
           </div>
 
-          <fieldset className="field">
-            <legend>
-              Furniture <span className="legend-note">choose your pieces</span>
-            </legend>
-            <div className="pieces">
-              {roomById[brief.room].kinds.map((k) => {
-                const on = brief.kinds.includes(k)
-                const qty = brief.quantities?.[k] || SET_QTY[brief.room]?.[k] || 1
-                return (
-                  <span className={on ? 'picked' : ''} key={k}>
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() =>
-                        setBrief({
-                          ...brief,
-                          kinds: on ? brief.kinds.filter((x) => x !== k) : [...brief.kinds, k],
-                          keep: brief.keep?.filter((x) => x !== k),
-                        })
-                      }
-                    >
-                      {on && <Check size={12} />} {KINDS[k].label}
-                    </button>
-                    {on && (
-                      <select
-                        aria-label={KINDS[k].label + ' quantity'}
-                        value={qty}
-                        onChange={(e) =>
-                          setBrief({ ...brief, quantities: { ...brief.quantities, [k]: +e.target.value } })
-                        }
-                      >
-                        {Array.from({ length: 12 }, (_, i) => (
-                          <option key={i} value={i + 1}>
-                            ×{i + 1}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </span>
-                )
-              })}
-            </div>
-          </fieldset>
+          <PiecePicker brief={brief} setBrief={setBrief} />
           <fieldset className="field">
             <legend>
               Delivery <span className="legend-note">optional</span>
