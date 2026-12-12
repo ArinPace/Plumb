@@ -390,14 +390,11 @@
   margin-left: auto;
 }
 .bilt-checkout {
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: #eae8e0;
   display: grid;
-  gap: 8px;
-  justify-items: start;
+  gap: 5px;
+  text-align: center;
 }
-.bilt-checkout h3 { font-size: 16px; margin: 0; }
+.bilt-checkout small { font-size: 11px; }
 .bilt-checkout p { font-size: 13px; line-height: 1.45; margin: 0; }
 .concepts,
 .loading-studio {

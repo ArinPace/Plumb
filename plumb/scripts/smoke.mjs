@@ -266,7 +266,10 @@ async function run(software) {
     const checkout = page.getByRole('region', { name: 'Bilt Checkout' })
     assert.equal(await checkout.count(), 1)
     assert.equal(await page.getByText(/agent card|proposed pts|example sponsor|checkout limit/i).count(), 0)
-    if (!features.hosted) assert.equal(await checkout.getByRole('link', { name: /Preview Bilt Checkout/ }).getAttribute('href'), 'https://developers.bilt.com/playground/')
+    if (!features.hosted) {
+      assert.equal(await checkout.getByRole('button', { name: 'Checkout with Bilt' }).isDisabled(), true)
+      await checkout.getByText('Coming soon', { exact: true }).waitFor()
+    }
     assert.equal(await direct.count(), 1)
     await shot(page, 'checkout')
     await page.locator('.checkout-dialog .icon-btn').click()

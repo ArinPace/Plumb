@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react'
 import { api } from '../lib/string.js'
+import { profile } from '../lib/rooms.js'
 import collection from '../lib/collection.json'
 
 const prices = new Map(collection.map((product) => [product.id, product.price]))
@@ -12,6 +13,7 @@ export default function BiltCheckout({ status, lines, user }) {
 
   async function openCheckout() {
     if (pending) return
+    if (!user) { profile(); return }
     setPending(true)
     setError('')
     try {
@@ -31,19 +33,12 @@ export default function BiltCheckout({ status, lines, user }) {
     }
   }
 
-  return <section className="bilt-checkout" aria-labelledby="bilt-checkout-title">
-    <h3 id="bilt-checkout-title">Bilt Checkout</h3>
-    {status?.hosted ? <>
-      <p>{!supported ? 'Test checkout requires pieces at their saved catalog prices.' : !user
-        ? 'Sign in to preview your furniture in Bilt’s test checkout.'
-        : 'Review these pieces at their saved merchandise prices in Bilt’s test checkout.'}</p>
-      <button className="btn" disabled={pending || !user || !supported} onClick={openCheckout}>
-        {pending ? 'Opening checkout…' : 'Open Bilt test checkout'}
-      </button>
-      {error && <p role="alert" className="form-error">{error}</p>}
-    </> : <>
-      <p>Explore Bilt’s hosted checkout with a sample cart while Plumb awaits partner credentials.</p>
-      <a className="link-btn" href="https://developers.bilt.com/playground/" target="_blank" rel="noreferrer">Preview Bilt Checkout ↗</a>
-    </>}
+  return <section className="bilt-checkout" aria-label="Bilt Checkout">
+    <button className="btn btn-block btn-lg"
+      disabled={pending || !status?.hosted || !supported} onClick={openCheckout}>
+      {pending ? 'Opening checkout…' : 'Checkout with Bilt'}
+    </button>
+    <small className="muted">{!status?.hosted ? 'Coming soon' : !supported ? 'Unavailable for these items' : 'Test checkout'}</small>
+    {error && <p role="alert" className="form-error">{error}</p>}
   </section>
 }

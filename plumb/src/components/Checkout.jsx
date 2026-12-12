@@ -189,7 +189,7 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
         </button>
       </div>
       <p className="muted">
-        {lines.length} pieces · {brief.zip ? 'ZIP ' + brief.zip : 'US delivery'} · Confirm{' '}
+        {lines.length} {lines.length === 1 ? 'piece' : 'pieces'} · {brief.zip ? 'ZIP ' + brief.zip : 'US delivery'} · Confirm{' '}
         {brief.deliveryFrom || brief.deliveryBy
           ? [brief.deliveryFrom, brief.deliveryBy].filter(Boolean).join(' – ') + ' delivery'
           : 'delivery dates'}{' '}

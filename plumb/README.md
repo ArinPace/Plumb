@@ -34,7 +34,7 @@ The root `netlify.toml` builds from `plumb`, publishes `dist`, bundles the API a
 
 ## Bilt Checkout
 
-**Review carts** includes Bilt Checkout. Until hosted staging credentials are configured, its link opens Bilt’s public Checkout Studio with a sample cart. Retailer cart preparation works independently.
+**Review carts** includes Bilt Checkout. The single **Checkout with Bilt** button shows **Coming soon** until hosted staging credentials are configured. Retailer cart preparation works independently.
 
 To enable hosted test checkout for a signed-in shopper, configure a staging client with self-contained hosted checkout capability, `BILT_CHECKOUT_CLIENT_ID`, `BILT_CHECKOUT_CLIENT_SECRET` and `BILT_CHECKOUT_WEBHOOK_PUBLIC_KEY`. Register `/api/bilt/hosted-webhook` and the site as a return destination. The server builds the checkout from saved product IDs, quantities and matching merchandise prices. Bilt receives merchandise amounts only. Verified Ed25519 events are deduplicated. Plumb does not fulfill orders or submit a payment. [Bilt hosted Checkout SDK](https://developers.bilt.com/docs/#checkout-sdk)
 
