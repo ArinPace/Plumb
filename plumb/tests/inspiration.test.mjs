@@ -97,3 +97,17 @@ test('snapping uses world coordinates, rotated footprints and the nearest legal 
   assert.equal(Number.isInteger(place.x * 10) && Number.isInteger(place.z * 10), true)
   assert.ok(Math.abs(place.x) >= .98 || Math.abs(place.z + .6) >= .58)
 })
+
+test('partial agent preferences retain valid colors and preserve useful defaults', async t => {
+  const key = process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY = 'fixture'
+  t.after(() => { if (key === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = key })
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ choices: [{ message: {
+    content: JSON.stringify({ colors: ['#112233'], styles: ['industrial'] }),
+  } }] }))
+  const { direction } = await inspiration({ action: 'interpret', text: 'space-themed bedroom', room: 'bedroom', references: [] }, signal)
+  assert.equal(direction.engine, 'ai')
+  assert.deepEqual(direction.colors, ['#112233'])
+  assert.ok(direction.terms.includes('silver'))
+  assert.ok(direction.summary.length > 0)
+})

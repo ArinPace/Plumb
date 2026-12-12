@@ -70,13 +70,19 @@ async function modelDirection(text, references, room, signal) {
       res = await call(content[0].text)
     }
     if (!res.ok) { await res.body?.cancel(); return { ...fallback, reason: 'provider_http_' + res.status } }
-    const output = JSON.parse((await res.json()).choices[0].message.content)
+    const payload = JSON.parse((await res.json()).choices[0].message.content)
+    const output = payload.direction || payload.brief || payload
     const list = (val, check, n) => Array.isArray(val) ? [...new Set(val.filter(s => typeof s === 'string' && check(s)))].slice(0, n) : []
     const terms = list(output.terms, s => /^[a-z][a-z0-9 -]{1,31}$/i.test(s), 8)
     const colors = list(output.colors, s => /^#[a-f0-9]{6}$/i.test(s), 5)
-    if (!terms.length || !colors.length || typeof output.summary !== 'string' || !output.summary.trim()) return { ...fallback, reason: 'invalid_direction' }
-    return { engine: 'ai', summary: output.summary.trim().slice(0, 280), colors, terms,
-      styles: list(output.styles, s => STYLES.some(style => style.id === s), 2) }
+    const styles = list(output.styles, s => STYLES.some(style => style.id === s), 2)
+    const summary = typeof output.summary === 'string' ? output.summary.trim().slice(0, 280) : ''
+    if (!terms.length && !colors.length && !styles.length && !summary) return { ...fallback, reason: 'invalid_direction' }
+    return { engine: 'ai', summary: summary || fallback.summary,
+      colors: colors.length ? colors : fallback.colors,
+      terms: terms.length ? terms : fallback.terms,
+      styles: styles.length ? styles : fallback.styles }
+
   } catch { signal.throwIfAborted(); return { ...fallback, reason: timeout.aborted ? 'provider_timeout' : 'provider_response' } }
 }
 
