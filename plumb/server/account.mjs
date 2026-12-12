@@ -3,7 +3,6 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { getStore } from '@netlify/blobs'
-import { getUser as getIdentityUser } from '@netlify/identity'
 
 const MINUTE = 60_000
 const SESSION = 7 * 24 * 60 * MINUTE
@@ -97,6 +96,11 @@ function context(request) {
   return {
     mode,
     configured: !!mode,
+    identityCookie:
+      mode === 'identity'
+        ? (request.headers.get('cookie') || '').match(/(?:^|;\s*)nf_jwt=([^;]+)/)?.[1] ||
+          globalThis.Netlify?.context?.cookies?.get('nf_jwt')
+        : null,
     local,
     id,
     token,
@@ -125,11 +129,27 @@ function context(request) {
 
 async function readUser(ctx) {
   if (ctx.mode === 'identity') {
-    // The SDK gets the session from Netlify's request context. Reject its claims-only
-    // fallback when the Identity endpoint cannot confirm the account.
-    const identity = await getIdentityUser()
-    if (!identity?.id || !identity.email || !identity.confirmedAt) return null
-    return { id: sha('identity:' + identity.id), email: identity.email }
+    // The Netlify Functions operator token is for administrative requests.
+    // Validate ONLY this visitor's session against our own Identity endpoint.
+    const jwt = ctx.identityCookie
+    if (!jwt || jwt.length > 8192 || !/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/.test(jwt)) return null
+    const endpoint = process.env.URL ? new URL('/.netlify/identity/user', process.env.URL) : null
+    if (endpoint?.protocol !== 'https:') return null
+    try {
+      const r = await fetch(endpoint, {
+        redirect: 'error',
+        cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + jwt },
+        signal: AbortSignal.timeout(5500),
+      })
+      if (!r.ok) return null
+      const verified = await r.json()
+      if (typeof verified?.id !== 'string' || !verified.id || !verified.confirmed_at || !verified.email)
+        return null
+      return { id: sha('identity:' + verified.id), email: verified.email }
+    } catch {
+      return null
+    }
   }
   if (!ctx.configured || !ctx.token) return null
   const record = await ctx.store.get('user-' + ctx.id, { type: 'json' })
