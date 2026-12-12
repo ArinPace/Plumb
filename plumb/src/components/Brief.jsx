@@ -20,6 +20,7 @@ export default function Brief({
   live,
   user,
 }) {
+  const useLive = Boolean(live && user)
   const [inspirationBusy, setInspirationBusy] = useState(false)
   const [interpreting, setInterpreting] = useState(false)
   const request = useRef(null)
@@ -82,7 +83,7 @@ export default function Brief({
       className="panel-body brief"
       onSubmit={(e) => {
         e.preventDefault()
-        if ((step === 1 || !problem) && !searching && !interpreting && !inspirationBusy) submit(live)
+        if ((step === 1 || !problem) && !searching && !interpreting && !inspirationBusy) submit(useLive)
       }}
     >
       {!step && (
@@ -315,30 +316,12 @@ export default function Brief({
             >
               {searching
                 ? 'Searching…'
-                : live
-                  ? user
-                    ? 'Design with String'
-                    : 'Sign in for live shopping'
+                : useLive
+                  ? 'Design with String'
                   : 'Generate designs'}{' '}
               <ArrowRight size={16} />
             </button>
-            {live && (
-              <button
-                type="button"
-                className="link-btn"
-                disabled={!!problem || searching || building || interpreting || inspirationBusy}
-                onClick={() => submit(false)}
-              >
-                Use saved prices instead
-              </button>
-            )}
-            <p className="submit-note">
-              {problem ||
-                (live
-                  ? 'Live prices from selected retailers. Confirm delivery at the store.'
-                  : 'Browsing saved listings. Prices and stock may have changed.')}
-            </p>
-            {!room && <p className="submit-note">No scan? Start with a 5.4 × 4.3 m example room.</p>}
+            {problem && <p className="form-error" role="alert">{problem}</p>}
           </div>
         </>
       )}
