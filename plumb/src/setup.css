@@ -229,3 +229,6 @@
 .piece-stepper output { min-width: 20px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 .delivery-fields .field-zip { grid-column: 1 / -1; }
+
+.more-furniture summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--chalk); }
+.more-furniture .piece-suggestions { margin-top: 9px; }

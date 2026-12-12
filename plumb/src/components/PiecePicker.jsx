@@ -1,72 +1,47 @@
 import React, { useState } from 'react'
 import { Minus, Plus, Search, X } from 'lucide-react'
-import { KINDS, roomById, SET_QTY } from '../lib/catalog.js'
+import { KINDS, SET_QTY } from '../lib/catalog.js'
 import { sizeOptions } from '../lib/sizes.js'
 
-const groups = {
-  'Beds & seating': [
-    'bed',
-    'daybed',
-    'sofa',
-    'sleeper',
-    'loveseat',
-    'armchair',
-    'recliner',
-    'chaise',
-    'chair',
-    'officechair',
-    'folding',
-    'bench',
-    'pouf',
-    'stool',
-    'barstool',
+const roomGroups = {
+  living: [
+    ['Living room seating', ['sofa', 'armchair', 'loveseat', 'recliner', 'chaise', 'sleeper', 'pouf', 'bench']],
+    ['Tables & media', ['coffee', 'side', 'media', 'buffet']],
+    ['Storage & organization', ['shelf', 'cabinet', 'display', 'drawers', 'cart', 'shoe', 'shoerack', 'coat']],
+    ['Lighting & finishing touches', ['floorlamp', 'rug', 'plant', 'mirror', 'divider']],
   ],
-  'Tables & desks': [
-    'desk',
-    'standing',
-    'gaming',
-    'dtable',
-    'coffee',
-    'side',
-    'nightstand',
-    'bartable',
-    'vanity',
-    'island',
+  bedroom: [
+    ['Beds', ['bed', 'daybed', 'sleeper']],
+    ['Bedside & storage', ['nightstand', 'side', 'wardrobe', 'dresser', 'drawers', 'cabinet', 'rack', 'hamper', 'shoe', 'shoerack']],
+    ['Desks & seating', ['vanity', 'desk', 'chair', 'armchair', 'bench', 'pouf']],
+    ['Lighting & finishing touches', ['floorlamp', 'rug', 'mirror', 'plant', 'divider']],
   ],
-  'Storage & organization': [
-    'wardrobe',
-    'dresser',
-    'drawers',
-    'cabinet',
-    'display',
-    'buffet',
-    'media',
-    'shelf',
-    'rack',
-    'shoe',
-    'shoerack',
-    'coat',
-    'cart',
-    'hamper',
+  kitchen: [
+    ['Kitchen furniture', ['island', 'cart']],
+    ['Tables & seating', ['dtable', 'bartable', 'barstool', 'stool', 'chair', 'bench', 'folding']],
+    ['Kitchen storage', ['cabinet', 'buffet', 'shelf', 'display']],
+    ['Finishing touches', ['rug', 'plant', 'divider']],
   ],
-  'Finishing touches': ['rug', 'floorlamp', 'mirror', 'plant', 'divider'],
+  office: [
+    ['Desks & office chairs', ['desk', 'standing', 'gaming', 'officechair', 'chair']],
+    ['Office storage', ['shelf', 'drawers', 'cabinet', 'display', 'cart']],
+    ['Extra seating', ['armchair', 'loveseat', 'sofa', 'daybed', 'pouf', 'bench']],
+    ['Lighting & finishing touches', ['floorlamp', 'rug', 'plant', 'mirror', 'divider']],
+  ],
+  dining: [
+    ['Dining tables & seating', ['dtable', 'chair', 'bench', 'folding', 'bartable', 'barstool', 'stool']],
+    ['Storage & serving', ['buffet', 'cabinet', 'display', 'cart', 'shelf']],
+    ['Lighting & finishing touches', ['floorlamp', 'rug', 'mirror', 'plant', 'divider']],
+  ],
 }
+
 export default function PiecePicker({ brief, setBrief }) {
   const [query, setQuery] = useState('')
-  const extras = {
-    bedroom: ['wardrobe', 'desk', 'hamper', 'vanity'],
-    living: ['loveseat', 'recliner', 'buffet'],
-    dining: ['buffet', 'bench'],
-    office: ['standing', 'officechair', 'drawers'],
-    kitchen: ['island', 'barstool', 'cart'],
-  }
-  const suggested = new Set([...roomById[brief.room].kinds, ...(extras[brief.room] || [])])
+  const sections = roomGroups[brief.room] || []
+  const relevant = new Set(sections.flatMap(([, kinds]) => kinds))
   const search = query.trim().toLowerCase()
-  const matches = k => (KINDS[k].label + ' ' + KINDS[k].plural + ' ' + k).toLowerCase().includes(search)
-  const sections = search ? Object.entries(groups) : [
-    ['For your ' + roomById[brief.room].name.toLowerCase(), [...suggested]],
-    ...Object.entries(groups).map(([title, kinds]) => [title, kinds.filter(k => !suggested.has(k))]),
-  ]
+  const matches = kind => (KINDS[kind].label + ' ' + KINDS[kind].plural + ' ' + kind).toLowerCase().includes(search)
+  const more = Object.keys(KINDS).filter(kind => !relevant.has(kind) && matches(kind))
   const quantityFor = kind => brief.quantities?.[kind] || SET_QTY[brief.room]?.[kind] || 1
   function setQuantity(kind, value) {
     const quantity = Math.min(12, Math.max(0, value))
@@ -184,6 +159,10 @@ export default function PiecePicker({ brief, setBrief }) {
             <div className="piece-suggestions">{visible.map(choice)}</div>
           </div>
         })}
+        {more.length > 0 && <details className="more-furniture" open={search ? true : undefined}>
+          <summary>More furniture</summary>
+          <div className="piece-suggestions">{more.map(choice)}</div>
+        </details>}
         {!Object.keys(KINDS).some(matches) && <p className="muted small">No furniture matches “{query}”.</p>}
       </div>
     </fieldset>
