@@ -182,7 +182,7 @@ export default function Brief({
             </span>
           </label>
 
-          <PiecePicker brief={brief} setBrief={setBrief} />
+          {!step && <PiecePicker brief={brief} setBrief={setBrief} />}
           <fieldset className="field">
             <legend>
               Delivery <span className="legend-note">optional</span>

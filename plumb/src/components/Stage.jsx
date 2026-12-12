@@ -224,7 +224,7 @@ const Stage = forwardRef(function Stage(props,ref){
 })
 
 const Viewport = forwardRef(function Viewport(
-  { software, fallback, photo, calib = {h:1.4, tilt:-10, fov:55}, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, read, recon, view: requestedView = 'photo', occlusion = true, snapToGrid, setSnapToGrid, measureMode = false, room = null, bounds = null, onMeasure = null },
+  { software, fallback, photo, calib = {h:1.4, tilt:-10, fov:55}, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, onClear, canClear, read, recon, view: requestedView = 'photo', occlusion = true, snapToGrid, setSnapToGrid, measureMode = false, room = null, bounds = null, onMeasure = null },
   ref
 ) {
   const view = photo ? requestedView : 'model'
@@ -1023,6 +1023,12 @@ const Viewport = forwardRef(function Viewport(
               <path d="M6 4H2v12h4m8-12h4v12h-4M10 1v18"/>
             </svg>
             {comparing ? 'Done' : 'Compare'}
+          </button>}
+          {!comparing && canClear && <button type="button" aria-label="Clear furniture" onClick={() => { onClear(); onSelect(null) }}>
+            <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10M8.5 9v4m3-4v4"/>
+            </svg>
+            Clear
           </button>}
         </div>
       )}
