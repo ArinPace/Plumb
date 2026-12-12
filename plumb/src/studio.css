@@ -647,3 +647,8 @@
 .target-links p { margin: 8px 0; }
 .target-links ul { margin: 0; padding-left: 18px; }
 .target-links li { margin: 5px 0; }
+
+/* Keep the hosting badge clear of the mobile onboarding controls. */
+#nl-badge-frame {
+  display: none !important;
+}
