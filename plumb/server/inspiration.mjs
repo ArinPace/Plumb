@@ -60,7 +60,7 @@ async function modelDirection(text, references, room, signal) {
   const call = (input) => fetch(base + '/v1/chat/completions', {
     method: 'POST', redirect: 'error', signal: timeout,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY },
-    body: JSON.stringify({ model: process.env.PLUMB_MODEL || 'gpt-4.1-mini', max_tokens: 320,
+    body: JSON.stringify({ model: process.env.PLUMB_MODEL || 'gpt-4.1-mini',
       response_format: { type: 'json_object' }, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: input }] }),
   })
   try {
