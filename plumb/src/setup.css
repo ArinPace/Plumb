@@ -218,3 +218,12 @@
 .plan-sheet figure {margin:14px 0}.plan-sheet figure img {width:100%;max-height:42vh;object-fit:contain;background:white}.plan-sheet figcaption {font-size:.8rem}
 
 .furniture-auto-note { margin: 0; line-height: 1.5; }
+
+.piece-add { min-height: 38px; }
+.piece-stepper { padding: 2px 4px 2px 10px; gap: 3px; border-color: var(--chalk); background: var(--chalk-tint); }
+.piece-stepper > span { padding-right: 4px; }
+.piece-stepper button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--chalk); }
+.piece-stepper button:hover:not(:disabled) { background: #214d3c14; }
+.piece-stepper button:focus-visible { outline: 2px solid var(--chalk); outline-offset: -2px; }
+.piece-stepper button:disabled { opacity: .35; }
+.piece-stepper output { min-width: 20px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }

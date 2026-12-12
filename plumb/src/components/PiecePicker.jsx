@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Check, Plus, Search, X } from 'lucide-react'
+import { Minus, Plus, Search, X } from 'lucide-react'
 import { KINDS, roomById, SET_QTY } from '../lib/catalog.js'
 import { sizeOptions } from '../lib/sizes.js'
 
@@ -67,33 +67,45 @@ export default function PiecePicker({ brief, setBrief }) {
     ['For your ' + roomById[brief.room].name.toLowerCase(), [...suggested]],
     ...Object.entries(groups).map(([title, kinds]) => [title, kinds.filter(k => !suggested.has(k))]),
   ]
-  const toggle = (k) => {
-    const removing = brief.kinds.includes(k)
-    const sizes = { ...brief.sizes },
-      quantities = { ...brief.quantities }
-    if (removing) {
-      delete sizes[k]
-      delete quantities[k]
-    } else {
-      quantities[k] = 1
-    }
+  const quantityFor = kind => brief.quantities?.[kind] || SET_QTY[brief.room]?.[kind] || 1
+  function setQuantity(kind, value) {
+    const quantity = Math.min(12, Math.max(0, value))
+    const sizes = { ...brief.sizes }
+    const quantities = { ...brief.quantities }
+    if (quantity === 0) {
+      delete sizes[kind]
+      delete quantities[kind]
+    } else quantities[kind] = quantity
+    const kinds = quantity === 0 ? brief.kinds.filter(k => k !== kind)
+      : brief.kinds.includes(kind) ? brief.kinds : [...brief.kinds, kind]
     setBrief({
       ...brief,
       autoFurniture: false,
       furnitureConstraints: undefined,
       sizes,
       quantities,
-      kinds: removing ? brief.kinds.filter((x) => x !== k) : [...brief.kinds, k],
-      keep: brief.keep?.filter((x) => x !== k),
+      kinds,
+      keep: brief.keep?.filter(k => k !== kind),
     })
   }
-  function choice(k) {
-    const selected = brief.kinds.includes(k)
-    return <button type="button" key={k} className="piece-add" aria-pressed={selected}
-      aria-label={(selected ? 'Deselect ' : 'Add ') + KINDS[k].label} onClick={() => toggle(k)}>
-      {selected ? <Check size={13} /> : <Plus size={13} />}
-      {KINDS[k].label}
+  function choice(kind) {
+    const label = KINDS[kind].label
+    if (!brief.kinds.includes(kind)) return <button type="button" key={kind}
+      className="piece-add" aria-label={'Add ' + label} onClick={() => setQuantity(kind, 1)}>
+      <Plus size={13} aria-hidden="true" />{label}
     </button>
+    const quantity = quantityFor(kind)
+    return <div key={kind} className="piece-add piece-stepper" role="group" aria-label={label + ' quantity controls'}>
+      <span>{label}</span>
+      <button type="button" aria-label={'Decrease ' + label + ' quantity'} onClick={() => setQuantity(kind, quantity - 1)}>
+        <Minus size={14} aria-hidden="true" />
+      </button>
+      <output aria-label={label + ' selected quantity'} aria-live="polite">{quantity}</output>
+      <button type="button" aria-label={'Increase ' + label + ' quantity'} disabled={quantity >= 12}
+        onClick={() => setQuantity(kind, quantity + 1)}>
+        <Plus size={14} aria-hidden="true" />
+      </button>
+    </div>
   }
   return (
     <fieldset className="field furniture-field">
@@ -137,15 +149,7 @@ export default function PiecePicker({ brief, setBrief }) {
                 <select
                   aria-label={KINDS[k].label + ' quantity'}
                   value={brief.quantities?.[k] || SET_QTY[brief.room]?.[k] || 1}
-                  onChange={(e) =>
-                    setBrief({
-                      ...brief,
-                      autoFurniture: false,
-                      furnitureConstraints: undefined,
-                      quantities: { ...brief.quantities, [k]: Number(e.target.value) },
-                      keep: brief.keep?.filter((v) => v !== k),
-                    })
-                  }
+                  onChange={e => setQuantity(k, Number(e.target.value))}
                 >
                   {Array.from({ length: 12 }, (_, i) => (
                     <option key={i} value={i + 1}>
@@ -157,7 +161,7 @@ export default function PiecePicker({ brief, setBrief }) {
                   type="button"
                   className="piece-remove"
                   aria-label={'Remove ' + KINDS[k].label}
-                  onClick={() => toggle(k)}
+                  onClick={() => setQuantity(k, 0)}
                 >
                   <X size={15} />
                 </button>
