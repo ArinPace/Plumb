@@ -1,3 +1,6 @@
+import { studyPhotos } from './lib/studyPhotos.js'
+import Ultra from './components/Ultra.jsx'
+import { findPatch, samplePatch } from './lib/surfaces.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Logo from './components/Logo.jsx'
 import Stage from './components/Stage.jsx'
@@ -54,6 +57,10 @@ export default function App() {
   const [pending, setPending] = useState(null) // uploaded photos awaiting a wall check
   const [build, setBuild] = useState({ state: 'idle' }) // running: { step, shots: [status] }
   const [analyses, setAnalyses] = useState(null)
+  const [study, setStudy] = useState(null)
+  const [ultraMaps,setUltraMaps] = useState(null)
+  const [surfaces, setSurfaces] = useState({})
+  const [useTextures, setUseTextures] = useState(true)
   const [rawTick, setRawTick] = useState(0)
   const raw = useRef(new Map()) // shot id -> { depth, seg, px }
   const [brief, setBrief] = useState({ ...DEFAULT_BRIEF, ...(saved.brief || {}) })
@@ -136,7 +143,7 @@ export default function App() {
   // A re-fitted room keeps an emptied room empty (the background re-read after a reload included).
   const applyFit = (fitted) => setRoom((prev) => (prev && prev.cleared && fitted ? emptied(fitted) : fitted))
 
-  const runBuild = async (list, h, { quiet = false, auto = true } = {}) => {
+  const runBuild = async (list, h, { quiet = false, auto = true, detail = [] } = {}) => {
     const id = ++buildId.current
     const status = list.map(() => 'waiting')
     const push = (step) => !quiet && setBuild({ state: 'running', step, shots: [...status] })
@@ -164,6 +171,26 @@ export default function App() {
         if (!quiet) setBuild({ state: 'error', message: 'Plumb couldn’t find the floor in these photos. Retake them standing back a little, with the line where the floor meets the wall in view.' })
         return
       }
+      push('Sampling floor and wall finishes')
+      const finishes = {}
+      for (const kind of ['floor', 'wall']) {
+        try {
+          const patch = findPatch(list.map(s => raw.current.get(s.id)), results, kind)
+          if (!patch) continue
+          const src = detail[patch.index] || list[patch.index].src
+          const pixels = await photoPixels(src, detail[patch.index] ? 2560 : list[patch.index].w)
+          if (id !== buildId.current) return
+          finishes[kind] = samplePatch(patch, pixels, kind)
+          finishes[kind].crosswise = Math.abs(list[patch.index].yaw % 180) === 90
+        } catch (e) {
+          console.warn('Using the default finish for', kind, e)
+        }
+      }
+      if (id !== buildId.current) return
+      const details = list[0]?.calibrated ? await studyPhotos(list,detail) : null
+      if (id !== buildId.current) return
+      setStudy(details)
+      setSurfaces(finishes)
       applyFit(fitted)
       if (!quiet) {
         setBuild({ state: 'idle' })
@@ -230,6 +257,10 @@ export default function App() {
 
   const startScan = (list, opts = {}) => {
     const sc = { shots: list.map((s, i) => ({ id: s.id || Math.random().toString(36).slice(2, 9), ...s, yaw: s.yaw != null ? s.yaw : -90 * i })), camHeight: opts.camHeight || 1.35, heightAuto: true, sample: !!opts.sample }
+    setStudy(null)
+    setUltraMaps(null)
+    setSurfaces({})
+    setUseTextures(true)
     raw.current.clear()
     setAnalyses(null)
     setScan(sc)
@@ -240,7 +271,7 @@ export default function App() {
     setCapturing(false)
     setPhotoError(null)
     loadImage(sc.shots[0].src).then((img) => setRead(analyzePhoto(img))).catch(() => {})
-    runBuild(sc.shots, sc.camHeight)
+    runBuild(sc.shots, sc.camHeight, { detail: opts.detail })
   }
 
   // Occlusion in the photo views comes from the depth of the photo you're looking through.
@@ -335,7 +366,7 @@ export default function App() {
       try {
         const img = await openPhoto(f)
         const small = downscale(img, 1280)
-        added.push({ key: Math.random().toString(36).slice(2, 9), src: small.src, w: small.w, h: small.h, name: f.name })
+        added.push({ detail: downscale(img, 2560, .95).src, key: Math.random().toString(36).slice(2, 9), src: small.src, w: small.w, h: small.h, name: f.name })
       } catch {
         failed.push(f)
       }
@@ -352,17 +383,17 @@ export default function App() {
     })
   }
 
-  const buildFromPending = () => {
+  const buildFromPending = (calibrated = false) => {
     if (!pending || !pending.length) return
     const list = pending.map((p) => ({
-      src: p.src, w: p.w, h: p.h,
+      calibrated, src: p.src, w: p.w, h: p.h,
       yaw: -90 * p.wall,
       calib: { h: 1.35, tilt: -8, fov: fovFor(p.w, p.h) },
       tiltFromSensor: false,
     }))
     setPending(null)
     // Photos from a camera roll are usually taken at eye level, not chest height.
-    startScan(list, { camHeight: 1.5 })
+    startScan(list, { camHeight: 1.5, detail: pending.map(p => p.detail) })
   }
 
   const useSample = async () => {
@@ -497,6 +528,10 @@ export default function App() {
     setConfirmReset(false)
     searchAbort.current && searchAbort.current.abort()
     buildId.current++
+    setStudy(null)
+    setUltraMaps(null)
+    setSurfaces({})
+    setUseTextures(true)
     raw.current.clear()
     setScan(null); setRoom(null); setAnalyses(null); setBuild({ state: 'idle' }); setShotIdx(0)
     setRead(null); setBrief(DEFAULT_BRIEF); setLines([]); setResults(null)
@@ -626,6 +661,16 @@ export default function App() {
                 <button className="tool" onClick={() => fileRef.current && fileRef.current.click()}>Upload photos</button>
                 <button className="tool" onClick={startCamera}>Rescan</button>
                 <button className="tool" onClick={saveImage}>Save image</button>
+                <span style={{display:view === 'model' ? 'contents' : 'none'}}>
+                  <Ultra key={shots[0]?.id} room={study ? room : (room.cleared ? room : emptied(room))} study={study}
+                    samples={surfaces} stage={stageRef} clear={clearFurniture}
+                    onMaps={maps => { setUltraMaps(maps); setUseTextures(true) }} />
+                </span>
+                {view === 'model' && Object.keys(surfaces).length > 0 && (
+                  <button className={'tool' + (useTextures ? ' on' : '')} aria-pressed={useTextures}
+                    title={Object.entries(surfaces).map(([k,v]) => k + ' from photo ' + (v.index + 1)).join(', ')}
+                    onClick={() => setUseTextures(v => !v)}>Photo textures</button>
+                )}
                 {room && (room.cleared ? (
                   <button className="tool" onClick={restoreFurniture} title="Put back the furniture the scan found">Restore furniture</button>
                 ) : (
@@ -671,6 +716,8 @@ export default function App() {
                 occlusion={occlusion}
                 measureMode={measureMode}
                 room={room}
+                study={study}
+                surfaces={useTextures ? ultraMaps || surfaces : null}
                 bounds={bounds}
               />
               {toast && <div className="toast" role="status">{toast}</div>}

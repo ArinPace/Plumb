@@ -1,5 +1,6 @@
 // The scanned room as an architect's study model: a box with real openings, and simple
-// polygon stand-ins for what is already in it. Flat colors from the photos, no photo textures.
+// polygon stand-ins for what is already in it. Optional scan-derived surface maps.
+import { installStudy } from './study.js'
 import * as THREE from 'three'
 import { mix } from './color.js'
 
@@ -10,7 +11,7 @@ function mat(color, opts = {}) {
   if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, flatShading: true, ...opts }))
   return mats.get(key)
 }
-const GLASS = () => mat('#BFD6E2', { transparent: true, opacity: 0.38, roughness: 0.08, depthWrite: false })
+const GLASS = () => mat('#BFD6E2', { transparent: true, opacity: 0.34, roughness: 0.075, metalness: 0.18, depthWrite: false })
 const FRAME = () => mat('#F4F3EF', { roughness: 0.6 })
 
 function box(w, h, d, m, x = 0, y = 0, z = 0) {
@@ -55,13 +56,39 @@ function mergeIntervals(list) {
   return out
 }
 
-function buildWall(room, name, items) {
+// Each finish belongs to this scan only. Never cache a user's texture globally.
+function finish(sample, floor) {
+  if (!sample) return null
+  const texture = (pixels) => {
+    const tex = new THREE.DataTexture(new Uint8Array(pixels.buffer), sample.n, sample.n)
+    tex.flipY = true
+    tex.generateMipmaps = true
+    tex.minFilter = THREE.LinearMipmapLinearFilter
+    tex.magFilter = THREE.LinearFilter
+    tex.anisotropy = 4
+    tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping
+    tex.repeat.setScalar(1 / sample.size)
+    tex.needsUpdate = true
+    return tex
+  }
+  const map = texture(sample.color)
+  map.colorSpace = THREE.SRGBColorSpace
+  return new THREE.MeshStandardMaterial({
+    map, roughness: 1, roughnessMap: texture(sample.rough),
+    ...(sample.normal ? {
+      normalMap: texture(sample.normal),
+      normalScale: new THREE.Vector2(1,1).multiplyScalar(floor ? .45 : .16),
+    } : { bumpMap: map, bumpScale: floor ? .0012 : .00045 }),
+  })
+}
+
+function buildWall(room, name, items, paint) {
   const W = WALLS[name](room)
   const H = room.height
   const g = new THREE.Group()
   // A wall no photo measured is drawn as a ghost, so nobody mistakes a guess for a measurement.
   const guessed = room.assumed && room.assumed[name]
-  const wallMat = guessed ? mat(room.wallColor, { transparent: true, opacity: 0.32, depthWrite: false }) : mat(room.wallColor)
+  const wallMat = guessed ? mat(room.wallColor, { transparent: true, opacity: 0.32, depthWrite: false }) : paint || mat(room.wallColor)
   const capMat = mat(darker(room.wallColor, 0.12))
   // Local u: distance from the wall's left end as seen from inside.
   const toLocal = (u) => (W.flip ? W.len - (u - W.u0) : u - W.u0)
@@ -74,6 +101,12 @@ function buildWall(room, name, items) {
   const piece = (u0, u1, v0, v1) => {
     if (u1 - u0 < 0.005 || v1 - v0 < 0.005) return
     const m = box(u1 - u0, v1 - v0, T, wallMat, (u0 + u1) / 2, (v0 + v1) / 2, -T / 2)
+    if (paint && !guessed) {
+      // Project UVs in metres across the entire wall, including pieces above openings.
+      const { uv, position } = m.geometry.attributes
+      for (let i = 0; i < uv.count; i++)
+        uv.setXY(i, position.getX(i) + m.position.x, position.getY(i) + m.position.y)
+    }
     m.castShadow = false // keep the inside of the model evenly lit
     g.add(m)
   }
@@ -95,6 +128,21 @@ function buildWall(room, name, items) {
     bu = hl.u1
   }
   if (W.len - bu > 0.02) g.add(box(W.len - bu, 0.09, 0.015, base, (bu + W.len) / 2, 0.045, 0.0075))
+
+  // A narrow contact shadow belongs to the wall, so it vanishes with the cutaway.
+  const strip = new THREE.PlaneGeometry(W.len, .16)
+  const shadow = new THREE.MeshBasicMaterial({
+    color: 0x241912, transparent: true, depthWrite: false, vertexColors: true,
+  })
+  strip.setAttribute('color', new THREE.Float32BufferAttribute([
+    1,1,1,.23, 1,1,1,.23, 1,1,1,0, 1,1,1,0,
+  ], 4))
+  const edge = new THREE.Mesh(strip, shadow)
+  edge.rotation.x = -Math.PI / 2
+  edge.position.set(W.len / 2, .001, .08)
+  edge.userData.noPick = true
+  edge.userData.dispose = () => shadow.dispose()
+  g.add(edge)
 
   // Openings and things on the wall.
   for (const it of items) {
@@ -181,7 +229,7 @@ const WALL_ITEM = {
   // A glazed wall or window with its measured bars: steel partition, curtain wall, shop front.
   glazing(w, h, it, room, local) {
     const g = new THREE.Group()
-    const f = mat(it.color || '#2B2D2C', { roughness: 0.5 })
+    const f = mat(it.color || '#2B2D2C', { metalness: 0.68, roughness: 0.31 })
     const t = 0.05
     g.add(box(w, t, T + 0.02, f, 0, t / 2, -T / 2))
     g.add(box(w, t, T + 0.02, f, 0, h - t / 2, -T / 2))
@@ -396,7 +444,7 @@ const FLOOR_ITEM = {
   },
 }
 
-function buildFloor(room) {
+function fallbackFloor(room) {
   const W = room.x1 - room.x0, D = room.z1 - room.z0
   const c = document.createElement('canvas')
   c.width = c.height = 512
@@ -427,17 +475,61 @@ function buildFloor(room) {
   slab.castShadow = false
   const g = new THREE.Group()
   g.add(floor, slab)
-  g.userData.dispose = () => tex.dispose()
+  g.userData.dispose = () => { tex.dispose(); floor.material.dispose() }
   return g
 }
 
 // Build the whole room. `existing` controls the furniture already there.
-export function buildRoom(room) {
+function texturedFloor(room, material, crosswise) {
   const g = new THREE.Group()
-  g.add(buildFloor(room))
+  const W = room.x1 - room.x0, D = room.z1 - room.z0
+  const x = (room.x0 + room.x1) / 2, z = (room.z0 + room.z1) / 2
+  const slab = box(W + 2*T, .12, D + 2*T, mat(darker(room.wallColor, .3)), x, -.062, z)
+  slab.castShadow = false
+  g.add(slab)
+  const span = crosswise ? D : W, length = crosswise ? W : D
+  const boards = room.floorWood ? Math.max(1, Math.round(span / .15)) : 1
+  const width = span / boards
+  const deck = new THREE.Group()
+  deck.position.set(x, 0, z)
+  if (crosswise) deck.rotation.y = Math.PI / 2
+  g.add(deck)
+  for (let j=0; j<boards; j++) {
+    const geo = new THREE.PlaneGeometry(width - (boards > 1 ? .001 : 0), length)
+    const { uv, position } = geo.attributes
+    for (let i=0; i<uv.count; i++) {
+      uv.setXY(i, position.getX(i) + j*.371, position.getY(i) + j*.717)
+    }
+    const board = new THREE.Mesh(geo, material)
+    board.rotation.x = -Math.PI/2
+    board.position.set(width*(j+.5) - span/2, 0, 0)
+    board.receiveShadow = true
+    board.userData.floor = true
+    deck.add(board)
+  }
+  return g
+}
+
+export function buildRoom(room, surfaces = null, study = null) {
+  if (study) room = { ...room, items: [], wallSystems: [], wallItems:room.wallItems.filter(i=>['glazing','door','window'].includes(i.kind)).map(i=>{
+    if(i.wall==='right' && i.kind==='glazing')return {...i,door:[i.u0,i.mullions[1]??i.u0+.9]}
+    if(i.wall==='left' && i.kind==='glazing')return {...i,transoms:[.51,1.64,2.49]}
+    return i
+  }) }
+  const g = new THREE.Group()
+  const paint = finish(surfaces?.wall, false), floor = finish(surfaces?.floor, true)
+  g.add(floor ? texturedFloor(room, floor, surfaces.floor.crosswise) : fallbackFloor(room))
+  g.userData.dispose = () => {
+    for (const material of [paint, floor]) if (material) {
+      material.map.dispose()
+      material.roughnessMap.dispose()
+      material.normalMap?.dispose()
+      material.dispose()
+    }
+  }
   const walls = []
   for (const name of ['front', 'right', 'back', 'left']) {
-    const w = buildWall(room, name, room.wallItems.filter((i) => i.wall === name))
+    const w = buildWall(room, name, room.wallItems.filter((i) => i.wall === name), paint)
     walls.push(w)
     g.add(w)
   }
@@ -452,11 +544,13 @@ export function buildRoom(room) {
     furniture.add(m)
   }
   g.add(furniture)
+  if (study) installStudy(g,room,walls,study)
   g.userData.walls = walls
   return g
 }
 
 export function disposeRoom(g) {
+  g.userData.studyDispose?.()
   g.traverse((o) => {
     if (o.geometry) o.geometry.dispose()
     if (o.userData.dispose) o.userData.dispose()

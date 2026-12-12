@@ -566,3 +566,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   .upload-row img { width: 84px; height: 58px; }
   .upload-actions { grid-column: 1 / -1; justify-content: flex-end; }
 }
+.ultra-overlay {position:fixed;inset:0;z-index:10000;background:#e8e7e2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.ultra-overlay img {width:100%;height:calc(100% - 100px);object-fit:contain}
+.ultra-overlay div {display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center}
+.ultra-overlay a {color:#304471;font-size:14px}

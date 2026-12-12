@@ -389,7 +389,8 @@ export function analyzeScan(shots, raws, camHeight, { autoScale = true } = {}) {
     const r = raws[i]
     if (!r) return null
     const forced = !s.tiltFromSensor && tilt != null ? { ...s, calib: { ...s.calib, tilt }, tiltFromSensor: true } : s
-    return analyzeShot(forced, r.depth, r.seg, r.px, camHeight)
+    const result = analyzeShot(forced, r.depth, r.seg, r.px, camHeight)
+    return result?.ok ? { ...result, camHeight, fov: forced.calib.fov } : result
   })
 }
 
@@ -754,7 +755,7 @@ export function fuseRoom(shots, analyses) {
     if ((it.kind === 'door' || it.kind === 'window') && fromOrtho.has(it.wall + ':window')) return false
     return true
   })
-  room.wallItems = mergeWall([...measured.items, ...generic])
+  room.wallItems = removeCornerEchoes(mergeWall([...measured.items, ...generic]), room)
   let items = mergeFloor(floorObjs.map((o) => settle(o, room)), room, room.wallItems)
   // Shelves, desks and cabinets against a wall with a measured shelving system are that system.
   items = items.filter((o) => {
@@ -921,6 +922,20 @@ function onWall(o, room) {
   if (k === 'radiator') { v0 = Math.max(0.08, v0); v1 = clamp(v1, v0 + 0.3, 1.0) }
   if (k === 'art' || k === 'mirror' || k === 'tv') { if (u1 - u0 < 0.15 || v1 - v0 < 0.15) return null }
   return { kind: k, wall, u0, u1, v0, v1, color: tone(o.color || '#CFCAC0', 0.4, 0.88, 0.45), share: o.share }
+}
+
+// A full-height window seen at the edge of a neighbouring shot may create
+// a second, narrow opening. Preserve doors, divided returns and matching heights.
+export function removeCornerEchoes(items, room) {
+  const alongX = wall => wall === 'front' || wall === 'back'
+  const end = { front: room.z0, back: room.z1, left: room.x0, right: room.x1 }
+  const touches = (a, b) => Math.min(Math.abs(a.u0-end[b.wall]),Math.abs(a.u1-end[b.wall])) < .1
+  return items.filter(a => {
+    if (a.kind !== 'glazing' || a.door || a.mullions?.length || a.u1-a.u0 > .65) return true
+    return !items.some(b => b.kind === 'glazing' && alongX(a.wall) !== alongX(b.wall)
+      && touches(a,b) && touches(b,a) && b.u1-b.u0 > 2 && b.v1-a.v1 > .45
+      && Math.abs(a.v0-b.v0) < .3 && b.mullions?.length >= 3)
+  })
 }
 
 function mergeWall(items) {

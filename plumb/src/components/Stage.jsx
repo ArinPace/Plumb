@@ -1,3 +1,4 @@
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import React, { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -51,7 +52,7 @@ function selectionOutline(fp) {
 }
 
 const Stage = forwardRef(function Stage(
-  { photo, calib, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, read, recon, view = 'photo', occlusion = true, measureMode = false, room = null, bounds = null, onMeasure = null },
+  { photo, calib, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, read, recon, view = 'photo', occlusion = true, measureMode = false, room = null, surfaces = null, study = null, bounds = null, onMeasure = null },
   ref
 ) {
   const wrapRef = useRef(null)
@@ -101,6 +102,13 @@ const Stage = forwardRef(function Stage(
     renderer.setClearColor(0x000000, 0)
 
     const scene = new THREE.Scene()
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    const studio = new RoomEnvironment()
+    const reflections = pmrem.fromScene(studio, 0.04)
+    studio.dispose()
+    pmrem.dispose()
+    scene.environment = reflections.texture
+    scene.environmentIntensity = 0.26
     const camera = new THREE.PerspectiveCamera(55, 1.5, 0.05, 60)
     const hemi = new THREE.HemisphereLight('#ffffff', '#b8a990', 1.35)
     const sun = new THREE.DirectionalLight('#ffffff', 1.9)
@@ -360,6 +368,7 @@ const Stage = forwardRef(function Stage(
       st.models.clear()
       grid.children.forEach((l) => l.geometry.dispose())
       ground.geometry.dispose()
+      reflections.dispose()
       renderer.dispose()
       t.current = {}
     }
@@ -439,7 +448,7 @@ const Stage = forwardRef(function Stage(
     if (st.chalk) { st.house.remove(st.chalk); st.chalk.geometry.dispose(); st.chalk = null }
     cancelAnimationFrame(st.anim)
     if (!room) { applyView(); return }
-    const model = buildRoom(room)
+    const model = buildRoom(room, surfaces, study)
     st.house.add(model)
     st.houseModel = model
     st.roomCenter = { x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 }
@@ -469,7 +478,7 @@ const Stage = forwardRef(function Stage(
       st.anim = requestAnimationFrame(step)
     }
     applyView()
-  }, [room])
+  }, [room, surfaces, study])
 
   const applyView = () => {
     const st = t.current
@@ -477,6 +486,19 @@ const Stage = forwardRef(function Stage(
     const isModel = st.view === 'model'
     if (st.modelMesh) st.modelMesh.visible = false
     if (st.occMesh) st.occMesh.visible = !isModel && st.occlusion
+    // Use the largest likely exterior opening as a daylight cue in model mode.
+    const opening = isModel && room?.wallItems
+      .filter(i => i.kind === 'window' || (i.kind === 'glazing' && !i.door))
+      .sort((a, b) => (b.u1-b.u0)*(b.v1-b.v0) - (a.u1-a.u0)*(a.v1-a.v0))[0]
+    const wall = opening && st.houseModel?.userData.walls.find(w => w.userData.wall === opening.wall)
+    if (wall) {
+      const { x, z } = st.roomCenter
+      st.sun.target.position.set(x, 0, z)
+      st.sun.position.set(x+1.1, 5.8, z+.8).addScaledVector(wall.userData.outward, 5)
+    } else {
+      st.sun.position.set(-3, 6, 1)
+      st.sun.target.position.set(0, 0, -3)
+    }
     st.house.visible = isModel
     st.ground.visible = !isModel
     st.controls.enabled = isModel
@@ -649,6 +671,11 @@ const Stage = forwardRef(function Stage(
 
   // ---- API for the app ----
   useImperativeHandle(ref, () => ({
+    direction: () => {
+      const st = t.current
+      const v = st.orbit.position.clone().sub(st.controls.target).normalize()
+      return [v.x, -v.z, v.y]
+    },
     // The floor point under a screen position (a drop), clamped to the room; null off the floor.
     floorPointAt(clientX, clientY) {
       const st = t.current
