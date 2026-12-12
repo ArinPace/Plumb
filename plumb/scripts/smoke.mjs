@@ -6,14 +6,21 @@ import { join } from 'node:path'
 import { preview } from 'vite'
 
 const target = process.env.PLUMB_TEST_URL
-const server = target ? null : await preview({ preview: { host: '127.0.0.1', port: 5178, strictPort: true } })
+const server = target
+  ? null
+  : await preview({
+      preview: { host: '127.0.0.1', port: 5178, strictPort: true },
+    })
 const base = target || 'http://127.0.0.1:5178'
 const screenshots = process.env.PLUMB_SCREENSHOTS
 const project = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('plumb.studio.v1')))
 const shot = async (page, name) => {
   if (screenshots) {
     await mkdir(screenshots, { recursive: true })
-    await page.screenshot({ path: join(screenshots, name + '.png'), timeout: 20000 })
+    await page.screenshot({
+      path: join(screenshots, name + '.png'),
+      timeout: 20000,
+    })
   }
 }
 async function hasDrawing(page) {
@@ -30,6 +37,49 @@ async function hasDrawing(page) {
     return colors.size > 22
   })
 }
+async function signedRoom(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const click = (name) => page.getByRole('button', { name, exact: true }).first().click()
+  await page.goto(base)
+  await click('Sign in with email')
+  const dialog = page.locator('dialog[open]')
+  await page.getByLabel('Email address').fill('plumb-qa-' + Date.now() + '@example.test')
+  await click('Get local code')
+  await page.getByLabel('Sign-in code').fill(await page.locator('.pa-local b').innerText())
+  await dialog.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('radio', { name: 'Bedroom', exact: true }).click()
+  await click('Continue')
+  await page.getByLabel('Bed size', { exact: true }).selectOption('Twin')
+  await page.getByLabel('Bed quantity', { exact: true }).selectOption('2')
+  await click('Continue')
+  await click('Japandi')
+  await click('Continue')
+  await page.getByLabel('Street address and city').fill('5 University Place, New York, NY 10003')
+  await click('Find my plan')
+  const floors = page.getByLabel('Floor and tower', { exact: true })
+  await floors.selectOption({ label: 'Weinstein Tower East 02' })
+  await page.waitForFunction(() => document.querySelector('.plan-result img')?.naturalWidth > 0)
+  await shot(page, 'nyu-mobile')
+  await click('Design with estimated dimensions')
+  await page.waitForSelector('.concept-grid button')
+  const room = await project(page)
+  assert.equal(room.room.provenance, 'estimate')
+  assert.equal(room.lines.filter((line) => line.product.kind === 'bed').length, 2)
+  assert.doesNotMatch(JSON.stringify(room), /University Place|Weinstein|FloorPlans/)
+  await click('My rooms')
+  await page.getByLabel('Save a copy of this room').fill('Twin beds QA')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await dialog.locator('.pa-open').filter({ hasText: 'Twin beds QA' }).click()
+  await click('Open room')
+  await page.reload()
+  await page.waitForSelector('.stage-canvas[data-renderer="software"]')
+  const restored = await project(page)
+  assert.equal(restored.brief.sizes.bed, 'Twin')
+  assert.equal(restored.brief.quantities.bed, 2)
+  assert.equal(restored.lines.filter((line) => line.product.kind === 'bed').length, 2)
+  await page.close()
+  console.log('Signed-in NYU lookup, save and reopen passed')
+}
 async function run(software) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -38,7 +88,9 @@ async function run(software) {
       : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
   })
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 930 } })
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 930 },
+    })
     page.setDefaultTimeout(12000)
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -50,7 +102,11 @@ async function run(software) {
     const features = await status.json()
     assert.equal(typeof features.live, 'boolean')
     assert.equal(
-      (await page.request.post(new URL('/api/cart', base).href, { data: { lines: [] } })).status(),
+      (
+        await page.request.post(new URL('/api/cart', base).href, {
+          data: { lines: [] },
+        })
+      ).status(),
       401,
     )
     await shot(page, 'welcome')
@@ -193,6 +249,13 @@ async function run(software) {
     assert.equal((await project(page)).lines.length, 0)
     assert.equal(await page.locator('.panel-foot button').count(), 0)
     assert.deepEqual(errors, [])
+    if (
+      software &&
+      features.auth === 'local' &&
+      !features.live &&
+      ['localhost', '127.0.0.1'].includes(new URL(base).hostname)
+    )
+      await signedRoom(browser)
     console.log(software ? 'Software rendering' : 'WebGL and context-loss recovery', 'passed on', base)
   } finally {
     await browser.close()

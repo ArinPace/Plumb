@@ -25,7 +25,11 @@ test('two Twin frames, wardrobe and desk use real variants, distinct footprints 
   assert.equal(twins.length, 4)
   assert.ok(twins.some((p) => p.sku === '00395252'))
   for (const p of twins) assert.ok(p.dims.w < 110 && bedSize(p.name) === 'Twin')
-  const options = generateDesigns({ products: ranked.map((r) => r.product), brief, room })
+  const options = generateDesigns({
+    products: ranked.map((r) => r.product),
+    brief,
+    room,
+  })
   assert.ok(options.length >= 2)
   for (const design of options) {
     assert.deepEqual(design.missing, [])
@@ -45,7 +49,11 @@ test('two Twin frames, wardrobe and desk use real variants, distinct footprints 
   const saved = JSON.parse(JSON.stringify({ brief, room, lines: options[0].lines }))
   const next = parseRevision('Change the beds to Queen', saved.brief, saved.lines)
   assert.equal(next.sizes.bed, 'Queen')
-  const queen = generateDesigns({ ...saved, brief: { ...next, keep: ['bed'] }, products: collection })[0]
+  const queen = generateDesigns({
+    ...saved,
+    brief: { ...next, keep: ['bed'] },
+    products: collection,
+  })[0]
   assert.equal(
     queen.lines.filter((l) => l.product.kind === 'bed' && bedSize(l.product.name) === 'Queen').length,
     2,
@@ -66,8 +74,19 @@ test('two Twin frames, wardrobe and desk use real variants, distinct footprints 
   assert.equal(constraintsValid({ ...brief, sizes: { bed: 'Double' } }), false)
 })
 test('basket verification rejects a wrong bed label, missing price, unexpected lines or quantity', () => {
-  const item = { sku: '00395252', kind: 'bed', qty: 2, price: 59, requestedSize: 'Twin' }
-  const row = { sku: item.sku, qty: 2, prices: [118, 59], description: 'NEIDEN pine Twin' }
+  const item = {
+    sku: '00395252',
+    kind: 'bed',
+    qty: 2,
+    price: 59,
+    requestedSize: 'Twin',
+  }
+  const row = {
+    sku: item.sku,
+    qty: 2,
+    prices: [118, 59],
+    description: 'NEIDEN pine Twin',
+  }
   for (const [changed, expected] of [
     [{}, true],
     [{ qty: 1 }, false],
@@ -116,7 +135,10 @@ test('ordinary addresses require a verified listing, correct unit, room label an
   const address = '100 Elm Street, Austin, TX 78701'
   let html =
     '<title>100 Elm St, Apt 4B, Austin TX 78701</title><main>Bedroom: 3.5 × 4 m. Kitchen: 2.5 x 3 m</main>'
-  const options = { search: async () => [{ url, snippet: 'Bedroom 98′ x 99′' }], read: async () => html }
+  const options = {
+    search: async () => [{ url, snippet: 'Bedroom 98′ x 99′' }],
+    read: async () => html,
+  }
   assert.equal((await floorplans(address, 'bedroom', signal(), '', options)).status, 'unit')
   const result = await floorplans(address, 'bedroom', signal(), '4B', options)
   assert.equal(result.status, 'listed')
@@ -138,6 +160,27 @@ test('ordinary addresses require a verified listing, correct unit, room label an
   assert.equal(derived.status, 'image-estimate')
   assert.equal(dimensions('3.4 m × 380 cm').depth, 3.8)
   assert.equal(dimensions('Bedroom 12 ft 4 in x 10 ft').width, 3.759)
+})
+test('a listing with named bedrooms asks which room to build and preserves its printed dimensions', async () => {
+  const address = '100 Elm Street, Austin, TX 78701'
+  const source = { url: 'https://www.compass.com/listing/100-elm/' }
+  const header = '<title>100 Elm St, Austin TX 78701</title>'
+  const lookup = (rooms) =>
+    floorplans(address, 'bedroom', signal(), '', {
+      search: async () => [source],
+      read: async () => header + '<p>' + rooms + '</p>',
+    })
+  assert.equal((await lookup('Bedroom 10′ x 12′')).measure.width, 3.048)
+  const choice = await lookup('Primary bedroom dimensions: 3.5 × 4 m. Bedroom 2: 3 × 3 m.')
+  assert.equal(choice.status, 'room')
+  assert.deepEqual(
+    choice.choices.map((x) => [x.label, x.measure.width]),
+    [
+      ['Primary bedroom', 3.5],
+      ['Bedroom 2', 3],
+    ],
+  )
+  assert.equal((await lookup('Bedroom: 3.5 × 4 m. Bedroom: 3 × 3 m.')).status, 'estimate')
 })
 test('only allowlisted listings are inspected and cancellation never constructs a room', async () => {
   const address = '10 Oak St, Austin, TX 78701'

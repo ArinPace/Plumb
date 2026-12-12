@@ -130,6 +130,19 @@ export default function AddressPlan({ roomType, user, onBuild }) {
               </select>
             </label>
           )}
+          {result.status === 'room' && (
+            <div className="piece-suggestions">
+              {result.choices.map(({ label, measure }) => (
+                <button
+                  className="piece-add"
+                  key={label}
+                  onClick={() => onBuild(planRoom(measure, 'listed'))}
+                >
+                  {label} · {measure.quote}
+                </button>
+              ))}
+            </div>
+          )}
           {result.status === 'unit' && (
             <div className="piece-suggestions">
               {result.choices.map((unit) => (

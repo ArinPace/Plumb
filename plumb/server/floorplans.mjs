@@ -10,7 +10,7 @@ const labels = {
   office: 'office',
 }
 const roomNames =
-  /\b(?:primary bedroom|master bedroom|bedroom(?:\s+#?\d+)?|living room|dining room|kitchen|home office|office|bathroom|balcony|apartment|unit area|floor area|total area)\b/gi
+  /\b(?:(?:primary bedroom|master bedroom|bedroom)(?:\s+#?\d{1,2}(?=\s*(?:[:·|]|dimensions?\b|size\b)))?|living room|dining room|kitchen|home office|office|bathroom|balcony|apartment|unit area|floor area|total area)\b/gi
 const abbreviations = {
   street: 'st',
   avenue: 'ave',
@@ -157,7 +157,12 @@ async function loadDirectory(signal) {
 function nyuPlan(hall, detail) {
   let choices = (hall.roomLocationSection || []).flatMap((s) =>
     /^\/Public\/FloorPlans\/[a-z0-9_.% -]+\.png$/i.test(s.floorPlanPath)
-      ? [{ label: String(s.description).slice(0, 85), image: new URL(s.floorPlanPath, nyuOrigin).href }]
+      ? [
+          {
+            label: String(s.description).slice(0, 85),
+            image: new URL(s.floorPlanPath, nyuOrigin).href,
+          },
+        ]
       : [],
   )
   const d = detail.toLowerCase().trim()
@@ -177,7 +182,11 @@ function nyuPlan(hall, detail) {
     if ((tower || floor || code) && exact.length) choices = exact
   }
   const building = String(hall.description).slice(0, 80)
-  const common = { building, source: 'NYU Housing', sourceUrl: nyuOrigin + '/floorplans' }
+  const common = {
+    building,
+    source: 'NYU Housing',
+    sourceUrl: nyuOrigin + '/floorplans',
+  }
   if (choices.length === 1)
     return {
       ...common,
@@ -186,8 +195,16 @@ function nyuPlan(hall, detail) {
       message: 'NYU publishes this floor diagram without a reliable scale. Room dimensions are unavailable.',
     }
   if (!choices.length)
-    return { ...common, ...fallback('NYU lists this building without an available floor diagram.') }
-  return { ...common, status: 'choose', choices, message: 'Which floor is your room on?' }
+    return {
+      ...common,
+      ...fallback('NYU lists this building without an available floor diagram.'),
+    }
+  return {
+    ...common,
+    status: 'choose',
+    choices,
+    message: 'Which floor is your room on?',
+  }
 }
 function plain(html) {
   return html
@@ -233,7 +250,9 @@ function roomMeasures(text, room) {
     const next = tail.search(roomNames)
     const candidate = next < 0 ? tail : tail.slice(0, next)
     const dim = dimensions(candidate)
-    if (dim && /^[\s#:·()–\-|*]*$/.test(candidate.slice(0, candidate.indexOf(dim.quote)))) result.push(dim)
+    const prefix = dim && candidate.slice(0, candidate.indexOf(dim.quote)).trim()
+    if (dim && /^(?:(?:room\s+)?dimensions?|size)?[\s#:·()–\-|*]*$/i.test(prefix))
+      result.push({ ...dim, roomLabel: m[0] })
   }
   return result
 }
@@ -245,7 +264,10 @@ async function imageReading(url, room, signal) {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.any([signal, AbortSignal.timeout(9000)]),
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + process.env.OPENAI_API_KEY,
+    },
     body: JSON.stringify({
       model: process.env.PLUMB_MODEL || 'gpt-4.1-mini',
       max_tokens: 140,
@@ -260,7 +282,12 @@ async function imageReading(url, room, signal) {
           role: 'user',
           content: [
             { type: 'text', text: 'Room: ' + labels[room] },
-            { type: 'image_url', image_url: { url: 'data:' + type + ';base64,' + data.toString('base64') } },
+            {
+              type: 'image_url',
+              image_url: {
+                url: 'data:' + type + ';base64,' + data.toString('base64'),
+              },
+            },
           ],
         },
       ],
@@ -276,7 +303,10 @@ async function imageReading(url, room, signal) {
 export async function floorplans(address, room, signal, detail = '', providers = {}) {
   const a = addressParts(address, detail)
   if (!/^\d/.test(a.street) || (!a.city && !a.zip))
-    return { status: 'address', message: 'Include the street address and city or ZIP.' }
+    return {
+      status: 'address',
+      message: 'Include the street address and city or ZIP.',
+    }
   if ((!a.state || a.state === 'NY') && (a.city === 'new york' || (!a.city && /^10\d{3}$/.test(a.zip)))) {
     try {
       const halls = await (providers.directory || loadDirectory)(signal)
@@ -331,10 +361,20 @@ export async function floorplans(address, room, signal, detail = '', providers =
           const units = [...new Set([...intro.matchAll(unitRX)].map((m) => unitKey(m[1])))]
           const allUnits = [...new Set([...content.matchAll(unitRX)].map((m) => unitKey(m[1])))]
           if (allUnits.some((u) => !units.includes(u))) {
-            return { url, units: [...new Set([...units, ...allUnits])], measures: [], image: null }
+            return {
+              url,
+              units: [...new Set([...units, ...allUnits])],
+              measures: [],
+              image: null,
+            }
           }
           if (a.unit && (!units.includes(unitKey(a.unit)) || units.length !== 1)) return null
-          return { url, units, image: planImage(raw, url), measures: roomMeasures(content, room) }
+          return {
+            url,
+            units,
+            image: planImage(raw, url),
+            measures: roomMeasures(content, room),
+          }
         } catch {
           signal.throwIfAborted()
           return null
@@ -358,6 +398,33 @@ export async function floorplans(address, room, signal, detail = '', providers =
       source: new URL(all[0].sourceUrl).hostname,
       sourceUrl: all[0].sourceUrl,
     }
+  if (distinct.size > 1 && all.every((m) => m.sourceUrl === all[0].sourceUrl)) {
+    const rooms = new Map()
+    for (const measure of all) {
+      const label = measure.roomLabel.toLowerCase()
+      const previous = rooms.get(label)
+      if (previous && (previous.width !== measure.width || previous.depth !== measure.depth)) {
+        rooms.clear()
+        break
+      }
+      rooms.set(label, measure)
+    }
+    if (rooms.size > 1)
+      return {
+        status: 'room',
+        message: 'Which room in this listing are you furnishing?',
+        source: new URL(all[0].sourceUrl).hostname,
+        sourceUrl: all[0].sourceUrl,
+        choices: [...rooms.values()].slice(0, 12).map((measure) => ({
+          label: measure.roomLabel,
+          measure: {
+            width: measure.width,
+            depth: measure.depth,
+            quote: measure.quote,
+          },
+        })),
+      }
+  }
   const page = pages.find((p) => p.image)
   if (page) {
     const result = {
