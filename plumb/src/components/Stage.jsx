@@ -89,7 +89,11 @@ function retailerUrl(product, field) {
 
 async function loadRetailModel(url, signal) {
   const response = await fetch(url, { credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal })
-  if (!response.ok || Number(response.headers.get('Content-Length')) > GLB_MAX) throw Error('Invalid model')
+  if (!response.ok) {
+    await response.body?.cancel()
+    throw Object.assign(Error('Invalid model'), { status: response.status })
+  }
+  if (Number(response.headers.get('Content-Length')) > GLB_MAX) throw Error('Invalid model')
   const parts = []
   let size = 0
   const reader = response.body.getReader()
@@ -115,12 +119,34 @@ async function loadRetailModel(url, signal) {
   })
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js')
   signal.throwIfAborted()
-  const { scene } = await new GLTFLoader(manager).parseAsync(buffer, '')
-  scene.traverse(o => {
-    o.userData = {}
-    if (o.isMesh) o.castShadow = o.receiveShadow = true
-  })
-  return scene
+  // IKEA's files are Draco-compressed. The decoder ships with this app and is
+  // fetched from here, never from another host.
+  const { DRACOLoader } = await import('three/addons/loaders/DRACOLoader.js')
+  const draco = json.extensionsUsed?.includes('KHR_draco_mesh_compression') ? new DRACOLoader().setDecoderPath('/draco/') : null
+  try {
+    const loader = new GLTFLoader(manager)
+    if (draco) loader.setDRACOLoader(draco)
+    const { scene } = await loader.parseAsync(buffer, '')
+    scene.traverse(o => {
+      o.userData = {}
+      if (o.isMesh) o.castShadow = o.receiveShadow = true
+    })
+    return scene
+  } finally { draco?.dispose() }
+}
+
+// IKEA publishes one official file per product number, but not for every product
+// and with nothing in the product data that says which. Its host also refuses
+// requests from a browser, so the file arrives through this app's own endpoint.
+// The editor keeps its own model whenever a number has no file.
+const IKEA_MODEL = 'https://web-api.ikea.com/us/en/rotera/static/models/'
+const IKEA_FILE = /^https:\/\/web-api\.ikea\.com\/us\/en\/rotera\/static\/models\/\d{8}-mini\.glb$/
+const absentModels = new Set()
+function retailModelRoute(product) {
+  const published = retailerUrl(product, 'modelUrl')
+  let url = published
+  if (!url && product.store === 'ikea' && /^\d{8}$/.test(String(product.sku ?? ''))) url = IKEA_MODEL + product.sku + '-mini.glb'
+  return IKEA_FILE.test(url || '') ? '/api/model?url=' + encodeURIComponent(url) : url
 }
 
 function freeRetailModel(model) {
@@ -153,6 +179,15 @@ function disposePiece(piece) {
 function fitModel(scene, { w, d, h }) {
   const model = new THREE.Group()
   model.add(scene)
+  // Files are drawn on whichever axis suits the retailer. When a file's outline
+  // matches the published footprint turned a quarter, turn it instead of squashing it.
+  const drawn = new THREE.Box3().setFromObject(scene, true).getSize(new THREE.Vector3())
+  if (drawn.x > 0 && drawn.z > 0) {
+    const want = w / d
+    const asIs = Math.abs(Math.log(drawn.x / drawn.z / want))
+    const turned = Math.abs(Math.log(drawn.z / drawn.x / want))
+    if (turned < asIs) scene.rotation.y = Math.PI / 2
+  }
   const box = new THREE.Box3().setFromObject(scene, true)
   const size = box.getSize(new THREE.Vector3())
   if (![size.x, size.y, size.z].every(n => n > 0 && Number.isFinite(n))) throw Error('Invalid mesh')
@@ -848,8 +883,8 @@ const Viewport = forwardRef(function Viewport(
         if (line.product.kind === 'rug') group.renderOrder = -1
         st.items.add(group)
         st.models.set(line.uid, m)
-        const url = retailerUrl(line.product, 'modelUrl')
-        if (url && !software) {
+        const url = retailModelRoute(line.product)
+        if (url && !software && !absentModels.has(url)) {
           const controller = new AbortController()
           m.abort = controller
           const timeout = setTimeout(() => controller.abort(), 12000)
@@ -862,7 +897,10 @@ const Viewport = forwardRef(function Viewport(
             group.add(m.retail)
             st.invalidate()
             refreshModel(n => n + 1)
-          }).catch(() => { /* Keep the labeled approximation. */ }).finally(() => clearTimeout(timeout))
+          }).catch((e) => {
+            // Keep the labeled approximation, and stop asking for a file IKEA does not have.
+            if (e?.status === 404) absentModels.add(url)
+          }).finally(() => clearTimeout(timeout))
         }
       }
       if (!st.drag || st.drag.uid !== line.uid) {

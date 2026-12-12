@@ -6,6 +6,7 @@ import { account, requireUser, authMode } from './account.mjs'
 import { prepareCart } from './cart.mjs'
 import { inspiration } from './inspiration.mjs'
 import { floorplans, revise, furnish } from './planner.mjs'
+import { model } from './models.mjs'
 import { constraintsValid } from '../src/lib/sizes.js'
 import { SHOPPING_STORES, KINDS, roomById, styleName } from '../src/lib/catalog.js'
 
@@ -117,6 +118,9 @@ export async function handle(request) {
         hosted: !!auth && biltHostedConfigured(),
       })
     }
+    // Retailer 3D files are public and belong to no account.
+    if (path === 'model')
+      return request.method === 'GET' ? await model(request) : reply({ error: 'Send a GET.' }, 405)
     const user = await requireUser(request)
     if (path.startsWith('pinterest/')) {
       await limit(user, 'pinterest', 48)
