@@ -14,7 +14,7 @@ import { freeSpot } from './lib/layout.js'
 import { orderSummary } from './lib/orders.js'
 import { estimateDepth, segment } from './lib/depth.js'
 import { reconstruct, clampToRoom } from './lib/reconstruct.js'
-import { analyzeScan, fuseRoom, photoPixels, roomBounds, scaleRoom } from './lib/scan.js'
+import { analyzeScan, fuseRoom, photoPixels, roomBounds } from './lib/scan.js'
 import { lineSegments } from './lib/vp.js'
 import { PIECE_MIME } from './lib/dnd.js'
 import FloorPlanSheet from './components/AddressPlan.jsx'
@@ -74,7 +74,6 @@ export default function App() {
     setFloorPlan(plan)
     setPlanSource(source ? { image: source.image, label: source.label, source: source.source } : null)
   }
-  const [shotIdx, setShotIdx] = useState(0)
   const [capturing, setCapturing] = useState(false)
   const [pending, setPending] = useState(null) // uploaded photos awaiting a wall check
   const [build, setBuild] = useState({ state: 'idle' }) // running: { step, shots: [status] }
@@ -111,11 +110,7 @@ export default function App() {
   const [loadingPhoto, setLoadingPhoto] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
-  const [snapshot, setSnapshot] = useState(null)
-  const [view, setView] = useState('model')
-  const [occlusion, setOcclusion] = useState(true)
   const [snapToGrid, setSnapToGrid] = useState(saved.snapToGrid === true)
-  const [measureMode, setMeasureMode] = useState(false)
   const stageRef = useRef(null)
   const fileRef = useRef(null)
   const buildId = useRef(0)
@@ -163,7 +158,6 @@ export default function App() {
     setSnapToGrid(data.snapToGrid === true)
     setDesign(data.design || 0)
     setScan(data.scan)
-    setView('model')
     setTab(data.results ? 'finds' : 'brief')
     if (data.scan?.shots?.length)
       runBuild(data.scan.shots, data.scan.camHeight, { quiet: true, auto: data.scan.heightAuto !== false })
@@ -179,7 +173,7 @@ export default function App() {
   // ---- the scan: models per photo, then the box fit ----
   const shots = scan ? scan.shots : []
   const camHeight = scan ? scan.camHeight : 1.35
-  const shot = shots[Math.min(shotIdx, shots.length - 1)] || null
+  const shot = shots[0] || null
   const photo = shot ? { src: shot.src, w: shot.w, h: shot.h } : null
   const an = analyses && analyses[shots.indexOf(shot)]
   const camPos = room && room.cameras ? room.cameras[shots.indexOf(shot)] : null
@@ -316,7 +310,6 @@ export default function App() {
       else if (!quiet) applyFit(fitted)
       if (!quiet) {
         setBuild({ state: 'idle' })
-        setView('model')
         runSearch(liveAccess.current, brief, fitted, [], '', photoPalette.current)
         const failed = results.filter((a) => !a || !a.ok).length
         say(
@@ -339,24 +332,6 @@ export default function App() {
       runBuild(scan.shots, scan.camHeight, { quiet: !!saved.room, auto: scan.heightAuto !== false })
   }, [])
 
-  // A re-fitted room keeps an emptied room empty.
-
-  const setCamHeight = (h, how = 'phone') => {
-    if (!scan) return
-    // Typing a height (or setting a known length) is a measurement: it overrides the scale read from desks.
-    const k = h / camHeight
-    const next = { ...scan, camHeight: h, heightAuto: false, scaleFrom: how }
-    setScan(next)
-    if (scan.shots.every((s) => raw.current.has(s.id))) {
-      const { results, room: fitted } = solve(scan.shots, h, false)
-      setAnalyses(results)
-      if (fitted) applyFit(fitted)
-    } else if (room && !planRef.current?.width) {
-      // Photos not read yet (just after a reload): everything scales with the phone height.
-      setRoom(scaleRoom(room, k))
-    }
-  }
-
   // Where the room's scale comes from, in words.
   const scaleInfo =
     analyses && analyses.find((a) => a && a.scale) ? analyses.find((a) => a && a.scale).scale : null
@@ -374,30 +349,6 @@ export default function App() {
         : scaleInfo && scaleInfo.from === 'door'
           ? 'Scale estimated from a door, verify with a measurement.'
           : 'Scale estimated from a typical phone height, verify before buying.'
-
-  // Exact scale: you measured something in the model and know how long it really is.
-  const [measured, setMeasured] = useState(null)
-  const [realLen, setRealLen] = useState('')
-  useEffect(() => {
-    if (!measureMode) setMeasured(null)
-  }, [measureMode])
-  const setScaleFromLength = (e) => {
-    e.preventDefault()
-    const real = Number(realLen) / 100
-    if (!measured || !(real > 0.1 && real < 30)) return
-    const k = real / measured
-    if (k < 0.5 || k > 2) {
-      say('That length is very different from what the model measured. Check the two points and try again.')
-      return
-    }
-    setCamHeight(+(camHeight * k).toFixed(4), 'length')
-    setMeasured(null)
-    setRealLen('')
-    setMeasureMode(false)
-    say(
-      `Scale set: ${(measured * k).toFixed(2)} m now measures ${real.toFixed(2)} m. The whole room was rescaled to match.`,
-    )
-  }
 
   const startScan = (list, opts = {}) => {
     const sc = {
@@ -422,9 +373,7 @@ export default function App() {
     setSwap(null)
     setDesign(0)
     searchAbort.current?.abort()
-    setShotIdx(0)
     setSelected(null)
-    setMeasureMode(false)
     setCapturing(false)
     setPhotoError(null)
     photoPalette.current = null
@@ -459,14 +408,6 @@ export default function App() {
         : [],
     [room],
   )
-
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') setMeasureMode(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
   const say = useCallback((msg) => {
     setToast(msg)
@@ -606,11 +547,8 @@ export default function App() {
     setRead(null)
     photoPalette.current = null
     setRoom(next)
-    setShotIdx(0)
     setScan(null)
-    setView('model')
     setSelected(null)
-    setMeasureMode(false)
     setLines([])
     setResults(null)
     setSwap(null)
@@ -624,7 +562,6 @@ export default function App() {
     setLines(option.lines)
     setSelected(null)
     setSwap(null)
-    setView('model')
   }
   const runSearch = async (live = false, b = brief, model = room, previous = lines, note = '', designRead = read) => {
     if (live && !user) {
@@ -755,22 +692,6 @@ export default function App() {
     setBrief(b)
     runSearch(false, b, space, [])
   }
-  // ---- emptying the room ----
-  // The scan's own furniture (floor pieces, shelving, screens and art) comes out; walls, windows,
-  // doors, curtains and radiators stay. The original is kept so it can be put back.
-  const clearFurniture = () => {
-    if (!room || room.cleared) return
-    const { cleared, ...original } = room
-    setRoom(emptied(original))
-    setSelected(null)
-    say('Room emptied. Walls, windows and doors kept.')
-  }
-  const restoreFurniture = () => {
-    if (!room || !room.cleared) return
-    setRoom(room.cleared)
-    say('Furniture put back.')
-  }
-
   // ---- placing ----
   const center = () => (stageRef.current ? stageRef.current.floorCenter() : { x: 0, z: -3 })
 
@@ -874,13 +795,6 @@ export default function App() {
 
   const onSelect = useCallback((id) => setSelected(id), [])
 
-  const saveImage = async () => {
-    if (!stageRef.current) return
-    const url = await stageRef.current.exportImage()
-    if (!url) return
-    setSnapshot(url)
-  }
-
   const startOver = () => {
     setStep(user ? 1 : 0)
     rememberPlan(null)
@@ -893,7 +807,6 @@ export default function App() {
     setRoom(null)
     setAnalyses(null)
     setBuild({ state: 'idle' })
-    setShotIdx(0)
     setRead(null)
     photoPalette.current = null
     setBrief(DEFAULT_BRIEF)
@@ -905,14 +818,11 @@ export default function App() {
     setTab('brief')
     setSearching(false)
     setPending(null)
-    setView('model')
     setSearchError(null)
     setDesign(0)
-    setMeasureMode(false)
     setSnapToGrid(false)
     setCheckoutOpen(false)
     setPhotoError(null)
-    setSnapshot(null)
     setCapturing(false)
   }
 
@@ -1050,165 +960,11 @@ export default function App() {
             />
           ) : room ? (
             <>
-              <div className="stage-tools">
-                <span className="seg" role="group" aria-label="View">
-                  <button
-                    className={'seg-btn' + (view === 'model' ? ' on' : '')}
-                    aria-pressed={view === 'model'}
-                    onClick={() => setView('model')}
-                  >
-                    Room
-                  </button>
-                  {photo && (
-                    <button
-                      className={'seg-btn' + (view === 'photo' ? ' on' : '')}
-                      aria-pressed={view === 'photo'}
-                      onClick={() => setView('photo')}
-                    >
-                      Photos
-                    </button>
-                  )}
-                </span>
-                {view === 'photo' && shots.length > 1 && (
-                  <span className="shot-strip" role="group" aria-label="Look through photo">
-                    {shots.map((s, i) => (
-                      <button
-                        key={s.id}
-                        className={'shot-btn' + (i === shotIdx ? ' on' : '')}
-                        onClick={() => setShotIdx(i)}
-                        aria-pressed={i === shotIdx}
-                        aria-label={`Photo of wall ${i + 1}`}
-                      >
-                        <img src={s.src} alt="" />
-                        <span className="num">{i + 1}</span>
-                      </button>
-                    ))}
-                  </span>
-                )}
-                <button
-                  className={'tool' + (measureMode ? ' on' : '')}
-                  aria-pressed={measureMode}
-                  onClick={() => setMeasureMode((m) => !m)}
-                >
-                  Measure
-                </button>
-                {scan && !floorPlan?.width && !exactScale && !measureMode && (
-                  <button
-                    className="tool tool-accent"
-                    onClick={() => {
-                      setMeasureMode(true)
-                      say(
-                        'Click both ends of something you know the length of: a wall, a door’s width, a bed. Then type its real length.',
-                      )
-                    }}
-                    title="Measure one thing you know to make the whole room exactly 1:1"
-                  >
-                    Set exact scale
-                  </button>
-                )}
-                {view === 'photo' && recon && recon.ok && (
-                  <button
-                    className={'tool' + (occlusion ? ' on-quiet' : '')}
-                    aria-pressed={occlusion}
-                    onClick={() => setOcclusion((o) => !o)}
-                    title="Hide furniture behind real objects in the photo"
-                  >
-                    Occlusion {occlusion ? 'on' : 'off'}
-                  </button>
-                )}
-                {scan && (
-                  <label
-                    className="tool tool-field"
-                    title="How high you held the phone. It sets the room's scale."
-                  >
-                    <span>Phone height</span>
-                    <input
-                      type="number"
-                      min="80"
-                      max="200"
-                      step="5"
-                      value={Math.round(camHeight * 100)}
-                      onChange={(e) => {
-                        const v = Number(e.target.value)
-                        if (v >= 80 && v <= 200) setCamHeight(v / 100)
-                      }}
-                      className="num"
-                      aria-label="Phone height in centimeters"
-                    />
-                    <span className="muted">cm</span>
-                  </label>
-                )}
-                <button className="tool" onClick={() => fileRef.current && fileRef.current.click()}>
-                  Upload photos
-                </button>
-                {status.auth && <button className="tool" onClick={() => setPlanOpen(true)}>{floorPlan ? 'View floor plan' : 'Add a floor plan'}</button>}
-                <button className="tool" onClick={startCamera}>
-                  Rescan
-                </button>
-                <button className="tool" onClick={saveImage}>
-                  Save image
-                </button>
-                {scan &&
-                  (room.cleared ? (
-                    <button
-                      className="tool"
-                      onClick={restoreFurniture}
-                      title="Put back the furniture the scan found"
-                    >
-                      Restore furniture
-                    </button>
-                  ) : (
-                    <button
-                      className="tool"
-                      onClick={clearFurniture}
-                      title="Take out the furniture the scan found and keep the walls, windows and doors"
-                    >
-                      Clear furniture
-                    </button>
-                  ))}
-                {measureMode && measured && (!scan || floorPlan?.width) && <span>{measured.toFixed(2)} m</span>}
-                {measureMode && measured && scan && !floorPlan?.width && (
-                  <form className="scale-form" onSubmit={setScaleFromLength}>
-                    <span className="num">{measured.toFixed(2)} m.</span>
-                    <label>
-                      <span>Real length</span>
-                      <input
-                        type="number"
-                        min="10"
-                        max="3000"
-                        step="0.5"
-                        className="num"
-                        value={realLen}
-                        onChange={(e) => setRealLen(e.target.value)}
-                        aria-label="Real length in centimeters"
-                        autoFocus
-                      />
-                    </label>
-                    <span className="muted">cm</span>
-                    <button className="tool on" type="submit" disabled={!realLen}>
-                      Set scale
-                    </button>
-                  </form>
-                )}
-                <span className="tools-hint">
-                  {measureMode
-                    ? !scan || floorPlan?.width
-                      ? 'Click two points to measure.'
-                      : measured
-                        ? 'Know how long that really is? Type it to set the room’s exact scale.'
-                        : 'Click two points to measure, say the ends of a wall or a door’s width. Esc to stop.'
-                    : view === 'model'
-                      ? `${room.width.toFixed(room.provenance?.includes('estimate') ? 1 : 2)} × ${room.depth.toFixed(room.provenance?.includes('estimate') ? 1 : 2)} m. ${scan ? scaleNote : roomBasis(room) + (room.assumed?.height ? ' · ceiling height assumed.' : '.')} Drag to orbit.`
-                      : lines.some((l) => l.placed)
-                        ? 'Drag to move. R rotates, arrows nudge, Delete takes out.'
-                        : results
-                          ? 'Drag pieces from Finds into the room, or use Place in room.'
-                          : 'Write a brief and send String to search.'}
-                </span>
-              </div>
+              <p className="room-context">
+                {room.width.toFixed(room.provenance?.includes('estimate') ? 1 : 2)} × {room.depth.toFixed(room.provenance?.includes('estimate') ? 1 : 2)} m. {scan ? scaleNote : roomBasis(room) + (room.assumed?.height ? ' · ceiling height assumed.' : '.')}
+              </p>
               <Stage
                 ref={stageRef}
-                onMeasure={setMeasured}
                 photo={photo}
                 calib={calib}
                 onCalib={() => {}}
@@ -1223,11 +979,9 @@ export default function App() {
                 onSwap={startSwap}
                 read={read}
                 recon={recon}
-                view={view}
-                occlusion={occlusion}
+                view="model"
                 snapToGrid={snapToGrid}
                 setSnapToGrid={setSnapToGrid}
-                measureMode={measureMode}
                 room={room}
                 bounds={bounds}
               />
@@ -1402,33 +1156,6 @@ export default function App() {
           </aside>
         )}
       </main>
-
-      {snapshot && (
-        <div
-          className="sheet-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Room image"
-          onClick={() => setSnapshot(null)}
-        >
-          <div className="sheet snapshot" onClick={(e) => e.stopPropagation()}>
-            <img src={snapshot} alt="Your room with the placed furniture" />
-            <div className="snapshot-foot">
-              <span className="muted small">
-                If the download doesn’t start, right-click or long-press the image to save it.
-              </span>
-              <span className="snapshot-actions">
-                <a className="btn btn-primary" href={snapshot} download="plumb-room.jpg">
-                  Download
-                </a>
-                <button className="btn btn-quiet" onClick={() => setSnapshot(null)}>
-                  Close
-                </button>
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
 
       {planOpen && (
         <FloorPlanSheet plan={floorPlan} reference={planSource} roomType={brief.room} user={user}

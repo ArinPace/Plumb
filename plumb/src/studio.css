@@ -716,3 +716,5 @@
   .mood-search input { font-size: 13px; }
   .mood-modes button { padding: 7px 8px; font-size: 11px; }
 }
+
+.room-context { margin: 0; padding: 10px 16px; font-size: 12px; line-height: 1.5; color: var(--muted); }

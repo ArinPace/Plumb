@@ -147,31 +147,6 @@ async function signedRoom(browser) {
   )
   assert.equal(first.room.cameras.length, 4)
   assert.doesNotMatch(JSON.stringify(first), /University Place|Weinstein|FloorPlans/)
-  // The public NYU image has no scale. A labeled listing fixture exercises a measured attachment
-  // to the same real photo reconstruction without depending on a currently available apartment.
-  await page.route('**/api/plans', (route) =>
-    route.fulfill({
-      json: {
-        status: 'listed',
-        measure: { width: 5, depth: 4 },
-        source: 'Listing fixture',
-      },
-    }),
-  )
-  await click('View floor plan')
-  await click('Find another plan')
-  await page.getByLabel('Street address and city').fill('100 Elm Street, Austin, TX')
-  await click('Find my plan')
-  await page.waitForFunction(
-    () => JSON.parse(sessionStorage.getItem('plumb.studio.v1')).room.provenance === 'listed',
-  )
-  const room = await project(page)
-  assert.deepEqual(
-    room.scan.shots.map((s) => s.src),
-    photoBefore,
-  )
-  assert.deepEqual([room.room.width, room.room.depth].sort(), [4, 5])
-  assert.deepEqual(room.read, first.read)
   await shot(page, 'photo-with-floor-plan')
   await click('My rooms')
   await page.getByLabel('Save a copy of this room').fill('Twin beds QA')
@@ -187,10 +162,10 @@ async function signedRoom(browser) {
     restored.scan.shots.map((s) => s.src),
     photoBefore,
   )
-  assert.deepEqual([restored.room.width, restored.room.depth].sort(), [4, 5])
+  assert.deepEqual([restored.room.width, restored.room.depth], [first.room.width, first.room.depth])
   await context.close()
   console.log(
-    'Four-wall photo inference, NYU plan attachment, calibrated listing fixture, save and reopen passed',
+    'Four-wall photo inference, NYU plan attachment, save and reopen passed',
   )
 }
 async function run(software) {
@@ -275,21 +250,12 @@ async function run(software) {
     await page.mouse.up()
     await page.waitForTimeout(120)
     assert.notEqual(await canvas.evaluate((el) => el.toDataURL()), initial, 'orbit did not redraw')
-    await click('Measure')
-    await page.mouse.click(frame.x + frame.width * 0.46, frame.y + frame.height * 0.55)
-    await page.mouse.click(frame.x + frame.width * 0.57, frame.y + frame.height * 0.62)
-    await page.waitForFunction(() =>
-      /\d+\.\d+ m/.test(document.querySelector('.measure-label')?.textContent || ''),
-    )
-    await click('Measure')
+    for (const name of ['Room', 'Measure', 'Upload photos', 'Add a floor plan', 'Rescan', 'Save image'])
+      assert.equal(await page.getByRole('button', { name, exact: true }).count(), 0)
+    assert.equal(await page.locator('.stage-tools').count(), 0)
     await click('Compare')
     await page.waitForSelector('input[type=range]')
     await click('Done')
-    await click('Save image')
-    const img = page.getByRole('dialog', { name: 'Room image' }).locator('img')
-    await img.waitFor()
-    assert.ok((await img.getAttribute('src')).startsWith('data:image/jpeg'))
-    await click('Close')
     await page.locator('.panel-foot button').click()
     assert.equal(await page.locator('.cart-line').count(), 3)
     const direct = page.locator('.cart-store a.btn')
