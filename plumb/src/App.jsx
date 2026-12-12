@@ -8,7 +8,7 @@ import Checkout from './components/Checkout.jsx'
 import Tape from './components/Tape.jsx'
 import { KINDS, STORES, CATALOG, roomById, money } from './lib/catalog.js'
 import { analyzePhoto, downscale, loadImage } from './lib/analyze.js'
-import { renderSampleScan, webglAvailable } from './lib/offscreen.js'
+import { renderSampleScan } from './lib/offscreen.js'
 import { search, api } from './lib/string.js'
 import { freeSpot } from './lib/layout.js'
 import { orderSummary } from './lib/orders.js'
@@ -813,7 +813,7 @@ export default function App() {
   }
 
   const counts = { finds: results ? results.ranked.length : 0, schedule: lines.length }
-  const hasGL = useMemo(() => webglAvailable(), [])
+
 
   return (
     <div className="app">

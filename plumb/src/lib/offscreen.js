@@ -1,23 +1,20 @@
 // One shared offscreen WebGL renderer for product shots and the sample room.
 import * as THREE from 'three'
+import {SoftwareRenderer} from './software.js'
 import { buildModel, disposeModel, wood, solid } from './models.js'
 
 let renderer = null
 let failed = false
 
-export function webglAvailable() {
-  try {
-    const c = document.createElement('canvas')
-    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')))
-  } catch {
-    return false
-  }
-}
-
 function getRenderer() {
   if (renderer || failed) return renderer
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false })
+    const canvas=document.createElement('canvas')
+    const opts={ antialias:true, preserveDrawingBuffer:true, alpha:false }
+    try {
+      const context=canvas.getContext('webgl2',opts)
+      renderer=context?new THREE.WebGLRenderer({canvas, context, ...opts}):new SoftwareRenderer()
+    }catch{renderer=new SoftwareRenderer()}
     renderer.setPixelRatio(1)
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping

@@ -5,6 +5,7 @@ import { buildModel, disposeModel } from '../lib/models.js'
 import { KINDS, dimsText, storeById, money } from '../lib/catalog.js'
 import { buildRoom, disposeRoom, genericBox } from '../lib/roommodel.js'
 import '../stage.css'
+import { SoftwareRenderer } from '../lib/software.js'
 
 const CHALK = '#135641'
 const ROT_STEP = Math.PI / 12 // 15 degrees
@@ -199,8 +200,13 @@ function frameRoom(st, room) {
   controls.update()
 }
 
-const Stage = forwardRef(function Stage(
-  { photo, calib = {h:1.4, tilt:-10, fov:55}, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, read, recon, view: requestedView = 'photo', occlusion = true, measureMode = false, room = null, bounds = null, onMeasure = null },
+const Stage = forwardRef(function Stage(props,ref){
+  const [software, useSoftware]=useState(false)
+  return <Viewport key={software?'cpu':'gl'} {...props} ref={ref} software={software} fallback={()=>useSoftware(true)}/>
+})
+
+const Viewport = forwardRef(function Viewport(
+  { software, fallback, photo, calib = {h:1.4, tilt:-10, fov:55}, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, read, recon, view: requestedView = 'photo', occlusion = true, measureMode = false, room = null, bounds = null, onMeasure = null },
   ref
 ) {
   const view = photo ? requestedView : 'model'
@@ -244,8 +250,17 @@ const Stage = forwardRef(function Stage(
     const canvas = canvasRef.current
     let renderer
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
+      if(software) renderer = new SoftwareRenderer(canvas)
+      else {
+        const opts={antialias:true,alpha:true,preserveDrawingBuffer:true}
+        const context=canvas.getContext('webgl2',opts) || canvas.getContext('webgl2',{alpha:true})
+        if(!context) return fallback()
+        renderer=new THREE.WebGLRenderer({canvas, context, ...opts})
+        canvas.dataset.renderer='webgl'
+        canvas.addEventListener('webglcontextlost',fallback,{once:true})
+      }
     } catch {
+      if(!software) return fallback()
       setGlError(true)
       return
     }
@@ -524,6 +539,7 @@ const Stage = forwardRef(function Stage(
     st.controls = controls
 
     return () => {
+      canvas.removeEventListener('webglcontextlost',fallback)
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointermove', onMove)
       canvas.removeEventListener('pointerup', endDrag)
@@ -804,7 +820,7 @@ const Stage = forwardRef(function Stage(
         st.items.add(group)
         st.models.set(line.uid, m)
         const url = retailerUrl(line.product, 'modelUrl')
-        if (url) {
+        if (url && !software) {
           const controller = new AbortController()
           m.abort = controller
           const timeout = setTimeout(() => controller.abort(), 12000)
