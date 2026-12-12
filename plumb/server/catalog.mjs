@@ -22,6 +22,33 @@ const NATHAN_COLLECTIONS = {
 import seeds from './retailer-pages.json' with { type: 'json' }
 const IKEA = 'https://www.ikea.com/us/en/'
 const COLLECTIONS = {
+  wardrobe: 'hinged-wardrobes-48005',
+  rack: 'clothes-racks-stands-10455',
+  vanity: 'makeup-vanities-dressing-tables-20657',
+  bench: 'benches-700319',
+  hamper: 'laundry-baskets-20601',
+  shoe: 'shoe-cabinets-10456',
+  shoerack: 'shoe-racks-stands-10454',
+  cabinet: 'cabinets-10409',
+  island: 'kitchen-islands-carts-10471',
+  cart: 'utility-storage-carts-fu005',
+  barstool: 'bar-stools-chairs-20864',
+  drawers: 'drawer-units-for-home-47081',
+  sleeper: 'sleeper-sofas-10663',
+  daybed: 'guest-beds-daybeds-19037',
+  recliner: 'reclining-chairs-47359',
+  buffet: 'sideboards-buffets-10412',
+  bartable: 'bar-tables-20862',
+  stool: 'stools-22659',
+  standing: 'standing-desks-55008',
+  divider: 'room-dividers-46080',
+  display: 'display-cabinets-10410',
+  chaise: 'chaise-lounges-57527',
+  officechair: 'office-chairs-20654',
+  loveseat: 'two-seat-sofas-10668',
+  gaming: 'gaming-desks-47070',
+  folding: 'folding-chairs-25222',
+  coat: 'clothes-racks-stands-10455',
   sofa: 'three-seat-sofas-10670',
   armchair: 'fabric-armchairs-10687',
   coffee: 'coffee-tables-10716',
@@ -41,6 +68,33 @@ const COLLECTIONS = {
   pouf: 'ottomans-20926',
 }
 const KINDS_RX = {
+  wardrobe: /wardrobe|armoire/i,
+  rack: /clothes rack|garment rack/i,
+  vanity: /dressing table|vanity table|makeup vanity/i,
+  bench: /\bbench\b/i,
+  hamper: /laundry (?:basket|bag|hamper)|hamper/i,
+  shoe: /shoe cabinet|shoe storage cabinet/i,
+  shoerack: /shoe rack/i,
+  cabinet: /cabinet|cupboard/i,
+  island: /kitchen island/i,
+  cart: /\bcart\b|trolley/i,
+  barstool: /bar ?stool|counter stool|bar chair/i,
+  drawers: /drawer unit|file cabinet|filing cabinet/i,
+  sleeper: /sleeper sofa|sofa bed|sofabed|convertible sofa/i,
+  daybed: /day ?bed/i,
+  recliner: /reclin/i,
+  buffet: /sideboard|buffet|credenza/i,
+  bartable: /bar table|(?:bar|counter) height table/i,
+  stool: /\bstool\b/i,
+  standing: /sit.?stand|standing desk|height adjustable desk/i,
+  divider: /room divider|folding screen/i,
+  display: /display cabinet|glass.door cabinet/i,
+  chaise: /chaise/i,
+  officechair: /office chair|desk chair|work chair|task chair/i,
+  loveseat: /love ?seat|2.seat sofa/i,
+  gaming: /gaming desk/i,
+  folding: /folding chair/i,
+  coat: /coat (?:rack|stand)|coat tree/i,
   sofa: /\b(sofa|loveseat|couch|sectional)\b/i,
   armchair: /chair|recliner/i,
   coffee: /coffee table/i,
@@ -208,7 +262,7 @@ function dimensions(product, text, kind) {
     measures.thickness
   if (w < 5 || d < 1 || (kind !== 'rug' && h < 5)) return null
   if (![w, d, h].every((v) => Number.isFinite(v) && v >= 0.1 && v <= 750)) return null
-  if (['coffee', 'dtable', 'side', 'rug'].includes(kind) && d > w) [w, d] = [d, w]
+  if (['coffee', 'dtable', 'side', 'rug', 'island', 'bench', 'bartable', 'daybed'].includes(kind) && d > w) [w, d] = [d, w]
   const round = (v) => Math.round(v * 10) / 10
   return { w: round(w), d: round(d), h: round(h) }
 }
@@ -269,12 +323,17 @@ function appearance(p) {
 
 function matches(kind, label) {
   if (!Object.hasOwn(KINDS_RX, kind) || !KINDS_RX[kind].test(label)) return false
+  if (kind === 'bed' && /\b(?:day ?bed|sofa bed|bed storage|underbed|bed base|bunk bed)\b/i.test(label)) return false
+  if (kind === 'desk' && /desk chair|desk organizer|desk lamp/i.test(label)) return false
+  if (kind === 'stool' && /bar|counter|step stool/i.test(label)) return false
+  if (kind === 'bench' && /tv bench/i.test(label)) return false
   if (
-    /\b(cover for|sofa cover|sofa frame|table top|pad|insert|replacement|bundle|set of|cushion cover|sofa bed)\b/i.test(
+    /\b(cover for|sofa cover|sofa frame|table top|pad|insert|replacement|bundle|set of|cushion cover)\b/i.test(
       label,
     )
   )
     return false
+  if (kind !== 'sleeper' && /sofa bed/i.test(label)) return false
   return kind !== 'dtable' || !/coffee|side table|end table|nightstand/i.test(label)
 }
 
