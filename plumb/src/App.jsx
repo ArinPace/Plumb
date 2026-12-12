@@ -9,29 +9,36 @@ import Tape from './components/Tape.jsx'
 import { KINDS, STORES, CATALOG, roomById, money } from './lib/catalog.js'
 import { analyzePhoto, downscale, loadImage } from './lib/analyze.js'
 import { renderSampleScan, webglAvailable } from './lib/offscreen.js'
-import { search, STRING_MODE } from './lib/string.js'
-import { freeSpot, planSet } from './lib/layout.js'
+import { search, api } from './lib/string.js'
+import { freeSpot } from './lib/layout.js'
 import { orderSummary } from './lib/orders.js'
 import { estimateDepth, segment } from './lib/depth.js'
 import { reconstruct, clampToRoom } from './lib/reconstruct.js'
 import { analyzeScan, fuseRoom, photoPixels, roomBounds, scaleRoom } from './lib/scan.js'
 import { lineSegments } from './lib/vp.js'
 import { PIECE_MIME } from './lib/dnd.js'
-import { ScanIntro, Capture, RoomDiagram, UploadReview, askMotionPermission, fovFor } from './components/Scan.jsx'
+import { Start, Concepts } from './components/Studio.jsx'
+import Account from './components/Account.jsx'
+import Watch from './components/Watch.jsx'
+import { generateDesigns, parseRevision, validatePlacement } from './lib/designs.js'
+import { exampleRoom, profile, today } from './lib/rooms.js'
+import { RoomDiagram, Capture, UploadReview, askMotionPermission, fovFor } from './components/Scan.jsx'
 
-const STORAGE_KEY = 'plumb.v2'
-const OLD_KEY = 'plumb.v1'
+const STORAGE_KEY = 'plumb.studio.v1'
 const PHOTO_CALIB = { h: 1.3, tilt: -15, fov: 55 }
-const DEFAULT_BRIEF = { room: 'living', styles: ['minimal'], colors: [], budget: 3000, zip: '', stores: STORES.map((s) => s.id) }
-
+const DEFAULT_BRIEF = {
+  room: 'living',
+  styles: ['minimal'],
+  colors: [],
+  budget: 3000,
+  zip: '',
+  stores: ['ikea'],
+  kinds: ['sofa', 'coffee', 'rug', 'armchair'],
+  quantities: {},
+}
 function load() {
   try {
-    const v2 = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    if (v2) return v2
-    // Keep the brief, schedule and orders from before room scans; the single photo can't become a scan.
-    const v1 = JSON.parse(localStorage.getItem(OLD_KEY)) || {}
-    const { photo, calib, read, ...rest } = v1
-    return rest
+    return JSON.parse(sessionStorage.getItem(STORAGE_KEY)) || {}
   } catch {
     return {}
   }
@@ -42,7 +49,13 @@ const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(3
 // What stays when the room is emptied: the openings and what hangs in them.
 const KEEP_ON_WALL = new Set(['window', 'glazing', 'door', 'curtain', 'radiator'])
 
-const emptied = (r) => ({ ...r, items: [], wallSystems: [], wallItems: r.wallItems.filter((i) => KEEP_ON_WALL.has(i.kind)), cleared: r })
+const emptied = (r) => ({
+  ...r,
+  items: [],
+  wallSystems: [],
+  wallItems: r.wallItems.filter((i) => KEEP_ON_WALL.has(i.kind)),
+  cleared: r,
+})
 
 export default function App() {
   const saved = useMemo(load, [])
@@ -60,11 +73,20 @@ export default function App() {
   const [lines, setLines] = useState(saved.lines || [])
   const [results, setResults] = useState(saved.results || null)
   const [run, setRun] = useState(saved.run || {})
-  const [details, setDetails] = useState(saved.details || null)
-  const [orders, setOrders] = useState(saved.orders || [])
+  const [user, setUser] = useState(null)
+  const [status, setStatus] = useState({})
+  const [design, setDesign] = useState(saved.design || 0)
+  const [editing, setEditing] = useState(false)
+  useEffect(() => {
+    api('status')
+      .then(setStatus)
+      .catch(() => setStatus({ live: false, static: true }))
+  }, [])
+  const panel = useRef(null)
+
   const [tab, setTab] = useState(saved.lines && saved.lines.length ? 'schedule' : 'brief')
   const [selected, setSelected] = useState(null)
-  const [fitMode, setFitMode] = useState(false)
+
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState(null)
   const [swap, setSwap] = useState(null)
@@ -84,16 +106,41 @@ export default function App() {
   const toastTimer = useRef(0)
   const searchAbort = useRef(null)
 
-  // ---- persistence ----
   useEffect(() => {
-    const state = { scan, room, read, brief, lines, results, run, details, orders }
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-    } catch {
-      // Photos are the heavy part; keep the room model and everything else without them.
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, scan: null })) } catch {}
+    if (panel.current) panel.current.scrollTop = 0
+  }, [tab, searching])
+  function project() {
+    const data = { version: 1, scan, room, read, brief, lines, results, run, design }
+    if (new Blob([JSON.stringify(data)]).size > 3500000) {
+      if (!room) return null
+      return { ...data, scan: null }
     }
-  }, [scan, room, read, brief, lines, results, run, details, orders])
+    return data
+  }
+  const restore = (data) => {
+    if (data?.version !== 1 || !data.room || !roomById[data.brief?.room] || !Array.isArray(data.lines))
+      throw Error('This project is incomplete.')
+    startOver()
+    setBrief(data.brief)
+    setRun(data.run || {})
+    setRoom(data.room)
+    setLines(data.lines)
+    setRead(data.read)
+    setResults(data.results)
+    setDesign(data.design || 0)
+    setScan(data.scan)
+    setView('model')
+    setTab(data.results ? 'finds' : 'brief')
+    if (data.scan?.shots?.length)
+      runBuild(data.scan.shots, data.scan.camHeight, { quiet: true, auto: data.scan.heightAuto !== false })
+  }
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(project()))
+    } catch {
+      sessionStorage.removeItem(STORAGE_KEY)
+    }
+  }, [scan, room, read, brief, lines, results, run, design])
 
   // ---- the scan: models per photo, then the box fit ----
   const shots = scan ? scan.shots : []
@@ -128,9 +175,18 @@ export default function App() {
   }
 
   const solve = (list, h, autoScale = true) => {
-    const results = analyzeScan(list, list.map((s) => raw.current.get(s.id)), h, { autoScale })
+    const results = analyzeScan(
+      list,
+      list.map((s) => raw.current.get(s.id)),
+      h,
+      { autoScale },
+    )
     const solved = results.find((a) => a && a.camHeight)
-    return { results, room: results.some((a) => a && a.ok) ? fuseRoom(list, results) : null, height: solved ? solved.camHeight : h }
+    return {
+      results,
+      room: results.some((a) => a && a.ok) ? fuseRoom(list, results) : null,
+      height: solved ? solved.camHeight : h,
+    }
   }
 
   // A re-fitted room keeps an emptied room empty (the background re-read after a reload included).
@@ -147,7 +203,11 @@ export default function App() {
         await readShot(list[i], (stage) => {
           if (buildId.current !== id) return
           status[i] = /seg/.test(stage) ? 'surfaces' : 'depth'
-          push(stage.startsWith('loading') ? 'Loading the vision models (first time only)' : `Reading wall ${i + 1} of ${list.length}`)
+          push(
+            stage.startsWith('loading')
+              ? 'Loading the vision models (first time only)'
+              : `Reading wall ${i + 1} of ${list.length}`,
+          )
         })
         if (buildId.current !== id) return
         status[i] = 'done'
@@ -161,15 +221,24 @@ export default function App() {
       setAnalyses(results)
       setRawTick((t) => t + 1)
       if (!fitted) {
-        if (!quiet) setBuild({ state: 'error', message: 'Plumb couldn’t find the floor in these photos. Retake them standing back a little, with the line where the floor meets the wall in view.' })
+        if (!quiet)
+          setBuild({
+            state: 'error',
+            message:
+              'Plumb couldn’t find the floor in these photos. Retake them standing back a little, with the line where the floor meets the wall in view.',
+          })
         return
       }
-      applyFit(fitted)
+      if (!quiet) applyFit(fitted)
       if (!quiet) {
         setBuild({ state: 'idle' })
         setView('model')
         const failed = results.filter((a) => !a || !a.ok).length
-        say(failed ? `Room fitted from ${list.length - failed} of ${list.length} photos.` : `Room fitted: ${fitted.width.toFixed(1)} × ${fitted.depth.toFixed(1)} m.`)
+        say(
+          failed
+            ? `Room fitted from ${list.length - failed} of ${list.length} photos.`
+            : `Room fitted: ${fitted.width.toFixed(1)} × ${fitted.depth.toFixed(1)} m.`,
+        )
       }
     } catch (e) {
       if (buildId.current === id && !quiet) setBuild({ state: 'error', message: e.message })
@@ -180,7 +249,8 @@ export default function App() {
   // After a reload the room model comes back from storage at once; re-read the photos quietly so
   // the photo views get occlusion and fitted tilts again.
   useEffect(() => {
-    if (scan && scan.shots.length && !raw.current.size) runBuild(scan.shots, scan.camHeight, { quiet: true, auto: scan.heightAuto !== false })
+    if (scan && scan.shots.length && !raw.current.size)
+      runBuild(scan.shots, scan.camHeight, { quiet: true, auto: scan.heightAuto !== false })
   }, [])
 
   // A re-fitted room keeps an emptied room empty.
@@ -202,61 +272,103 @@ export default function App() {
   }
 
   // Where the room's scale comes from, in words.
-  const scaleInfo = analyses && analyses.find((a) => a && a.scale) ? analyses.find((a) => a && a.scale).scale : null
+  const scaleInfo =
+    analyses && analyses.find((a) => a && a.scale) ? analyses.find((a) => a && a.scale).scale : null
   // Photos carry no absolute size: without a known length the scale is an estimate, and we say how good.
   const exactScale = !!(scan && scan.scaleFrom === 'length')
-  const scaleNote = exactScale ? 'Exact scale, set from your measurement.'
-    : scan && scan.heightAuto === false ? 'Scale from the phone height you typed.'
-    : scaleInfo && scaleInfo.from === 'desk' ? 'Scale estimated from the desk height, usually within 5%.'
-    : scaleInfo && scaleInfo.from === 'door' ? 'Scale estimated from a door, usually within 5–8%.'
-    : 'Scale estimated from a typical phone height, within about 10%. Set an exact scale for true 1:1.'
+  const scaleNote = exactScale
+    ? 'Scale calibrated with your measurement.'
+    : scan && scan.heightAuto === false
+      ? 'Scale from the phone height you typed.'
+      : scaleInfo && scaleInfo.from === 'desk'
+        ? 'Scale estimated from the desk height, verify with a measurement.'
+        : scaleInfo && scaleInfo.from === 'door'
+          ? 'Scale estimated from a door, verify with a measurement.'
+          : 'Scale estimated from a typical phone height, verify before buying.'
 
   // Exact scale: you measured something in the model and know how long it really is.
   const [measured, setMeasured] = useState(null)
   const [realLen, setRealLen] = useState('')
-  useEffect(() => { if (!measureMode) setMeasured(null) }, [measureMode])
+  useEffect(() => {
+    if (!measureMode) setMeasured(null)
+  }, [measureMode])
   const setScaleFromLength = (e) => {
     e.preventDefault()
     const real = Number(realLen) / 100
     if (!measured || !(real > 0.1 && real < 30)) return
     const k = real / measured
-    if (k < 0.5 || k > 2) { say('That length is very different from what the model measured. Check the two points and try again.'); return }
+    if (k < 0.5 || k > 2) {
+      say('That length is very different from what the model measured. Check the two points and try again.')
+      return
+    }
     setCamHeight(+(camHeight * k).toFixed(4), 'length')
     setMeasured(null)
     setRealLen('')
     setMeasureMode(false)
-    say(`Scale set: ${(measured * k).toFixed(2)} m now measures ${(real).toFixed(2)} m. The whole room was rescaled to match.`)
+    say(
+      `Scale set: ${(measured * k).toFixed(2)} m now measures ${real.toFixed(2)} m. The whole room was rescaled to match.`,
+    )
   }
 
   const startScan = (list, opts = {}) => {
-    const sc = { shots: list.map((s, i) => ({ id: s.id || Math.random().toString(36).slice(2, 9), ...s, yaw: s.yaw != null ? s.yaw : -90 * i })), camHeight: opts.camHeight || 1.35, heightAuto: true, sample: !!opts.sample }
+    const sc = {
+      shots: list.map((s, i) => ({
+        id: s.id || Math.random().toString(36).slice(2, 9),
+        ...s,
+        yaw: s.yaw != null ? s.yaw : -90 * i,
+      })),
+      camHeight: opts.camHeight || 1.35,
+      heightAuto: true,
+      sample: !!opts.sample,
+    }
     raw.current.clear()
     setAnalyses(null)
     setScan(sc)
     setRoom(null)
+    setBrief((b) => ({ ...b, keep: [], replace: [] }))
+    setLines([])
+    setResults(null)
+    setRun({})
+    setTab('brief')
+    setSwap(null)
+    setDesign(0)
+    searchAbort.current?.abort()
     setShotIdx(0)
     setSelected(null)
     setMeasureMode(false)
     setCapturing(false)
     setPhotoError(null)
-    loadImage(sc.shots[0].src).then((img) => setRead(analyzePhoto(img))).catch(() => {})
+    loadImage(sc.shots[0].src)
+      .then((img) => setRead(analyzePhoto(img)))
+      .catch(() => {})
     runBuild(sc.shots, sc.camHeight)
   }
 
   // Occlusion in the photo views comes from the depth of the photo you're looking through.
   const shotDepth = shot && raw.current.get(shot.id)
   const recon = useMemo(
-    () => (shotDepth && photo ? reconstruct(shotDepth.depth, photo, { h: calib.h, tilt: calib.tilt, fov: calib.fov }) : null),
-    [shotDepth, rawTick, photo && photo.src, calib.h, calib.tilt, calib.fov]
+    () =>
+      shotDepth && photo
+        ? reconstruct(shotDepth.depth, photo, { h: calib.h, tilt: calib.tilt, fov: calib.fov })
+        : null,
+    [shotDepth, rawTick, photo && photo.src, calib.h, calib.tilt, calib.fov],
   )
   const bounds = room ? roomBounds(room) : null
   const existing = useMemo(
-    () => (room ? room.items.map((o) => ({ product: { kind: o.kind === 'rug' ? 'rug' : 'existing', dims: { w: o.w * 100, d: o.d * 100 } }, placed: { x: o.x, z: o.z, rot: o.rot } })) : []),
-    [room]
+    () =>
+      room
+        ? room.items.map((o) => ({
+            product: { kind: o.kind === 'rug' ? 'rug' : 'existing', dims: { w: o.w * 100, d: o.d * 100 } },
+            placed: { x: o.x, z: o.z, rot: o.rot },
+          }))
+        : [],
+    [room],
   )
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') setMeasureMode(false) }
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMeasureMode(false)
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -269,7 +381,8 @@ export default function App() {
 
   // ---- tags: SO-01, SO-02, LT-01 … in schedule order ----
   const tags = useMemo(() => {
-    const n = {}, out = {}
+    const n = {},
+      out = {}
     for (const l of lines) {
       const pre = (KINDS[l.product.kind] || { tag: 'XX' }).tag
       n[pre] = (n[pre] || 0) + 1
@@ -278,7 +391,6 @@ export default function App() {
     return out
   }, [lines])
 
-  const total = lines.reduce((s, l) => s + l.product.price, 0)
   const openLines = lines.filter((l) => !l.ordered)
   const openSummary = orderSummary(openLines, brief.zip)
 
@@ -321,7 +433,9 @@ export default function App() {
     const all = [...(fileList || [])].filter(Boolean)
     if (!all.length) return
     const slots = 8 - (pending ? pending.length : 0)
-    const files = all.filter((f) => f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|avif)$/i.test(f.name)).slice(0, slots)
+    const files = all
+      .filter((f) => f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|avif)$/i.test(f.name))
+      .slice(0, slots)
     if (!files.length) {
       setPhotoError('Those files aren’t photos. Choose JPEG, PNG or WebP images.')
       return
@@ -335,16 +449,25 @@ export default function App() {
       try {
         const img = await openPhoto(f)
         const small = downscale(img, 1280)
-        added.push({ key: Math.random().toString(36).slice(2, 9), src: small.src, w: small.w, h: small.h, name: f.name })
+        added.push({
+          key: Math.random().toString(36).slice(2, 9),
+          src: small.src,
+          w: small.w,
+          h: small.h,
+          name: f.name,
+        })
       } catch {
         failed.push(f)
       }
     }
     setLoadingPhoto(false)
     if (failed.length) {
-      setPhotoError(`${failed.map((f) => f.name).join(', ')} couldn’t be opened. ${failed.length > 1 ? 'They may be' : 'It may be'} damaged or not a photo.`)
+      setPhotoError(
+        `${failed.map((f) => f.name).join(', ')} couldn’t be opened. ${failed.length > 1 ? 'They may be' : 'It may be'} damaged or not a photo.`,
+      )
     }
-    if (all.length > files.length && !failed.length) setPhotoError(`Plumb uses up to 8 photos; the first ${files.length} were added.`)
+    if (all.length > files.length && !failed.length)
+      setPhotoError(`Plumb uses up to 8 photos; the first ${files.length} were added.`)
     if (!added.length) return
     setPending((prev) => {
       const base = prev || []
@@ -355,7 +478,9 @@ export default function App() {
   const buildFromPending = () => {
     if (!pending || !pending.length) return
     const list = pending.map((p) => ({
-      src: p.src, w: p.w, h: p.h,
+      src: p.src,
+      w: p.w,
+      h: p.h,
       yaw: -90 * p.wall,
       calib: { h: 1.35, tilt: -8, fov: fovFor(p.w, p.h) },
       tiltFromSensor: false,
@@ -368,37 +493,169 @@ export default function App() {
   const useSample = async () => {
     setLoadingPhoto(true)
     await new Promise((r) => setTimeout(r, 30))
-    const list = await renderSampleScan(CATALOG)
+    const list = await renderSampleScan(CATALOG).catch(() => null)
     setLoadingPhoto(false)
     if (!list) {
-      setPhotoError('This browser can’t draw 3D, so the sample room isn’t available. You can still scan with photos.')
+      setPhotoError(
+        'This browser can’t draw 3D, so the sample room isn’t available. You can still scan with photos.',
+      )
       return
     }
     startScan(list, { sample: true })
   }
 
-  // ---- search ----
-  const runSearch = async () => {
-    searchAbort.current && searchAbort.current.abort()
+  function showStage() {
+    if (window.matchMedia('(max-width:860px)').matches)
+      requestAnimationFrame(() => document.querySelector('.stage-area')?.scrollIntoView({ block: 'start' }))
+  }
+  const freshRoom = (next) => {
+    buildId.current++
+    raw.current.clear()
+    setAnalyses(null)
+    setRead(null)
+    setRoom(next)
+    setShotIdx(0)
+    setScan(null)
+    setView('model')
+    setSelected(null)
+    setMeasureMode(false)
+    setLines([])
+    setResults(null)
+    setSwap(null)
+    setPhotoError(null)
+  }
+  const choose = (i, data = results) => {
+    const option = data?.designs?.[i]
+    if (!option) return
+    showStage()
+    setDesign(i)
+    setLines(option.lines)
+    setSelected(null)
+    setSwap(null)
+    setView('model')
+  }
+  const runSearch = async (live = false, b = brief, model = room, previous = lines, note = '') => {
+    if (live && !user) {
+      profile()
+      return false
+    }
+    if (!b.kinds?.length || !b.stores.length || b.budget < 1) {
+      setSearchError('Choose pieces, a store and a positive budget.')
+      return false
+    }
+    searchAbort.current?.abort()
     const ctrl = new AbortController()
     searchAbort.current = ctrl
+    const space = model || exampleRoom()
+    if (!model) freshRoom(space)
     setSearching(true)
     setSearchError(null)
     setSwap(null)
     setTab('finds')
-    const init = {}
-    brief.stores.forEach((s) => (init[s] = { status: 'running', message: 'Waiting' }))
-    setRun(init)
+    setRun(Object.fromEntries(b.stores.map((store) => [store, { status: 'running', message: 'Starting' }])))
     try {
-      const res = await search(brief, read, (ev) => setRun((r) => ({ ...r, [ev.store]: { ...r[ev.store], ...ev } })), ctrl.signal)
+      const res = await search(
+        b,
+        read,
+        (ev) => {
+          if (!ctrl.signal.aborted) setRun((r) => ({ ...r, [ev.store]: ev }))
+        },
+        ctrl.signal,
+        live,
+      )
+      if (ctrl.signal.aborted) return false
+      res.designs = generateDesigns({
+        products: res.ranked.map((r) => r.product),
+        brief: b,
+        room: space,
+        read,
+        lines: previous,
+      })
+      res.note = note
       setResults(res)
+      setDesign(0)
+      if (res.designs.length) choose(0, res)
+      return true
     } catch (e) {
-      if (e.name !== 'AbortError') setSearchError(e.message || 'String could not finish the search.')
+      if (!ctrl.signal.aborted) setSearchError(e.message)
+      return false
     } finally {
       if (searchAbort.current === ctrl) setSearching(false)
     }
   }
-
+  const revise = async (text) => {
+    setEditing(true)
+    setSearchError(null)
+    const version = buildId.current
+    try {
+      let next,
+        engine = 'local'
+      if (user && status.ai) {
+        const changes = await api('revise', {
+          text,
+          brief,
+          today: today(),
+          lines: lines.map(({ product: { price, store, kind } }) => ({ product: { price, store, kind } })),
+        })
+        next = changes.brief
+        engine = changes.engine
+      } else next = parseRevision(text, brief, lines)
+      if (version !== buildId.current) return false
+      if (JSON.stringify(next) === JSON.stringify(brief))
+        throw Error('Try “Keep the sofa and spend $200 less” or “Use Japandi style”.')
+      if (
+        !next.kinds.length ||
+        !next.stores.length ||
+        next.budget < 1 ||
+        next.stores.some((s) => !['ikea', 'article', 'nathan'].includes(s))
+      )
+        throw Error('Choose a supported store, at least one piece and a positive budget.')
+      const note =
+        (engine === 'ai' ? 'AI edit' : 'Local edit') +
+        ' · ' +
+        money(next.budget, true) +
+        ' limit' +
+        (next.deliveryBy ? ' · by ' + next.deliveryBy : '')
+      setBrief(next)
+      const retry =
+        next.stores.some((s) => !brief.stores.includes(s)) || next.kinds.some((k) => !brief.kinds.includes(k))
+      if (retry) return await runSearch(results.live, next, room, lines, note)
+      const designs = generateDesigns({
+        products: results.ranked.map((r) => r.product),
+        brief: next,
+        room,
+        read,
+        lines,
+      })
+      const updated = { ...results, designs, note }
+      setResults(updated)
+      setDesign(0)
+      if (designs.length) choose(0, updated)
+      return true
+    } catch (e) {
+      setSearchError(e.message)
+      return false
+    } finally {
+      setEditing(false)
+    }
+  }
+  const tryExample = (office = false) => {
+    const space = exampleRoom()
+    freshRoom(space)
+    const stores = brief.stores.filter((s) => s !== 'article')
+    const b = office
+      ? {
+          ...DEFAULT_BRIEF,
+          room: 'office',
+          styles: ['midcentury'],
+          stores: ['nathan'],
+          budget: 900,
+          kinds: ['desk', 'chair', 'shelf'],
+        }
+      : { ...brief, stores: stores.length ? stores : ['ikea'] }
+    setBrief(b)
+    runSearch(false, b, space, [])
+  }
   // ---- emptying the room ----
   // The scan's own furniture (floor pieces, shelving, screens and art) comes out; walls, windows,
   // doors, curtains and radiators stay. The original is kept so it can be put back.
@@ -420,36 +677,51 @@ export default function App() {
 
   // at: a floor point (from a drop) to put it near; otherwise the middle of the room.
   const placeProduct = (product, at = null) => {
+    if (!Object.hasOwn(KINDS, product?.kind) || !results?.ranked.some((x) => x.product.id === product.id)) return
+    product = results.ranked.find((x) => x.product.id === product.id).product
     const id = uid()
-    const line = { uid: id, product, placed: room ? clampToRoom(freeSpot(product, [...existing, ...lines], at || center(), 0, bounds.maxZ - 0.3), product, bounds) : null }
+    const line = {
+      uid: id,
+      product,
+      placed: room
+        ? clampToRoom(
+            freeSpot(product, [...existing, ...lines], at || center(), 0, bounds.maxZ - 0.3),
+            product,
+            bounds,
+          )
+        : null,
+    }
     setLines((ls) => [...ls, line])
+    showStage()
     setSelected(room ? id : null)
     const tagPre = KINDS[product.kind].tag
     const n = lines.filter((l) => KINDS[l.product.kind].tag === tagPre).length + 1
-    say(room ? `${tagPre}-${String(n).padStart(2, '0')} placed. Drag it where it belongs.` : `${product.name} added to the schedule.`)
+    say(
+      room
+        ? `${tagPre}-${String(n).padStart(2, '0')} placed. Drag it where it belongs.`
+        : `${product.name} added to the schedule.`,
+    )
   }
 
-  const placeSet = () => {
-    if (!results) return
-    const items = []
-    for (const it of results.set.items) for (let q = 0; q < it.qty; q++) items.push({ uid: uid(), product: it.product })
-    const spots = room ? planSet(items, center(), brief.room) : {}
-    // Start from the designer layout, then move anything that lands on furniture already in the room.
-    const taken = [...existing, ...lines.filter((l) => l.placed)]
-    const placedItems = items.map((it) => {
-      if (!room) return { ...it, placed: null }
-      const plan = clampToRoom(spots[it.uid], it.product, bounds)
-      const spot = clampToRoom(freeSpot(it.product, taken, plan, plan.rot || 0, bounds.maxZ - 0.3), it.product, bounds)
-      const line = { ...it, placed: spot }
-      taken.push(line)
-      return line
-    })
-    setLines((ls) => [...ls, ...placedItems])
-    setSelected(null)
-    say(`${items.length} pieces ${room ? 'placed' : 'added'}, ${money(results.set.total)} in all.`)
-  }
+  const onPlace = useCallback((id, placed) => {
+    setLines((ls) => ls.map((l) => (l.uid === id ? { ...l, placed } : l)))
+  }, [])
+  const conflict = useMemo(
+    () =>
+      room &&
+      lines.some(
+        (l) =>
+          l.placed &&
+          !validatePlacement(
+            l.product,
+            l.placed,
+            room,
+            lines.filter((o) => o.uid !== l.uid),
+          ),
+      ),
+    [lines, room],
+  )
 
-  const onPlace = useCallback((id, placed) => setLines((ls) => ls.map((l) => (l.uid === id ? { ...l, placed } : l))), [])
   const onUnplace = useCallback((id) => {
     setLines((ls) => ls.map((l) => (l.uid === id ? { ...l, placed: null } : l)))
     setSelected(null)
@@ -457,7 +729,20 @@ export default function App() {
   const placeLine = (id) => {
     const line = lines.find((l) => l.uid === id)
     if (!line) return
-    onPlace(id, clampToRoom(freeSpot(line.product, [...existing, ...lines.filter((l) => l.uid !== id)], center(), 0, bounds ? bounds.maxZ - 0.3 : -0.8), line.product, bounds))
+    onPlace(
+      id,
+      clampToRoom(
+        freeSpot(
+          line.product,
+          [...existing, ...lines.filter((l) => l.uid !== id)],
+          center(),
+          0,
+          bounds ? bounds.maxZ - 0.3 : -0.8,
+        ),
+        line.product,
+        bounds,
+      ),
+    )
     setSelected(id)
   }
   const removeLine = (id) => {
@@ -498,17 +783,29 @@ export default function App() {
     searchAbort.current && searchAbort.current.abort()
     buildId.current++
     raw.current.clear()
-    setScan(null); setRoom(null); setAnalyses(null); setBuild({ state: 'idle' }); setShotIdx(0)
-    setRead(null); setBrief(DEFAULT_BRIEF); setLines([]); setResults(null)
-    setRun({}); setOrders([]); setSelected(null); setSwap(null); setFitMode(false); setTab('brief'); setSearching(false)
-  }
-
-  const onCheckoutComplete = (placed, sum, d) => {
-    const poByStore = Object.fromEntries(placed.map((p) => [p.store, p.po]))
-    const ids = new Set(sum.orders.flatMap((o) => o.lines.map((l) => l.uid)))
-    setLines((ls) => ls.map((l) => (ids.has(l.uid) ? { ...l, ordered: poByStore[l.product.store] || 'ordered' } : l)))
-    setOrders((os) => [...os, ...placed.map((p) => ({ ...p, at: Date.now() }))])
-    setDetails(d)
+    setScan(null)
+    setRoom(null)
+    setAnalyses(null)
+    setBuild({ state: 'idle' })
+    setShotIdx(0)
+    setRead(null)
+    setBrief(DEFAULT_BRIEF)
+    setLines([])
+    setResults(null)
+    setRun({})
+    setSelected(null)
+    setSwap(null)
+    setTab('brief')
+    setSearching(false)
+    setPending(null)
+    setView('model')
+    setSearchError(null)
+    setDesign(0)
+    setMeasureMode(false)
+    setCheckoutOpen(false)
+    setPhotoError(null)
+    setSnapshot(null)
+    setCapturing(false)
   }
 
   const counts = { finds: results ? results.ranked.length : 0, schedule: lines.length }
@@ -520,19 +817,35 @@ export default function App() {
         <Logo />
         <span className="topbar-room">{roomById[brief.room].name}</span>
         <div className="topbar-right">
-          <span className={'string-status ' + STRING_MODE} title={STRING_MODE === 'live' ? 'Connected to a String agent' : 'Running String in demo mode with sample listings'}>
-            <span className="status-dot" aria-hidden="true" />
-            String {STRING_MODE === 'live' ? 'connected' : 'demo mode'}
+          <span className={'string-status ' + (status.live ? 'live' : '')}>
+            <span className="status-dot" />
+            {status.live ? 'String enabled' : 'Catalog preview'}
           </span>
-          {(scan || lines.length > 0) &&
+          {status.auth && (
+            <Account
+              onUser={(next) => {
+                if (user && !next) startOver()
+                setUser(next)
+              }}
+              getProject={() => (room ? project() : null)}
+              loadProject={restore}
+            />
+          )}
+          {(room || scan || lines.length > 0) &&
             (confirmReset ? (
               <span className="confirm-inline" role="group" aria-label="Start a new room">
                 <span>Clear this room?</span>
-                <button className="btn btn-sm btn-danger" onClick={startOver}>Clear</button>
-                <button className="btn btn-sm btn-quiet" onClick={() => setConfirmReset(false)} autoFocus>Keep</button>
+                <button className="btn btn-sm btn-danger" onClick={startOver}>
+                  Clear
+                </button>
+                <button className="btn btn-sm btn-quiet" onClick={() => setConfirmReset(false)} autoFocus>
+                  Keep
+                </button>
               </span>
             ) : (
-              <button className="link-btn" onClick={() => setConfirmReset(true)}>New room</button>
+              <button className="link-btn" onClick={() => setConfirmReset(true)}>
+                New room
+              </button>
             ))}
         </div>
       </header>
@@ -543,17 +856,30 @@ export default function App() {
           onDragOver={(e) => {
             // A piece of furniture dragged from Finds goes into the room; only files are photos.
             const types = Array.from(e.dataTransfer.types || [])
-            if (types.includes(PIECE_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setDragOver('piece') }
-            else if (types.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setDragOver('photo') }
+            if (types.includes(PIECE_MIME)) {
+              e.preventDefault()
+              e.dataTransfer.dropEffect = 'copy'
+              setDragOver('piece')
+            } else if (types.includes('Files')) {
+              e.preventDefault()
+              e.dataTransfer.dropEffect = 'copy'
+              setDragOver('photo')
+            }
           }}
-          onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false) }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false)
+          }}
           onDrop={(e) => {
             e.preventDefault()
             setDragOver(false)
             const piece = e.dataTransfer.getData(PIECE_MIME)
             if (piece) {
               let product = null
-              try { product = JSON.parse(piece) } catch { return }
+              try {
+                product = JSON.parse(piece)
+              } catch {
+                return
+              }
               const at = stageRef.current && stageRef.current.floorPointAt(e.clientX, e.clientY)
               placeProduct(product, at)
               return
@@ -568,7 +894,10 @@ export default function App() {
             multiple
             className="sr-only"
             tabIndex={-1}
-            onChange={(e) => { onFiles(e.target.files); e.target.value = '' }}
+            onChange={(e) => {
+              onFiles(e.target.files)
+              e.target.value = ''
+            }}
           />
           {pending ? (
             <UploadReview
@@ -576,78 +905,178 @@ export default function App() {
               onChange={(next) => setPending(next.length ? next : null)}
               onBuild={buildFromPending}
               onAddMore={() => fileRef.current && fileRef.current.click()}
-              onCancel={() => { setPending(null); setPhotoError(null) }}
+              onCancel={() => {
+                setPending(null)
+                setPhotoError(null)
+              }}
               error={photoError}
             />
           ) : build.state === 'running' || build.state === 'error' ? (
-            <BuildPanel build={build} shots={shots} onRetry={() => runBuild(shots, camHeight, { auto: !scan || scan.heightAuto !== false })} onRescan={() => { setBuild({ state: 'idle' }); setScan(null); setRoom(null) }} />
-          ) : room && photo ? (
+            <BuildPanel
+              build={build}
+              shots={shots}
+              onRetry={() => runBuild(shots, camHeight, { auto: !scan || scan.heightAuto !== false })}
+              onRescan={() => {
+                setBuild({ state: 'idle' })
+                setScan(null)
+                setRoom(null)
+              }}
+            />
+          ) : room ? (
             <>
               <div className="stage-tools">
                 <span className="seg" role="group" aria-label="View">
-                  <button className={'seg-btn' + (view === 'model' ? ' on' : '')} aria-pressed={view === 'model'} onClick={() => setView('model')}>Room</button>
-                  <button className={'seg-btn' + (view === 'photo' ? ' on' : '')} aria-pressed={view === 'photo'} onClick={() => setView('photo')}>Photos</button>
+                  <button
+                    className={'seg-btn' + (view === 'model' ? ' on' : '')}
+                    aria-pressed={view === 'model'}
+                    onClick={() => setView('model')}
+                  >
+                    Room
+                  </button>
+                  {photo && (
+                    <button
+                      className={'seg-btn' + (view === 'photo' ? ' on' : '')}
+                      aria-pressed={view === 'photo'}
+                      onClick={() => setView('photo')}
+                    >
+                      Photos
+                    </button>
+                  )}
                 </span>
                 {view === 'photo' && shots.length > 1 && (
                   <span className="shot-strip" role="group" aria-label="Look through photo">
                     {shots.map((s, i) => (
-                      <button key={s.id} className={'shot-btn' + (i === shotIdx ? ' on' : '')} onClick={() => setShotIdx(i)} aria-pressed={i === shotIdx} aria-label={`Photo of wall ${i + 1}`}>
+                      <button
+                        key={s.id}
+                        className={'shot-btn' + (i === shotIdx ? ' on' : '')}
+                        onClick={() => setShotIdx(i)}
+                        aria-pressed={i === shotIdx}
+                        aria-label={`Photo of wall ${i + 1}`}
+                      >
                         <img src={s.src} alt="" />
                         <span className="num">{i + 1}</span>
                       </button>
                     ))}
                   </span>
                 )}
-                <button className={'tool' + (measureMode ? ' on' : '')} aria-pressed={measureMode} onClick={() => setMeasureMode((m) => !m)}>Measure</button>
-                {room && !exactScale && !measureMode && (
-                  <button className="tool tool-accent" onClick={() => { setMeasureMode(true); say('Click both ends of something you know the length of: a wall, a door’s width, a bed. Then type its real length.') }} title="Measure one thing you know to make the whole room exactly 1:1">
+                <button
+                  className={'tool' + (measureMode ? ' on' : '')}
+                  aria-pressed={measureMode}
+                  onClick={() => setMeasureMode((m) => !m)}
+                >
+                  Measure
+                </button>
+                {scan && !exactScale && !measureMode && (
+                  <button
+                    className="tool tool-accent"
+                    onClick={() => {
+                      setMeasureMode(true)
+                      say(
+                        'Click both ends of something you know the length of: a wall, a door’s width, a bed. Then type its real length.',
+                      )
+                    }}
+                    title="Measure one thing you know to make the whole room exactly 1:1"
+                  >
                     Set exact scale
                   </button>
                 )}
                 {view === 'photo' && recon && recon.ok && (
-                  <button className={'tool' + (occlusion ? ' on-quiet' : '')} aria-pressed={occlusion} onClick={() => setOcclusion((o) => !o)} title="Hide furniture behind real objects in the photo">
+                  <button
+                    className={'tool' + (occlusion ? ' on-quiet' : '')}
+                    aria-pressed={occlusion}
+                    onClick={() => setOcclusion((o) => !o)}
+                    title="Hide furniture behind real objects in the photo"
+                  >
                     Occlusion {occlusion ? 'on' : 'off'}
                   </button>
                 )}
-                <label className="tool tool-field" title="How high you held the phone. It sets the room's scale.">
-                  <span>Phone height</span>
-                  <input
-                    type="number"
-                    min="80"
-                    max="200"
-                    step="5"
-                    value={Math.round(camHeight * 100)}
-                    onChange={(e) => { const v = Number(e.target.value); if (v >= 80 && v <= 200) setCamHeight(v / 100) }}
-                    className="num"
-                    aria-label="Phone height in centimeters"
-                  />
-                  <span className="muted">cm</span>
-                </label>
-                <button className="tool" onClick={() => fileRef.current && fileRef.current.click()}>Upload photos</button>
-                <button className="tool" onClick={startCamera}>Rescan</button>
-                <button className="tool" onClick={saveImage}>Save image</button>
-                {room && (room.cleared ? (
-                  <button className="tool" onClick={restoreFurniture} title="Put back the furniture the scan found">Restore furniture</button>
-                ) : (
-                  <button className="tool" onClick={clearFurniture} title="Take out the furniture the scan found and keep the walls, windows and doors">Clear furniture</button>
-                ))}
-                {measureMode && measured && room && (
+                {scan && (
+                  <label
+                    className="tool tool-field"
+                    title="How high you held the phone. It sets the room's scale."
+                  >
+                    <span>Phone height</span>
+                    <input
+                      type="number"
+                      min="80"
+                      max="200"
+                      step="5"
+                      value={Math.round(camHeight * 100)}
+                      onChange={(e) => {
+                        const v = Number(e.target.value)
+                        if (v >= 80 && v <= 200) setCamHeight(v / 100)
+                      }}
+                      className="num"
+                      aria-label="Phone height in centimeters"
+                    />
+                    <span className="muted">cm</span>
+                  </label>
+                )}
+                <button className="tool" onClick={() => fileRef.current && fileRef.current.click()}>
+                  Upload photos
+                </button>
+                <button className="tool" onClick={startCamera}>
+                  Rescan
+                </button>
+                <button className="tool" onClick={saveImage}>
+                  Save image
+                </button>
+                {scan &&
+                  (room.cleared ? (
+                    <button
+                      className="tool"
+                      onClick={restoreFurniture}
+                      title="Put back the furniture the scan found"
+                    >
+                      Restore furniture
+                    </button>
+                  ) : (
+                    <button
+                      className="tool"
+                      onClick={clearFurniture}
+                      title="Take out the furniture the scan found and keep the walls, windows and doors"
+                    >
+                      Clear furniture
+                    </button>
+                  ))}
+                {measureMode && measured && !scan && <span>{measured.toFixed(2)} m</span>}
+                {measureMode && measured && scan && (
                   <form className="scale-form" onSubmit={setScaleFromLength}>
                     <span className="num">{measured.toFixed(2)} m.</span>
                     <label>
                       <span>Real length</span>
-                      <input type="number" min="10" max="3000" step="0.5" className="num" value={realLen} onChange={(e) => setRealLen(e.target.value)} aria-label="Real length in centimeters" autoFocus />
+                      <input
+                        type="number"
+                        min="10"
+                        max="3000"
+                        step="0.5"
+                        className="num"
+                        value={realLen}
+                        onChange={(e) => setRealLen(e.target.value)}
+                        aria-label="Real length in centimeters"
+                        autoFocus
+                      />
                     </label>
                     <span className="muted">cm</span>
-                    <button className="tool on" type="submit" disabled={!realLen}>Set scale</button>
+                    <button className="tool on" type="submit" disabled={!realLen}>
+                      Set scale
+                    </button>
                   </form>
                 )}
                 <span className="tools-hint">
                   {measureMode
-                    ? measured ? 'Know how long that really is? Type it to set the room’s exact scale.' : 'Click two points to measure, say the ends of a wall or a door’s width. Esc to stop.'
+                    ? !scan
+                      ? 'Click two points to measure.'
+                      : measured
+                        ? 'Know how long that really is? Type it to set the room’s exact scale.'
+                        : 'Click two points to measure, say the ends of a wall or a door’s width. Esc to stop.'
                     : view === 'model'
-                    ? `${room.width.toFixed(2)} × ${room.depth.toFixed(2)} m, ${room.height.toFixed(2)} m high. ${scaleNote} Drag to orbit; pieces still drag.`
-                    : lines.some((l) => l.placed) ? 'Drag to move. R rotates, arrows nudge, Delete takes out.' : results ? 'Drag pieces from Finds into the room, or use Place in room.' : 'Write a brief and send String to search.'}
+                      ? `${room.width.toFixed(2)} × ${room.depth.toFixed(2)} m, ${room.height.toFixed(2)} m high. ${scan ? scaleNote : room.sample ? 'Example room.' : 'Measured room.'} Drag to orbit.`
+                      : lines.some((l) => l.placed)
+                        ? 'Drag to move. R rotates, arrows nudge, Delete takes out.'
+                        : results
+                          ? 'Drag pieces from Finds into the room, or use Place in room.'
+                          : 'Write a brief and send String to search.'}
                 </span>
               </div>
               <Stage
@@ -673,24 +1102,41 @@ export default function App() {
                 room={room}
                 bounds={bounds}
               />
-              {toast && <div className="toast" role="status">{toast}</div>}
+              {toast && (
+                <div className="toast" role="status">
+                  {toast}
+                </div>
+              )}
             </>
           ) : (
-            <ScanIntro
+            <Start
               busy={loadingPhoto}
               error={photoError}
               onCamera={startCamera}
-              onUpload={() => fileRef.current && fileRef.current.click()}
-              onSample={useSample}
-              hasGL={hasGL}
+              onUpload={() => fileRef.current?.click()}
+              onSample={() => tryExample()}
+              onOffice={() => tryExample(true)}
+              onScan={useSample}
+              style={brief.styles.at(-1) || 'minimal'}
+              manual={freshRoom}
+              user={user}
+              live={status.live}
+              roomType={brief.room}
             />
           )}
-          {room && photoError && <div className="toast toast-error" role="alert">{photoError}</div>}
+          {room && photoError && (
+            <div className="toast toast-error" role="alert">
+              {photoError}
+            </div>
+          )}
           {capturing && (
             <Capture
               onDone={(list) => startScan(list)}
               onCancel={() => setCapturing(false)}
-              onUpload={() => { setCapturing(false); fileRef.current && fileRef.current.click() }}
+              onUpload={() => {
+                setCapturing(false)
+                fileRef.current && fileRef.current.click()
+              }}
             />
           )}
         </section>
@@ -699,28 +1145,77 @@ export default function App() {
           <nav className="tabs" role="tablist" aria-label="Panels">
             {[
               ['brief', 'Brief'],
-              ['finds', 'Finds'],
-              ['schedule', 'Schedule'],
+              ['finds', 'Designs'],
+              ['schedule', 'Shopping list'],
             ].map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => setTab(id)}>
+              <button
+                key={id}
+                role="tab"
+                aria-selected={tab === id}
+                className={'tab' + (tab === id ? ' on' : '')}
+                onClick={() => setTab(id)}
+              >
                 {label}
                 {counts[id] > 0 && <span className="tab-count num">{counts[id]}</span>}
               </button>
             ))}
           </nav>
 
-          <div className="panel-scroll">
-            {tab === 'brief' && <Brief brief={brief} setBrief={setBrief} read={read} room={room} building={build.state === 'running'} onSearch={runSearch} searching={searching} hasPhoto={!!room} />}
+          <div ref={panel} className="panel-scroll">
+            {tab === 'brief' && (
+              <Brief
+                brief={brief}
+                setBrief={setBrief}
+                read={read}
+                room={room}
+                building={build.state === 'running'}
+                onSearch={runSearch}
+                user={user}
+                live={status.live}
+                searching={searching}
+                hasPhoto={!!room}
+              />
+            )}
             {tab === 'finds' && (
               <>
                 {searchError && (
                   <div className="panel-body">
                     <p className="form-error" role="alert">
-                      {searchError} <button className="link-btn" onClick={runSearch}>Try again</button>
+                      {searchError}{' '}
+                      <button className="link-btn" onClick={() => runSearch(!!status.live)}>
+                        Try again
+                      </button>
                     </p>
                   </div>
                 )}
+                {!searching && !swap && (
+                  <Concepts
+                    results={results}
+                    index={design}
+                    choose={choose}
+                    revise={revise}
+                    busy={editing}
+                    brief={brief}
+                  />
+                )}
+                {searching && (
+                  <div className="loading-studio">
+                    <h2>Finding your pieces…</h2>
+                    <p>Checking prices and dimensions at the selected stores.</p>
+                    <button
+                      className="link-btn"
+                      onClick={() => {
+                        searchAbort.current?.abort()
+                        setSearching(false)
+                        setTab('brief')
+                      }}
+                    >
+                      Cancel search
+                    </button>
+                  </div>
+                )}
                 <Finds
+                  key={results?.ms}
                   brief={brief}
                   run={run}
                   results={results}
@@ -732,20 +1227,13 @@ export default function App() {
                   onCancelSwap={() => setSwap(null)}
                   onSwapIn={swapIn}
                   onPlace={placeProduct}
-                  onPlaceSet={placeSet}
                   onEditBrief={() => setTab('brief')}
                 />
               </>
             )}
             {tab === 'schedule' && (
               <>
-                {orders.length > 0 && (
-                  <div className="panel-body ordered-note">
-                    <p>
-                      <strong>Ordered:</strong> {orders.map((o) => o.po).join(', ')}
-                    </p>
-                  </div>
-                )}
+                {status.live && <Watch lines={lines} user={user} />}
                 <Schedule
                   lines={lines}
                   tags={tags}
@@ -762,28 +1250,43 @@ export default function App() {
             )}
           </div>
 
-          <footer className="panel-foot">
-            <Tape total={total} budget={brief.budget || 0} />
-            <button className="btn btn-primary btn-block" disabled={!openLines.length} onClick={() => setCheckoutOpen(true)}>
-              {openLines.length
-                ? `Place ${openSummary.orders.length} ${openSummary.orders.length === 1 ? 'order' : 'orders'} with String`
-                : lines.length
-                  ? 'Everything here is ordered'
-                  : 'Place orders with String'}
-            </button>
-          </footer>
+          {lines.length > 0 && (
+            <footer className="panel-foot">
+              {conflict && (
+                <p role="alert" className="form-error">
+                  Possible overlap or blocked doorway. Adjust the layout before ordering.
+                </p>
+              )}
+              <Tape total={openSummary.total} budget={brief.budget || 0} />
+              <button className="btn btn-primary btn-block" onClick={() => setCheckoutOpen(true)}>
+                Review carts · {money(openSummary.total, true)} est.
+              </button>
+            </footer>
+          )}
         </aside>
       </main>
 
       {snapshot && (
-        <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Room image" onClick={() => setSnapshot(null)}>
+        <div
+          className="sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Room image"
+          onClick={() => setSnapshot(null)}
+        >
           <div className="sheet snapshot" onClick={(e) => e.stopPropagation()}>
             <img src={snapshot} alt="Your room with the placed furniture" />
             <div className="snapshot-foot">
-              <span className="muted small">If the download doesn’t start, right-click or long-press the image to save it.</span>
+              <span className="muted small">
+                If the download doesn’t start, right-click or long-press the image to save it.
+              </span>
               <span className="snapshot-actions">
-                <a className="btn btn-primary" href={snapshot} download="plumb-room.jpg">Download</a>
-                <button className="btn btn-quiet" onClick={() => setSnapshot(null)}>Close</button>
+                <a className="btn btn-primary" href={snapshot} download="plumb-room.jpg">
+                  Download
+                </a>
+                <button className="btn btn-quiet" onClick={() => setSnapshot(null)}>
+                  Close
+                </button>
               </span>
             </div>
           </div>
@@ -792,22 +1295,24 @@ export default function App() {
 
       {checkoutOpen && (
         <Checkout
+          status={status}
           lines={openLines}
-          tags={tags}
           brief={brief}
-          savedDetails={details}
-          onComplete={onCheckoutComplete}
-          onClose={(done) => {
-            setCheckoutOpen(false)
-            if (done) setTab('schedule')
-          }}
+          live={status.live}
+          user={user}
+          onClose={() => setCheckoutOpen(false)}
         />
       )}
     </div>
   )
 }
 
-const STEP_TEXT = { waiting: 'Waiting', depth: 'Measuring depth', surfaces: 'Finding walls, windows and furniture', done: 'Read' }
+const STEP_TEXT = {
+  waiting: 'Waiting',
+  depth: 'Measuring depth',
+  surfaces: 'Finding walls, windows and furniture',
+  done: 'Read',
+}
 
 function BuildPanel({ build, shots, onRetry, onRescan }) {
   const current = build.shots ? build.shots.findIndex((s) => s !== 'done' && s !== 'waiting') : -1
@@ -819,14 +1324,22 @@ function BuildPanel({ build, shots, onRetry, onRescan }) {
           <h1 className="h-xl">{build.state === 'error' ? 'The room couldn’t be built' : 'Building your room'}</h1>
           {build.state === 'error' ? (
             <>
-              <p className="form-error" role="alert">{build.message}</p>
+              <p className="form-error" role="alert">
+                {build.message}
+              </p>
               <div className="intro-actions">
-                <button className="btn btn-primary" onClick={onRescan}>Scan again</button>
-                <button className="btn" onClick={onRetry}>Try again</button>
+                <button className="btn btn-primary" onClick={onRescan}>
+                  Scan again
+                </button>
+                <button className="btn" onClick={onRetry}>
+                  Try again
+                </button>
               </div>
             </>
           ) : (
-            <p className="intro-lede" aria-live="polite">{build.step}…</p>
+            <p className="intro-lede" aria-live="polite">
+              {build.step}…
+            </p>
           )}
           <ol className="build-list">
             {shots.map((s, i) => (
@@ -840,7 +1353,9 @@ function BuildPanel({ build, shots, onRetry, onRescan }) {
         </div>
         <figure className="scan-figure">
           <RoomDiagram active={current} done={done} />
-          <figcaption className="muted">Every room starts as this box. Each photo moves one wall to where it really is.</figcaption>
+          <figcaption className="muted">
+            Every room starts as this box. Each photo moves one wall to where it really is.
+          </figcaption>
         </figure>
       </div>
     </div>

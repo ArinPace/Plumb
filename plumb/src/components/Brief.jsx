@@ -1,9 +1,11 @@
 import React from 'react'
-import { ROOMS, STYLES, STORES, money } from '../lib/catalog.js'
+import { ROOMS, STYLES, STORES, money, KINDS, roomById, SET_QTY } from '../lib/catalog.js'
 import { BRIEF_COLORS, deltaE } from '../lib/color.js'
-import { STRING_MODE } from '../lib/string.js'
+import { stylePhoto } from './Studio.jsx'
+import { today } from '../lib/rooms.js'
+import { Check, ArrowRight } from 'lucide-react'
 
-export default function Brief({ brief, setBrief, read, room, building, onSearch, searching, hasPhoto }) {
+export default function Brief({ brief, setBrief, read, room, building, onSearch, searching, live, user }) {
   const toggle = (key, value, max) => {
     const cur = brief[key]
     if (cur.includes(value)) setBrief({ ...brief, [key]: cur.filter((v) => v !== value) })
@@ -12,7 +14,15 @@ export default function Brief({ brief, setBrief, read, room, building, onSearch,
   const zipOk = brief.zip === '' || /^\d{5}$/.test(brief.zip)
   const budgetOk = brief.budget >= 100
   const storesOk = brief.stores.length > 0
-  const problem = !storesOk ? 'Pick at least one store.' : !budgetOk ? 'Set a budget of at least $100.' : !zipOk ? 'ZIP codes are 5 digits.' : null
+  const problem = !brief.kinds.length
+    ? 'Choose at least one piece.'
+    : !storesOk
+      ? 'Pick at least one store.'
+      : !budgetOk
+        ? 'Set a budget of at least $100.'
+        : !zipOk
+          ? 'ZIP codes are 5 digits.'
+          : null
 
   const photoSwatches = read
     ? read.palette.filter((c, i, arr) => arr.findIndex((o) => deltaE(o.hex, c.hex) < 6) === i).slice(0, 5)
@@ -23,21 +33,24 @@ export default function Brief({ brief, setBrief, read, room, building, onSearch,
       className="panel-body brief"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!problem && !searching) onSearch()
+        if (!problem && !searching) onSearch(live)
       }}
     >
+      <div className="brief-heading">
+        <span className="overline">02 &nbsp; / &nbsp; Your preferences</span>
+        <h2>Design brief</h2>
+      </div>
       {read && (
         <section className="room-read" aria-label="Room read">
           <h3 className="h-sm">Room read</h3>
           <p>
-            Walls read as <Swatch hex={read.wall} /> {read.wallName}, floor as <Swatch hex={read.floor} /> {read.floorName}.{' '}
-            {cap(read.light)}, {read.warmth} light.
+            Walls read as <Swatch hex={read.wall} /> {read.wallName}, floor as <Swatch hex={read.floor} />{' '}
+            {read.floorName}. {cap(read.light)}, {read.warmth} light.
           </p>
           {room ? (
             <p className="num">
               Room model: {room.width.toFixed(1)} × {room.depth.toFixed(1)} m, {room.height.toFixed(2)} m high
-              {room.assumed && room.assumed.height ? ' (height assumed)' : ''}.{' '}
-              {roomSummary(room)}
+              {room.assumed && room.assumed.height ? ' (height assumed)' : ''}. {roomSummary(room)}
             </p>
           ) : building ? (
             <p className="muted">Building the room model…</p>
@@ -55,7 +68,16 @@ export default function Brief({ brief, setBrief, read, room, building, onSearch,
               role="radio"
               aria-checked={brief.room === r.id}
               className={brief.room === r.id ? 'on' : ''}
-              onClick={() => setBrief({ ...brief, room: r.id })}
+              onClick={() =>
+                setBrief({
+                  ...brief,
+                  room: r.id,
+                  kinds: r.kinds.slice(0, 4),
+                  keep: [],
+                  quantities: {},
+                  replace: [],
+                })
+              }
             >
               {r.name}
             </button>
@@ -67,33 +89,23 @@ export default function Brief({ brief, setBrief, read, room, building, onSearch,
         <legend>
           Style <span className="legend-note">up to 2</span>
         </legend>
-        <div className="chips">
+        <div className="styles-grid">
           {STYLES.map((s) => (
-            <button type="button" key={s.id} aria-pressed={brief.styles.includes(s.id)} className={'chip' + (brief.styles.includes(s.id) ? ' on' : '')} onClick={() => toggle('styles', s.id, 2)}>
-              {s.name}
+            <button
+              type="button"
+              key={s.id}
+              aria-pressed={brief.styles.includes(s.id)}
+              className={'style-choice' + (brief.styles.includes(s.id) ? ' on' : '')}
+              onClick={() => toggle('styles', s.id, 2)}
+            >
+              <img src={stylePhoto(s.id)} alt="" />
+              <span>{s.name}</span>
+              {brief.styles.includes(s.id) && (
+                <i>
+                  <Check size={12} />
+                </i>
+              )}
             </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="field">
-        <legend>
-          Colors <span className="legend-note">{brief.colors.length ? `${brief.colors.length} chosen` : 'any'}</span>
-        </legend>
-        {photoSwatches.length > 0 && (
-          <>
-            <p className="field-help">From your photo</p>
-            <div className="swatches">
-              {photoSwatches.map((c) => (
-                <ColorToggle key={c.hex} hex={c.hex} name={`Photo color ${c.hex}`} on={brief.colors.includes(c.hex)} onClick={() => toggle('colors', c.hex, 6)} />
-              ))}
-            </div>
-            <p className="field-help">Or pick</p>
-          </>
-        )}
-        <div className="swatches">
-          {BRIEF_COLORS.map((c) => (
-            <ColorToggle key={c.hex} hex={c.hex} name={c.name} on={brief.colors.includes(c.hex)} onClick={() => toggle('colors', c.hex, 6)} />
           ))}
         </div>
       </fieldset>
@@ -107,15 +119,23 @@ export default function Brief({ brief, setBrief, read, room, building, onSearch,
               type="number"
               inputMode="numeric"
               min="100"
-              step="50"
+              step="any"
+              max="1000000"
               value={brief.budget || ''}
-              onChange={(e) => setBrief({ ...brief, budget: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
+              onChange={(e) =>
+                setBrief({ ...brief, budget: Math.max(0, Math.round(Number(e.target.value) || 0)) })
+              }
               aria-invalid={!budgetOk}
             />
           </span>
           <span className="quick">
             {[1500, 3000, 6000, 10000].map((b) => (
-              <button type="button" key={b} className={'link-btn' + (brief.budget === b ? ' on' : '')} onClick={() => setBrief({ ...brief, budget: b })}>
+              <button
+                type="button"
+                key={b}
+                className={'link-btn' + (brief.budget === b ? ' on' : '')}
+                onClick={() => setBrief({ ...brief, budget: b })}
+              >
                 {money(b)}
               </button>
             ))}
@@ -138,15 +158,133 @@ export default function Brief({ brief, setBrief, read, room, building, onSearch,
 
       <fieldset className="field">
         <legend>
-          Stores <span className="legend-note">{brief.stores.length} of {STORES.length}</span>
+          Furniture <span className="legend-note">choose your pieces</span>
+        </legend>
+        <div className="pieces">
+          {roomById[brief.room].kinds.map((k) => {
+            const on = brief.kinds.includes(k)
+            const qty = brief.quantities?.[k] || SET_QTY[brief.room]?.[k] || 1
+            return (
+              <span className={on ? 'picked' : ''} key={k}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    setBrief({
+                      ...brief,
+                      kinds: on ? brief.kinds.filter((x) => x !== k) : [...brief.kinds, k],
+                      keep: brief.keep?.filter((x) => x !== k),
+                    })
+                  }
+                >
+                  {on && <Check size={12} />} {KINDS[k].label}
+                </button>
+                {on && (
+                  <select
+                    aria-label={KINDS[k].label + ' quantity'}
+                    value={qty}
+                    onChange={(e) =>
+                      setBrief({ ...brief, quantities: { ...brief.quantities, [k]: +e.target.value } })
+                    }
+                  >
+                    {Array.from({ length: 12 }, (_, i) => (
+                      <option key={i} value={i + 1}>
+                        ×{i + 1}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </span>
+            )
+          })}
+        </div>
+      </fieldset>
+      <fieldset className="field">
+        <legend>
+          Delivery <span className="legend-note">optional</span>
+        </legend>
+        <div className="size-grid dates">
+          {[
+            ['deliveryFrom', 'Earliest'],
+            ['deliveryBy', 'Latest'],
+          ].map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <input
+                type="date"
+                min={key === 'deliveryBy' ? brief.deliveryFrom || today() : today()}
+                value={brief[key] || ''}
+                onChange={(e) => setBrief({ ...brief, [key]: e.target.value })}
+              />
+            </label>
+          ))}
+        </div>
+        {(brief.deliveryBy || brief.deliveryFrom) && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!!brief.strictDelivery}
+              onChange={(e) => setBrief({ ...brief, strictDelivery: e.target.checked })}
+            />
+            Only show confirmed delivery dates
+          </label>
+        )}
+      </fieldset>
+      <fieldset className="field">
+        <legend>
+          Colors{' '}
+          <span className="legend-note">{brief.colors.length ? `${brief.colors.length} chosen` : 'any'}</span>
+        </legend>
+        {photoSwatches.length > 0 && (
+          <>
+            <p className="field-help">From your photo</p>
+            <div className="swatches">
+              {photoSwatches.map((c) => (
+                <ColorToggle
+                  key={c.hex}
+                  hex={c.hex}
+                  name={`Photo color ${c.hex}`}
+                  on={brief.colors.includes(c.hex)}
+                  onClick={() => toggle('colors', c.hex, 6)}
+                />
+              ))}
+            </div>
+            <p className="field-help">Or pick</p>
+          </>
+        )}
+        <div className="swatches">
+          {BRIEF_COLORS.map((c) => (
+            <ColorToggle
+              key={c.hex}
+              hex={c.hex}
+              name={c.name}
+              on={brief.colors.includes(c.hex)}
+              onClick={() => toggle('colors', c.hex, 6)}
+            />
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="field">
+        <legend>
+          Stores{' '}
+          <span className="legend-note">
+            {brief.stores.length} of {live ? 3 : 2}
+          </span>
         </legend>
         <ul className="store-list">
-          {STORES.map((s) => (
+          {STORES.slice(0, live ? 3 : 2).map((s) => (
             <li key={s.id}>
               <label className="check">
-                <input type="checkbox" checked={brief.stores.includes(s.id)} onChange={() => toggle('stores', s.id)} />
+                <input
+                  type="checkbox"
+                  checked={brief.stores.includes(s.id)}
+                  onChange={() => toggle('stores', s.id)}
+                />
                 <span className="check-name">{s.name}</span>
-                <span className="check-band num" title="Price level">{s.band}</span>
+                <span className="check-band num" title="Price level">
+                  {s.band}
+                </span>
               </label>
             </li>
           ))}
@@ -154,16 +292,37 @@ export default function Brief({ brief, setBrief, read, room, building, onSearch,
       </fieldset>
 
       <div className="brief-submit">
-        <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={!!problem || searching}>
-          {searching ? 'String is searching…' : 'Send String to search'}
+        <button
+          type="submit"
+          className="btn btn-primary btn-block btn-lg"
+          disabled={!!problem || searching || building}
+        >
+          {searching
+            ? 'Searching…'
+            : live
+              ? user
+                ? 'Design with String'
+                : 'Sign in for live shopping'
+              : 'Generate designs'}{' '}
+          <ArrowRight size={16} />
         </button>
+        {live && (
+          <button
+            type="button"
+            className="link-btn"
+            disabled={!!problem || searching || building}
+            onClick={() => onSearch(false)}
+          >
+            Use saved prices instead
+          </button>
+        )}
         <p className="submit-note">
           {problem ||
-            (STRING_MODE === 'live'
-              ? `String will search ${brief.stores.length} ${brief.stores.length === 1 ? 'store' : 'stores'} live.`
-              : `Demo mode: String searches a sample catalog from ${brief.stores.length} ${brief.stores.length === 1 ? 'store' : 'stores'}.`)}
-          {!hasPhoto && !problem ? ' Add a photo to see pieces in your room.' : ''}
+            (live
+              ? 'Live prices from selected retailers. Confirm delivery at the store.'
+              : 'Browsing saved listings. Prices and stock may have changed.')}
         </p>
+        {!room && <p className="submit-note">No scan? Start with a 5.4 × 4.3 m example room.</p>}
       </div>
     </form>
   )
@@ -175,7 +334,15 @@ function Swatch({ hex }) {
 
 function ColorToggle({ hex, name, on, onClick }) {
   return (
-    <button type="button" className={'swatch' + (on ? ' on' : '')} style={{ '--c': hex }} aria-pressed={on} aria-label={name} title={name} onClick={onClick}>
+    <button
+      type="button"
+      className={'swatch' + (on ? ' on' : '')}
+      style={{ '--c': hex }}
+      aria-pressed={on}
+      aria-label={name}
+      title={name}
+      onClick={onClick}
+    >
       <span />
     </button>
   )
@@ -186,11 +353,14 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 function roomSummary(room) {
   const n = (k) => room.wallItems.filter((i) => i.kind === k).length
   const parts = []
-  const w = n('window'), d = n('door')
+  const w = n('window'),
+    d = n('door')
   if (w) parts.push(`${w} window${w > 1 ? 's' : ''}`)
   if (d) parts.push(`${d} door${d > 1 ? 's' : ''}`)
   if (room.items.length) parts.push(`${room.items.length} piece${room.items.length > 1 ? 's' : ''} already there`)
   const guessed = ['front', 'right', 'back', 'left'].filter((k) => room.assumed && room.assumed[k]).length
-  const tail = guessed ? ` ${guessed} wall${guessed > 1 ? 's' : ''} not photographed, shown faint and placed 1.2 m from where you stood.` : ''
+  const tail = guessed
+    ? ` ${guessed} wall${guessed > 1 ? 's' : ''} not photographed, shown faint and placed 1.2 m from where you stood.`
+    : ''
   return (parts.length ? cap(parts.join(', ')) + '.' : '') + tail
 }

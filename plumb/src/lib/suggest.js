@@ -66,14 +66,14 @@ export function scoreProduct(p, brief, read) {
   }
 
   if (brief.zip && /^\d{5}$/.test(brief.zip)) {
-    reasons.push(`Ships to ${brief.zip} in about ${leadDays(p, brief.zip)} days`)
+    if (p.delivery?.zip===brief.zip && p.delivery.date) reasons.push('Delivery by '+p.delivery.date)
   }
 
   return { score, reasons }
 }
 
 export function rank(products, brief, read) {
-  const kinds = roomById[brief.room].kinds
+  const kinds = brief.kinds || roomById[brief.room].kinds
   return products
     .filter((p) => kinds.includes(p.kind) && brief.stores.includes(p.store) && p.price <= brief.budget)
     .map((p) => ({ product: p, ...scoreProduct(p, brief, read) }))
@@ -82,7 +82,7 @@ export function rank(products, brief, read) {
 
 // Best piece per category, then trade down until the set fits the budget.
 export function suggestedSet(ranked, brief) {
-  const kinds = roomById[brief.room].kinds
+  const kinds = brief.kinds || roomById[brief.room].kinds
   const qtyFor = (k) => (SET_QTY[brief.room] && SET_QTY[brief.room][k]) || 1
   const byKind = {}
   for (const r of ranked) (byKind[r.product.kind] ||= []).push(r)

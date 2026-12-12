@@ -1,4 +1,10 @@
-# Plumb: handoff
+# Plumb studio
+
+See [the current guide](plumb/README.md) for deployment, email sign-in, the live catalog and checkout behavior. The original engineering notes below describe the earlier prototype. In the current app, shoppers review retailer carts themselves. Plumb never places an order.
+
+---
+
+# Original prototype notes
 
 Plumb is our String hackathon entry. You photograph a room, and it builds a true-scale low-poly model of the room. It then finds furniture across stores that fits your brief and budget, lets you place it in the model, and checks out one order per store through String.
 

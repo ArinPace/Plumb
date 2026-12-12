@@ -1,0 +1,106 @@
+// Only Shopify public product data, never a user's authenticated cart or customer account.
+import { fetchWeb } from './string.mjs'
+
+import { cartLink } from '../src/lib/permalink.js'
+
+export async function retailCart({ lines }, signal, progress, interact, open, close) {
+  const warnings = []
+  if (!Array.isArray(lines) || !lines.length || lines.length > 16) throw Error('Bad cart')
+  const inputs = lines.map(({ product: p, qty = 1 }) => {
+    if (
+      p?.store !== 'nathan' ||
+      !/^https:\/\/nathanjames\.com\/products\/[a-z0-9-]{1,200}$/.test(p.url) ||
+      !Number.isFinite(p.price) ||
+      !p.sku
+    )
+      throw Error('Bad item')
+    return {
+      variantId: String(p.variantId),
+      sku: String(p.sku),
+      url: p.url,
+      qty,
+      price: p.price,
+      name: p.name,
+      verified: false,
+    }
+  })
+  const url = cartLink(inputs)
+  const merged = new Map()
+  for (const item of inputs) {
+    const prev = merged.get(item.variantId)
+    if (prev && (prev.price !== item.price || prev.sku !== item.sku || prev.url !== item.url))
+      throw Error('Conflicting items')
+    if (prev) prev.qty += item.qty
+    else merged.set(item.variantId, item)
+  }
+  const items = [...merged.values()]
+  progress('Rechecking prices and stock with Nathan James')
+  const checks = await Promise.all(
+    items.map(async (item) => {
+      const path = item.url + '.js'
+      const data = JSON.parse(
+        await fetchWeb(path, { signal, format: 'raw', validateFinal: (final) => final === path }),
+      )
+      const variant = data.variants?.find((v) => String(v.id) === item.variantId && String(v.sku) === item.sku)
+      if (!variant?.available || variant.price !== Math.round(item.price * 100)) {
+        item.reason = 'Price or availability changed. Refresh this piece.'
+        return false
+      }
+      item.priceMatched = true
+      return true
+    }),
+  )
+  if (checks.includes(false))
+    return {
+      store: 'nathan',
+      items,
+      status: 'failed',
+      warnings: ['Search again to check current prices.'],
+      url: null,
+    }
+  let session
+  const linkOnly = () => ({
+    store: 'nathan',
+    items,
+    url,
+    status: 'link',
+    warnings: ['Products checked. Open the retailer link to create and verify the bag in your own browser.'],
+  })
+  try {
+    progress('Opening the retailer bag in String Browser')
+    session = await open()
+    if (!session?.id) return linkOnly()
+    const result = await interact(
+      session.id,
+      [
+        { type: 'navigate', url },
+        { type: 'wait', milliseconds: 1200 },
+        {
+          type: 'evaluate',
+          function: `async () => {
+      if(location.hostname!=='nathanjames.com'||location.pathname!=='/cart'||/access denied|verify (?:that )?you are human|please (?:solve|complete) (?:the )?captcha|request blocked|rate limit exceeded/i.test(document.body.innerText.slice(0,1200)))return null
+      const r=await fetch('/cart.js',{redirect:'error'})
+      if(!r.ok)return null
+      const cart=await r.json()
+      return cart.items.map(i=>({id:String(i.variant_id),qty:i.quantity,price:i.price}))
+    }`,
+        },
+      ],
+      signal,
+    )
+    if (!Array.isArray(result)) return linkOnly()
+    for (const item of items)
+      item.verified = result.some(
+        (row) => row.id === item.variantId && row.qty === item.qty && row.price === Math.round(item.price * 100),
+      )
+    if (result.length !== items.length || items.some((i) => !i.verified)) return linkOnly()
+    warnings.push(
+      'String verified the items in a temporary bag. Open this link to load the same products in your browser. Review delivery before buying.',
+    )
+    return { store: 'nathan', url, status: 'ready', items, warnings, handoff: 'retailer' }
+  } catch {
+    return linkOnly()
+  } finally {
+    if (session?.id) await close(session.id).catch(() => {})
+  }
+}

@@ -1,0 +1,161 @@
+import { getStore } from '@netlify/blobs'
+import { biltConfigured, biltSession, biltWebhook } from './bilt.mjs'
+import { biltHostedConfigured, hostedSession, hostedWebhook } from './hosted.mjs'
+import { account, requireUser, authMode } from './account.mjs'
+import { prepareCart } from './cart.mjs'
+import { floorplans, revise } from './planner.mjs'
+import { KINDS, roomById, styleName } from '../src/lib/catalog.js'
+
+const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
+const reply = (body, status = 200) => Response.json(body, { status, headers })
+function ensure(ok, msg) {
+  if (!ok) throw reply({ error: msg }, 400)
+}
+const onNetlify = () => !!(process.env.NETLIFY || process.env.SITE_ID || globalThis.Netlify?.context)
+const localRates = new Map()
+async function limit(user, action, max) {
+  const key = 'limit-' + user.id + '-' + action
+  const db = onNetlify() && getStore({ name: 'plumb-limits', consistency: 'strong' })
+  for (let tries = 0; tries < 5; tries++) {
+    const record = db ? await db.getWithMetadata(key, { type: 'json' }) : localRates.get(key)
+    const rate = record?.data.until > Date.now() ? record.data : { n: 0, until: Date.now() + 3600000 }
+    if (rate.n >= max) throw reply({ error: 'Hourly limit reached. Try again later.' }, 429)
+    rate.n++
+    if (!db) {
+      localRates.set(key, { data: rate })
+      return
+    }
+    const result = await db.setJSON(key, rate, record ? { onlyIfMatch: record.etag } : { onlyIfNew: true })
+    if (result.modified) return
+  }
+  throw reply({ error: 'Server busy, try again.' }, 429)
+}
+function checkBrief(b) {
+  const arr = (xs, check, n = 10) =>
+    Array.isArray(xs) && xs.length <= n && xs.every((v) => typeof v === 'string' && check(v))
+  ensure(
+    b &&
+      Object.hasOwn(roomById, b.room) &&
+      typeof b.room === 'string' &&
+      Number.isFinite(b.budget) &&
+      b.budget > 0 &&
+      b.budget <= 1000000 &&
+      arr(b.kinds, (x) => Object.hasOwn(KINDS, x)) &&
+      b.kinds.length &&
+      arr(b.styles, (x) => Object.hasOwn(styleName, x), 6) &&
+      arr(b.colors, (x) => /^#[a-f0-9]{6}$/i.test(x)) &&
+      arr(b.stores, (x) => ['ikea', 'article', 'nathan'].includes(x), 3) &&
+      b.stores.length &&
+      (!b.zip || /^\d{5}$/.test(b.zip)),
+    'Check the room, budget, pieces, stores and ZIP.',
+  )
+}
+function cartStream(body, signal) {
+  const encoder = new TextEncoder()
+  let closed = false
+  const controller = new AbortController()
+  const stream = new ReadableStream({
+    async start(s) {
+      const send = (event) => {
+        if (!closed) s.enqueue(encoder.encode(JSON.stringify(event) + '\n'))
+      }
+      try {
+        const result = await prepareCart(body, {
+          signal: AbortSignal.any([signal, controller.signal]),
+          onProgress: (message) => send({ message }),
+          onWatch: (watch) => send({ watch }),
+        })
+        send({ result })
+      } catch {
+        send({ error: 'The cart session ended. No purchase was made.' })
+      } finally {
+        if (!closed) s.close()
+      }
+    },
+    cancel() {
+      closed = true
+      controller.abort()
+    },
+  })
+  return new Response(stream, { headers: { ...headers, 'Content-Type': 'application/x-ndjson' } })
+}
+export async function handle(request) {
+  const url = new URL(request.url),
+    path = url.pathname.slice(5)
+  try {
+    if (path === 'bilt/webhook') return await biltWebhook(request)
+    if (path === 'bilt/hosted-webhook') return await hostedWebhook(request)
+    const origin = request.headers.get('origin')
+    if ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site')
+      return reply({ error: 'Open Plumb directly.' }, 403)
+    if (path.startsWith('account/')) return await account(request)
+    const live = !!(process.env.STRING_API_KEY || process.env.STRING_KEY)?.trim()
+    if (path === 'status') {
+      const auth = authMode(request)
+      return reply({
+        live: !!auth && live,
+        ai: !!auth && !!process.env.OPENAI_API_KEY,
+        auth,
+        bilt: !!auth && biltConfigured(),
+        hosted: !!auth && biltHostedConfigured(),
+      })
+    }
+    const user = await requireUser(request)
+    if (path === 'watch') return await (await import('./watch.mjs')).watch(request, user)
+    if (!['search', 'cart', 'plans', 'revise', 'bilt', 'hosted'].includes(path))
+      return reply({ error: 'Not found.' }, 404)
+    if (request.method !== 'POST' || request.headers.get('content-type')?.split(';')[0] !== 'application/json')
+      return reply({ error: 'Send a JSON POST.' }, 405)
+    if (!live && ['cart', 'plans', 'search'].includes(path))
+      return reply({ error: 'String is not configured on this server.' }, 503)
+    const raw = await request.text()
+    ensure(raw.length < 64000, 'Request too large.')
+    const b = JSON.parse(raw)
+    ensure(b && typeof b === 'object', 'Invalid input.')
+    await limit(user, path, { cart: 10, search: 20, plans: 8, revise: 40, bilt: 8, hosted: 8 }[path])
+    const signal = AbortSignal.any([
+      request.signal,
+      AbortSignal.timeout(path === 'cart' && !onNetlify() ? 150000 : 50000),
+    ])
+    if (path === 'bilt') {
+      // This web client cannot exchange the mobile kit's cst_ token. Never expose it.
+      const { sessionId, expiresAt } = await biltSession(user, b, signal)
+      return reply({ sessionId, expiresAt })
+    }
+    if (path === 'hosted') return reply(await hostedSession(user, b, signal))
+    if (path === 'cart') {
+      ensure(
+        b.lines?.length && Array.isArray(b.lines) && b.lines.every((l) => l.product && !l.product.sample),
+        'Only live products can go into a cart.',
+      )
+      return cartStream(b, signal)
+    }
+    if (path === 'plans') {
+      ensure(
+        typeof b.address === 'string' &&
+          b.address.trim().length >= 6 &&
+          b.address.length <= 160 &&
+          Object.hasOwn(roomById, b.room),
+        'Enter a street address and city.',
+      )
+      return reply(await floorplans(b.address, b.room, signal))
+    }
+    checkBrief(b.brief)
+    if (path === 'revise') {
+      ensure(
+        typeof b.text === 'string' &&
+          b.text.length <= 400 &&
+          Array.isArray(b.lines) &&
+          b.lines.every((l) => Number.isFinite(l.product?.price) && Object.hasOwn(KINDS, l.product.kind)),
+        'Check your edit.',
+      )
+      return reply(await revise(b, signal))
+    }
+    const { searchFurniture } = await import('./catalog.mjs')
+    return reply(await searchFurniture(b.brief, { signal }))
+  } catch (e) {
+    if (e instanceof Response) return e
+    if (e instanceof SyntaxError) return reply({ error: 'Invalid request data.' }, 400)
+    return reply({ error: 'Could not complete this request. Check the service connection and retry.' }, 502)
+  }
+}

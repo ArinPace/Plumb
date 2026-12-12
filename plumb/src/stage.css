@@ -1,0 +1,229 @@
+.stage-wrap.studio-viewport {
+  container: viewport / size;
+  --pine: #183f34;
+  --ivory: #fffcf6;
+  --floating: 0 1px 3px #3b2a1410, 0 8px 26px #3b2a1412;
+}
+.studio-viewport .stage-frame.is-model {
+  background: radial-gradient(ellipse at 50% 41%, #faf8f2 0%, #eeebe3 64%, #e6e3db);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px #522e0c0a;
+}
+.studio-viewport .room-tag {
+  font-size: 11px;
+  padding: 5px 7px;
+  border-radius: 20px;
+  box-shadow: var(--floating);
+  color: var(--pine);
+  background: var(--ivory);
+}
+.studio-viewport .room-tag:is(:hover, .is-selected) {
+  color: white;
+  background: var(--pine);
+}
+.studio-controls {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  top: 14px;
+  right: 14px;
+  gap: 3px;
+  background-color: var(--ivory);
+  border-radius: 24px;
+  z-index: 2;
+  box-shadow: var(--floating);
+}
+.studio-controls button {
+  font-size: 12px;
+  border-radius: 22px;
+  border: 0;
+  background: transparent;
+  color: var(--pine);
+  height: 32px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  gap: 6px;
+}
+.studio-controls button:hover {
+  background: #eeeae1;
+}
+.studio-controls button[aria-pressed='true'] {
+  color: white;
+  background-color: var(--pine);
+}
+.studio-controls button[title='Reset camera'] {
+  padding: 0;
+  width: 32px;
+}
+.studio-compare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.studio-compare > span {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  background: var(--ivory);
+  border-radius: 24px;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 6px 12px;
+  box-shadow: var(--floating);
+}
+.studio-compare .after {
+  left: auto;
+  right: 16px;
+}
+.studio-divider {
+  position: absolute;
+  left: var(--divide);
+  width: 2px;
+  transform: translateX(-50%);
+  height: 100%;
+  background: white;
+  box-shadow: 0 0 12px #26180f66;
+}
+.studio-divider span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  line-height: 1;
+  padding-bottom: 3px;
+  background: var(--ivory);
+  color: var(--pine);
+  box-shadow: var(--floating);
+  border-radius: 50%;
+}
+.studio-compare input[type='range'] {
+  position: absolute;
+  left: -22px;
+  top: calc(50% - 22px);
+  margin: 0;
+  width: calc(100% + 44px);
+  height: 44px;
+  pointer-events: auto;
+  appearance: none;
+  cursor: ew-resize;
+  touch-action: none;
+  opacity: 0;
+}
+.studio-compare input::-webkit-slider-thumb {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+}
+.studio-compare input::-moz-range-thumb {
+  width: 44px;
+  height: 44px;
+  border: 0;
+}
+.studio-compare:has(:focus-visible) .studio-divider span {
+  outline: 2px solid var(--pine);
+}
+.studio-product {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: grid;
+  width: min(620px, calc(100% - 28px));
+  grid-template-columns: 64px minmax(0, 1fr) auto 24px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--ivory);
+  box-shadow: var(--floating);
+  z-index: 2;
+}
+.studio-chip {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.studio-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: white;
+}
+.studio-details {
+  min-width: 0;
+}
+.studio-details > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--pine);
+}
+.studio-details :is(strong, a) {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: inherit;
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+.studio-details :is(div.num, small) {
+  font-size: 12px;
+  color: #565e56;
+}
+.studio-dismiss {
+  grid-column: -2;
+  grid-row: 1;
+  align-self: start;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 20px;
+  color: var(--pine);
+  border-radius: 20px;
+}
+.studio-dismiss:hover {
+  background: #eeeae1;
+}
+.studio-product .sel-actions {
+  gap: 6px;
+}
+.studio-product .sel-actions button {
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--pine);
+}
+.studio-product .sel-actions .btn {
+  padding: 0 10px;
+}
+@container viewport (width < 560px) {
+  .studio-product {
+    grid-template-columns: 46px minmax(0, 1fr) 24px;
+    gap: 8px;
+    width: min(350px, calc(100% - 16px));
+    bottom: 8px;
+  }
+  .studio-controls {
+    top: 8px;
+    right: 8px;
+  }
+  .studio-product .sel-actions {
+    grid-column: 1/-1;
+    justify-content: space-between;
+  }
+  .studio-product .sel-actions .btn {
+    flex: 1;
+  }
+}

@@ -3,13 +3,26 @@ import Thumb from './Thumb.jsx'
 import { storeById, money, dimsText } from '../lib/catalog.js'
 import { orderSummary } from '../lib/orders.js'
 
-export default function Schedule({ lines, tags, selected, onSelect, onRemove, onPlaceLine, onUnplace, hasPhoto, onFind, zip }) {
+export default function Schedule({
+  lines,
+  tags,
+  selected,
+  onSelect,
+  onRemove,
+  onPlaceLine,
+  onUnplace,
+  hasPhoto,
+  onFind,
+  zip,
+}) {
   if (!lines.length) {
     return (
       <div className="panel-body empty">
-        <h3 className="h-md">The schedule is empty</h3>
-        <p className="muted">Every piece you place gets a line here with its tag, source, size and cost, the way a designer's FF&amp;E schedule tracks a room.</p>
-        <button className="btn btn-primary" onClick={onFind}>See what String found</button>
+        <h3 className="h-md">Your list is empty</h3>
+        <p className="muted">Choose a design or add a piece to track its size and estimated cost here.</p>
+        <button className="btn btn-primary" onClick={onFind}>
+          Find furniture
+        </button>
       </div>
     )
   }
@@ -22,8 +35,12 @@ export default function Schedule({ lines, tags, selected, onSelect, onRemove, on
           <tr>
             <th scope="col">Tag</th>
             <th scope="col">Item</th>
-            <th scope="col" className="r">Cost</th>
-            <th scope="col"><span className="sr-only">Actions</span></th>
+            <th scope="col" className="r">
+              Cost
+            </th>
+            <th scope="col">
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -43,9 +60,25 @@ export default function Schedule({ lines, tags, selected, onSelect, onRemove, on
                     {hasPhoto && (
                       <div className="item-actions">
                         {l.placed ? (
-                          <button className="link-btn" onClick={(e) => { e.stopPropagation(); onUnplace(l.uid) }}>Take out of room</button>
+                          <button
+                            className="link-btn"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onUnplace(l.uid)
+                            }}
+                          >
+                            Take out of room
+                          </button>
                         ) : (
-                          <button className="link-btn strong" onClick={(e) => { e.stopPropagation(); onPlaceLine(l.uid) }}>Place in room</button>
+                          <button
+                            className="link-btn strong"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onPlaceLine(l.uid)
+                            }}
+                          >
+                            Place in room
+                          </button>
                         )}
                       </div>
                     )}
@@ -54,8 +87,18 @@ export default function Schedule({ lines, tags, selected, onSelect, onRemove, on
               </td>
               <td className="r num">{money(l.product.price)}</td>
               <td className="act-cell">
-                <button className="x-btn" aria-label={`Remove ${tags[l.uid]} from schedule`} title="Remove from schedule" onClick={(e) => { e.stopPropagation(); onRemove(l.uid) }}>
-                  <svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.5" /></svg>
+                <button
+                  className="x-btn"
+                  aria-label={`Remove ${tags[l.uid]} from schedule`}
+                  title="Remove from schedule"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onRemove(l.uid)
+                  }}
+                >
+                  <svg viewBox="0 0 12 12" width="12" height="12">
+                    <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
                 </button>
               </td>
             </tr>
@@ -68,7 +111,9 @@ export default function Schedule({ lines, tags, selected, onSelect, onRemove, on
             <td />
           </tr>
           <tr>
-            <td colSpan={2}>Delivery, {sum.orders.length} {sum.orders.length === 1 ? 'store' : 'stores'} (est.)</td>
+            <td colSpan={2}>
+              Delivery, {sum.orders.length} {sum.orders.length === 1 ? 'store' : 'stores'} (est.)
+            </td>
             <td className="r num">{money(sum.delivery)}</td>
             <td />
           </tr>
@@ -84,7 +129,9 @@ export default function Schedule({ lines, tags, selected, onSelect, onRemove, on
           </tr>
         </tfoot>
       </table>
-      <p className="muted small">Delivery and tax are estimates until String checks out with each store.</p>
+      <p className="muted small">
+        Estimated tax and delivery. Confirm totals and arrival dates with the retailer.
+      </p>
     </div>
   )
 }

@@ -2,10 +2,11 @@ import React, { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, use
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { buildModel, disposeModel } from '../lib/models.js'
-import { KINDS, dimsText } from '../lib/catalog.js'
+import { KINDS, dimsText, storeById, money } from '../lib/catalog.js'
 import { buildRoom, disposeRoom, genericBox } from '../lib/roommodel.js'
+import '../stage.css'
 
-const CHALK = '#1F4CC9'
+const CHALK = '#135641'
 const ROT_STEP = Math.PI / 12 // 15 degrees
 
 let blobTex = null
@@ -24,10 +25,10 @@ function blobTexture() {
   return blobTex
 }
 
-function makeGrid() {
+function makeGrid({ x0 = -6, x1 = 6, z0 = -12, z1 = 0 } = {}) {
   const pts = [], major = []
-  for (let x = -6; x <= 6; x += 0.5) (Math.abs(x % 1) < 0.01 ? major : pts).push(x, 0.002, 0.2, x, 0.002, -12)
-  for (let z = 0; z >= -12; z -= 0.5) (Math.abs(z % 1) < 0.01 ? major : pts).push(-6, 0.002, z, 6, 0.002, z)
+  for (let x = Math.max(-64, Math.ceil(x0 * 2) / 2); x <= Math.min(x1, 64); x += 0.5) (Number.isInteger(x) ? major : pts).push(x, 0.002, z0, x, 0.002, z1)
+  for (let z = Math.max(-64, Math.ceil(z0 * 2) / 2); z <= Math.min(z1, 64); z += 0.5) (Number.isInteger(z) ? major : pts).push(x0, 0.002, z, x1, 0.002, z)
   const g = new THREE.Group()
   const mk = (arr, opacity) => {
     const geo = new THREE.BufferGeometry()
@@ -50,10 +51,166 @@ function selectionOutline(fp) {
   return line
 }
 
+
+// GLBs are optional. Never let a project make Three fetch arbitrary hosts or
+// external resources referenced by a glTF file. Stick to self-contained assets.
+const GLB_MAX = 16 * 1024 * 1024
+const sources = { nathan:'nathanjames.com', ikea: 'ikea.com', article: 'article.com' }
+
+function retailerUrl(product, field) {
+  try {
+    const url = new URL(product[field])
+    const domain = field === 'modelUrl' ? sources[product.store] : storeById[product.store]?.domain
+    if (!domain || url.protocol !== 'https:' || url.port || url.username || url.password) return null
+    if (url.hostname !== domain && !url.hostname.endsWith('.' + domain)) return null
+    if (field === 'modelUrl' && !/\.glb$/i.test(url.pathname)) return null
+    return url.href
+  } catch { return null }
+}
+
+async function loadRetailModel(url, signal) {
+  const response = await fetch(url, { credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal })
+  if (!response.ok || Number(response.headers.get('Content-Length')) > GLB_MAX) throw Error('Invalid model')
+  const parts = []
+  let size = 0
+  const reader = response.body.getReader()
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > GLB_MAX) { await reader.cancel(); throw Error('Model too large') }
+    parts.push(value)
+  }
+  const buffer = await new Blob(parts).arrayBuffer()
+  const view = new DataView(buffer)
+  if (view.getUint32(0, true) !== 0x46546c67 || view.getUint32(4, true) !== 2 ||
+      view.getUint32(8, true) !== size || view.getUint32(16, true) !== 0x4e4f534a) throw Error('Invalid GLB')
+  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, view.getUint32(12, true))))
+  if ([...(json.images || []), ...(json.buffers || [])].some(resource => resource.uri != null) ||
+      json.extensionsUsed?.includes('KHR_lights_punctual') || json.nodes?.length > 4096 ||
+      json.accessors?.some(a => a.count > 3000000)) throw Error('Unsupported GLB')
+  const manager = new THREE.LoadingManager()
+  manager.setURLModifier(resource => {
+    if (!resource.startsWith('blob:')) throw Error('External resource')
+    return resource
+  })
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js')
+  signal.throwIfAborted()
+  const { scene } = await new GLTFLoader(manager).parseAsync(buffer, '')
+  scene.traverse(o => {
+    o.userData = {}
+    if (o.isMesh) o.castShadow = o.receiveShadow = true
+  })
+  return scene
+}
+
+function freeRetailModel(model) {
+  const owned = new Set()
+  model.traverse(o => {
+    if (o.geometry) owned.add(o.geometry)
+    for (const material of [o.material].flat().filter(Boolean)) {
+      owned.add(material)
+      for (const value of Object.values(material)) if (value?.isTexture) owned.add(value)
+    }
+  })
+  for (const asset of owned) {
+    asset.dispose()
+    if (asset.isTexture) asset.image?.close?.()
+  }
+}
+
+function disposePiece(piece) {
+  piece.abort?.abort()
+  if (piece.retail) {
+    piece.retail.removeFromParent()
+    freeRetailModel(piece.retail)
+  }
+  piece.shadow?.material.dispose()
+  disposeModel(piece.group)
+}
+
+// Keep a single parent for picking, outlines, occlusion and placement while the
+// inner geometry changes. Units here are metres and the published dims win.
+function fitModel(scene, { w, d, h }) {
+  const model = new THREE.Group()
+  model.add(scene)
+  const box = new THREE.Box3().setFromObject(scene, true)
+  const size = box.getSize(new THREE.Vector3())
+  if (![size.x, size.y, size.z].every(n => n > 0 && Number.isFinite(n))) throw Error('Invalid mesh')
+  const center = box.getCenter(new THREE.Vector3())
+  scene.position.sub(new THREE.Vector3(center.x, box.min.y, center.z))
+  model.scale.set(w / size.x, Math.max(0.003, h) / size.y, d / size.z)
+  return model
+}
+
+function displayRoom(room) {
+  const model = buildRoom(room)
+  // The dark top trim is a cut line, not a beam suspended over the furniture.
+  for (const wall of model.userData.walls) {
+    for (const child of wall.children) if (child.position.y >= room.height) child.castShadow = false
+  }
+  // A soft contact shadow, authored in the room plane, stays aligned on orbit.
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  const context = canvas.getContext('2d')
+  context.filter = 'blur(11px)'
+  context.fillStyle = 'rgba(49,33,20,.3)'
+  context.fillRect(30, 26, 196, 196)
+  const texture = new THREE.CanvasTexture(canvas)
+  const shade = new THREE.Mesh(
+    new THREE.PlaneGeometry((room.x1 - room.x0 + .14) * 256 / 196, (room.z1 - room.z0 + .14) * 256 / 196),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false })
+  )
+  shade.rotation.x = -Math.PI / 2
+  shade.position.set((room.x0 + room.x1) / 2, -0.13, (room.z0 + room.z1) / 2)
+  shade.raycast = () => {}
+  shade.userData.dispose = () => { texture.dispose(); shade.material.dispose() }
+  model.add(shade)
+  return model
+}
+
+function frameRoom(st, room) {
+  const { orbit, controls } = st
+  const { x, z } = st.roomCenter
+  const width = room.x1 - room.x0, depth = room.z1 - room.z0
+  const forward = new THREE.Vector3(.62, 1.17, 1).normalize()
+  const side = new THREE.Vector3().crossVectors(orbit.up, forward).normalize()
+  const up = new THREE.Vector3().crossVectors(forward, side)
+  const slope = Math.tan(THREE.MathUtils.degToRad(orbit.fov / 2))
+  // Choose the closest distance that contains each visible corner. The nearest
+  // upper corner is cut away, so only its floor point has to stay in frame.
+  let distance = 1
+  const h = room.height * .21
+  for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
+    for (const y of [-.14, room.height]) {
+      if (dx > 0 && dz > 0 && y > 0) continue
+      const p = new THREE.Vector3(dx * (width / 2 + .08), y - h, dz * (depth / 2 + .08))
+      const horizontal = Math.abs(p.dot(side)) / (slope * orbit.aspect * .91)
+      const vertical = Math.abs(p.dot(up)) / (slope * .83)
+      distance = Math.max(distance, p.dot(forward) + Math.max(horizontal, vertical))
+    }
+  }
+  controls.maxDistance = Math.max(20, distance * 2)
+  orbit.far = Math.max(80, controls.maxDistance * 2)
+  orbit.updateProjectionMatrix()
+  controls.target.set(x, h, z)
+  orbit.position.copy(controls.target).addScaledVector(forward, distance)
+  orbit.lookAt(controls.target)
+  controls.update()
+}
+
 const Stage = forwardRef(function Stage(
-  { photo, calib, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, read, recon, view = 'photo', occlusion = true, measureMode = false, room = null, bounds = null, onMeasure = null },
+  { photo, calib = {h:1.4, tilt:-10, fov:55}, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, read, recon, view: requestedView = 'photo', occlusion = true, measureMode = false, room = null, bounds = null, onMeasure = null },
   ref
 ) {
+  const view = photo ? requestedView : 'model'
+  const [compare, setCompare] = useState(false)
+  const [showTags, setShowTags] = useState(false)
+  const [split, setSplit] = useState(50)
+  const canCompare = !fitMode && !measureMode && lines.some(l => l.placed)
+  const comparing = compare && canCompare
+  const [, refreshModel] = useState(0)
+  useEffect(() => { if (!canCompare) setCompare(false) }, [canCompare])
   const wrapRef = useRef(null)
   const canvasRef = useRef(null)
   const tagLayerRef = useRef(null)
@@ -67,7 +224,7 @@ const Stage = forwardRef(function Stage(
   // ---- fit the frame to the photo's aspect ratio ----
   useLayoutEffect(() => {
     const el = wrapRef.current
-    if (!el || !photo) return
+    if (!el) return
     const fit = () => {
       const W = el.clientWidth, H = el.clientHeight
       if (view === 'model') { setFrame({ w: Math.floor(W), h: Math.floor(H) }); return }
@@ -80,7 +237,7 @@ const Stage = forwardRef(function Stage(
     const ro = new ResizeObserver(fit)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [photo, view])
+  }, [photo?.w, photo?.h, view])
 
   // ---- set up three.js once ----
   useEffect(() => {
@@ -102,7 +259,7 @@ const Stage = forwardRef(function Stage(
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(55, 1.5, 0.05, 60)
-    const hemi = new THREE.HemisphereLight('#ffffff', '#b8a990', 1.35)
+    const hemi = new THREE.HemisphereLight('#ffffff', '#d6ccbf', 1.35)
     const sun = new THREE.DirectionalLight('#ffffff', 1.9)
     sun.position.set(-3, 6, 1)
     sun.target.position.set(0, 0, -3)
@@ -132,7 +289,7 @@ const Stage = forwardRef(function Stage(
     const house = new THREE.Group()
     house.visible = false
     scene.add(house)
-    const orbit = new THREE.PerspectiveCamera(55, 1.5, 0.05, 80)
+    const orbit = new THREE.PerspectiveCamera(43, 1.5, 0.05, 80)
     orbit.position.set(0, 3.4, 2.4)
 
     const st = t.current
@@ -149,6 +306,20 @@ const Stage = forwardRef(function Stage(
         st.frameReq = 0
         if (st.view === 'model') cutaway()
         renderer.render(scene, st.active())
+        if (st.split > 0) {
+          // Draw the left side through the exact same camera, retaining the
+          // original scan when the user has cleared the existing furniture.
+          const original = st.original && st.view === 'model'
+          const size = renderer.getSize(new THREE.Vector2())
+          renderer.setScissor(0, 0, size.x * st.split / 100, size.y)
+          renderer.setScissorTest(true)
+          items.visible = false
+          if (original) { st.houseModel.visible = false; st.original.visible = true }
+          renderer.render(scene, st.active())
+          if (original) { st.houseModel.visible = true; st.original.visible = false }
+          items.visible = true
+          renderer.setScissorTest(false)
+        }
         positionTags()
       })
     }
@@ -156,9 +327,7 @@ const Stage = forwardRef(function Stage(
     // Dollhouse view: hide any wall whose outside faces the viewer, so you always see in.
     const tmp = new THREE.Vector3()
     const cutaway = () => {
-      const walls = st.houseModel && st.houseModel.userData.walls
-      if (!walls) return
-      for (const w of walls) {
+      for (const model of [st.houseModel, st.original]) for (const w of model?.userData.walls || []) {
         tmp.copy(orbit.position).sub(w.userData.center)
         w.visible = tmp.dot(w.userData.outward) <= 0
       }
@@ -206,6 +375,7 @@ const Stage = forwardRef(function Stage(
     }
     const isShown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true }
     const pick = (p) => {
+      if (st.split != null) return null
       st.raycaster.setFromCamera(p, st.active())
       const hits = st.raycaster.intersectObjects(items.children, true)
       // Prefer upright pieces over rugs so a rug never steals a click from the sofa on it.
@@ -282,6 +452,17 @@ const Stage = forwardRef(function Stage(
         canvas.style.cursor = propsRef.current.measureMode ? 'crosshair' : pick(ndc(e)) ? 'grab' : 'default'
       })
     }
+    const commitPlacement = (uid, obj) => {
+      const submitted = { x: obj.position.x, z: obj.position.z, rot: obj.rotation.y }
+      // Revert the transient Three transform. The accepted state comes back
+      // through React, so a rejected collision cannot leave stale geometry.
+      const previous = propsRef.current.lines.find(l => l.uid === uid)?.placed
+      if (!previous) return
+      obj.position.set(previous.x, 0, previous.z)
+      obj.rotation.y = previous.rot || 0
+      propsRef.current.onPlace(uid, submitted)
+      st.invalidate()
+    }
     const endDrag = (e) => {
       const d = st.drag
       if (!d) return
@@ -290,9 +471,7 @@ const Stage = forwardRef(function Stage(
       canvas.style.cursor = 'grab'
       grid.visible = !!st.fitMode
       grid.children.forEach((l, i) => (l.material.opacity = i === 0 ? 0.28 : 0.7))
-      if (d.moved) {
-        propsRef.current.onPlace(d.uid, { x: d.obj.position.x, z: d.obj.position.z, rot: d.obj.rotation.y })
-      }
+      if (d.moved) commitPlacement(d.uid, d.obj)
       st.invalidate()
     }
     let wheelTimer = 0
@@ -306,7 +485,7 @@ const Stage = forwardRef(function Stage(
       obj.rotation.y += (e.deltaY > 0 ? 1 : -1) * (Math.PI / 36)
       st.invalidate()
       clearTimeout(wheelTimer)
-      wheelTimer = setTimeout(() => propsRef.current.onPlace(sel, { x: obj.position.x, z: obj.position.z, rot: obj.rotation.y }), 160)
+      wheelTimer = setTimeout(() => { if (st.models.get(sel)?.group === obj) commitPlacement(sel, obj) }, 160)
     }
 
     canvas.addEventListener('pointerdown', onDown)
@@ -317,7 +496,7 @@ const Stage = forwardRef(function Stage(
 
     const chalk = new THREE.MeshBasicMaterial({ color: CHALK, depthTest: false, transparent: true })
     st.drawMeasure = () => {
-      for (const c of [...measureGroup.children]) { measureGroup.remove(c); c.geometry && c.geometry.dispose() }
+      for (const c of [...measureGroup.children]) { measureGroup.remove(c); c.geometry?.dispose(); if (c.isLine) c.material.dispose() }
       for (const pt of st.measure) {
         const dot = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), chalk)
         dot.position.copy(pt)
@@ -352,13 +531,27 @@ const Stage = forwardRef(function Stage(
       canvas.removeEventListener('wheel', onWheel)
       controls.dispose()
       if (st.roomGeo) { st.roomGeo.dispose(); st.occGeo.dispose() }
+      for (const c of measureGroup.children) { c.geometry?.dispose(); if (c.isLine) c.material.dispose() }
       if (st.houseModel) disposeRoom(st.houseModel)
+      if (st.original) disposeRoom(st.original)
+      clearTimeout(wheelTimer)
+      cancelAnimationFrame(hoverReq)
+      st.closed = true
+      st.invalidate = () => {}
+      sun.shadow.dispose()
+      chalk.dispose()
+      st.modelMat?.dispose()
+      st.occMat?.dispose()
+      st.outline?.material.dispose()
+      st.chalk?.geometry.dispose()
+      st.chalk?.material.dispose()
       cancelAnimationFrame(st.anim)
       if (st.photoTex) st.photoTex.dispose()
       cancelAnimationFrame(st.frameReq)
-      st.models.forEach((m) => disposeModel(m.group))
+      st.models.forEach(disposePiece)
       st.models.clear()
-      grid.children.forEach((l) => l.geometry.dispose())
+      grid.children.forEach((l) => { l.geometry.dispose(); l.material.dispose() })
+      ground.material.dispose()
       ground.geometry.dispose()
       renderer.dispose()
       t.current = {}
@@ -368,12 +561,13 @@ const Stage = forwardRef(function Stage(
   // ---- size ----
   useEffect(() => {
     const st = t.current
-    if (!st.renderer || !frame.w) return
+    if (!st.renderer || !frame.w || !frame.h) return
     st.renderer.setSize(frame.w, frame.h, false)
     st.camera.aspect = frame.w / frame.h
     st.camera.updateProjectionMatrix()
     st.orbit.aspect = frame.w / frame.h
     st.orbit.updateProjectionMatrix()
+    if (st.view === 'model') st.home?.()
     st.invalidate()
   }, [frame])
 
@@ -388,7 +582,7 @@ const Stage = forwardRef(function Stage(
     if (st.modelMat) { st.modelMat.map = tex; st.modelMat.needsUpdate = true }
     st.measure = []
     st.drawMeasure && st.drawMeasure()
-  }, [photo])
+  }, [photo?.src])
 
   // ---- the reconstructed room ----
   useEffect(() => {
@@ -436,18 +630,22 @@ const Stage = forwardRef(function Stage(
     const st = t.current
     if (!st.house) return
     if (st.houseModel) { st.house.remove(st.houseModel); disposeRoom(st.houseModel); st.houseModel = null }
-    if (st.chalk) { st.house.remove(st.chalk); st.chalk.geometry.dispose(); st.chalk = null }
+    if (st.chalk) { st.house.remove(st.chalk); st.chalk.geometry.dispose(); st.chalk.material.dispose(); st.chalk = null }
     cancelAnimationFrame(st.anim)
     if (!room) { applyView(); return }
-    const model = buildRoom(room)
+    st.grid.children.forEach(l => { l.geometry.dispose(); l.material.dispose() })
+    st.grid.clear()
+    st.grid.add(...makeGrid(room).children)
+    const model = displayRoom(room)
     st.house.add(model)
     st.houseModel = model
     st.roomCenter = { x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 }
     // First appearance: the generic box stretches to the measured room, then the model rises into it.
-    if (!st.shownRoom) {
+    if (!st.shownRoom && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       st.shownRoom = true
       const from = { x0: -2, x1: 2, z0: -2, z1: 2, height: 2.6 }
       const chalk = genericBox(from)
+      chalk.material.color.set(CHALK)
       st.house.add(chalk)
       st.chalk = chalk
       const t0 = performance.now()
@@ -461,7 +659,7 @@ const Stage = forwardRef(function Stage(
         chalk.position.set((b.x0 + b.x1) / 2, b.h / 2, (b.z0 + b.z1) / 2)
         const rise = ease(Math.max(0, (k - 0.45) / 0.55))
         model.scale.y = Math.max(0.001, rise)
-        chalk.material.opacity = 0.8 * (1 - rise * 0.85)
+        chalk.material.opacity = 0.8 * (1 - rise)
         st.invalidate()
         if (k < 1) st.anim = requestAnimationFrame(step)
       }
@@ -470,6 +668,31 @@ const Stage = forwardRef(function Stage(
     }
     applyView()
   }, [room])
+
+  useEffect(() => {
+    const st = t.current
+    if (!st.house) return
+    st.split = comparing ? split : null
+    st.invalidate()
+  }, [comparing, split])
+
+  useEffect(() => {
+    const st = t.current
+    if (!st.house || !comparing || view !== 'model' || !room?.cleared) return
+    const original = displayRoom(room.cleared)
+    original.visible = false
+    st.house.add(original)
+    st.original = original
+    st.invalidate()
+    return () => {
+      if (st.original === original && !st.closed) {
+        st.house.remove(original)
+        disposeRoom(original)
+        st.original = null
+        st.invalidate()
+      }
+    }
+  }, [comparing, room, view])
 
   const applyView = () => {
     const st = t.current
@@ -489,15 +712,10 @@ const Stage = forwardRef(function Stage(
     const entering = view === 'model' && st.view !== 'model'
     st.view = view
     st.occlusion = occlusion
-    if (entering) {
-      const c = st.roomCenter || { x: 0, z: -3 }
-      // A dollhouse view from above the back right corner, looking into the room.
-      const span = room ? Math.max(room.x1 - room.x0, room.z1 - room.z0) : 4
-      st.controls.target.set(c.x, 0.4, c.z)
-      st.orbit.position.set(c.x + span * 0.55, (room ? room.height : 2.6) + span * 0.8, c.z + span * 0.95)
-      st.orbit.lookAt(st.controls.target)
-      st.controls.update()
-    }
+    st.home = () => { if (room) frameRoom(st, room) }
+    const extent = room && [room.x0, room.x1, room.z0, room.z1, room.height].join(',')
+    if (entering || (view === 'model' && extent !== st.extent)) st.home()
+    st.extent = extent
     applyView()
   }, [view, occlusion, room])
 
@@ -527,7 +745,7 @@ const Stage = forwardRef(function Stage(
     const st = t.current
     if (!st.grid) return
     st.fitMode = fitMode
-    st.grid.visible = fitMode
+    st.grid.visible = !!fitMode
     st.invalidate()
   }, [fitMode])
 
@@ -535,12 +753,12 @@ const Stage = forwardRef(function Stage(
   useEffect(() => {
     const st = t.current
     if (!st.sun) return
-    const tint = read ? read.lightTint : '#ffffff'
+    const tint = read?.lightTint || '#fff9ef'
     st.sun.color.set(tint)
     st.hemi.color.set(tint)
-    const lvl = read ? read.lightLevel : 0.6
+    const lvl = read?.lightLevel ?? 0.6
     st.sun.intensity = 1.2 + lvl * 1.4
-    st.hemi.intensity = 0.9 + lvl * 0.9
+    st.hemi.intensity = 1.15 + lvl * 0.95
     st.invalidate()
   }, [read])
 
@@ -553,17 +771,23 @@ const Stage = forwardRef(function Stage(
       if (!line.placed) continue
       live.add(line.uid)
       let m = st.models.get(line.uid)
-      if (m && m.productId !== line.product.id) {
+      const productKey = JSON.stringify([line.product.id, line.product.modelUrl, line.product.dims, line.product.color, line.product.variant])
+      if (m && m.productKey !== productKey) {
         st.items.remove(m.group)
-        disposeModel(m.group)
+        disposePiece(m)
         st.models.delete(line.uid)
         m = null
       }
       if (!m) {
-        const group = buildModel(line.product)
+        const generated = buildModel({ wood: '#AC8E68', color: '#B7AB96', ...line.product })
+        const fallback = fitModel(generated, generated.userData.footprint)
+        const group = new THREE.Group()
+        group.add(fallback)
+        group.userData.footprint = generated.userData.footprint
         group.userData.uid = line.uid
         group.userData.kind = line.product.kind
         const fp = group.userData.footprint
+        m = { group, productKey }
         if (line.product.kind !== 'rug') {
           const blob = new THREE.Mesh(
             new THREE.PlaneGeometry(fp.w * 1.35 + 0.1, fp.d * 1.35 + 0.1),
@@ -574,11 +798,27 @@ const Stage = forwardRef(function Stage(
           blob.userData.noPick = true
           blob.renderOrder = 1
           group.add(blob)
+          m.shadow = blob
         }
         if (line.product.kind === 'rug') group.renderOrder = -1
         st.items.add(group)
-        m = { group, productId: line.product.id }
         st.models.set(line.uid, m)
+        const url = retailerUrl(line.product, 'modelUrl')
+        if (url) {
+          const controller = new AbortController()
+          m.abort = controller
+          const timeout = setTimeout(() => controller.abort(), 12000)
+          loadRetailModel(url, controller.signal).then(scene => {
+            if (controller.signal.aborted) { freeRetailModel(scene); return }
+            try { m.retail = fitModel(scene, fp) }
+            catch { freeRetailModel(scene); return }
+            group.remove(fallback)
+            disposeModel(fallback)
+            group.add(m.retail)
+            st.invalidate()
+            refreshModel(n => n + 1)
+          }).catch(() => { /* Keep the labeled approximation. */ }).finally(() => clearTimeout(timeout))
+        }
       }
       if (!st.drag || st.drag.uid !== line.uid) {
         m.group.position.set(line.placed.x, 0, line.placed.z)
@@ -588,7 +828,7 @@ const Stage = forwardRef(function Stage(
     for (const [uid, m] of st.models) {
       if (!live.has(uid)) {
         st.items.remove(m.group)
-        disposeModel(m.group)
+        disposePiece(m)
         st.models.delete(uid)
       }
     }
@@ -602,15 +842,16 @@ const Stage = forwardRef(function Stage(
     if (st.outline) {
       st.outline.parent && st.outline.parent.remove(st.outline)
       st.outline.geometry.dispose()
+      st.outline.material.dispose()
       st.outline = null
     }
     const m = selected && st.models.get(selected)
-    if (m) {
+    if (m && !comparing && !measureMode) {
       st.outline = selectionOutline(m.group.userData.footprint)
       m.group.add(st.outline)
     }
     st.invalidate()
-  }, [selected, lines])
+  }, [selected, lines, comparing, measureMode])
 
   // tags re-position after React renders the tag elements
   useEffect(() => { t.current.invalidate && t.current.invalidate() })
@@ -618,8 +859,14 @@ const Stage = forwardRef(function Stage(
   // ---- keyboard ----
   useEffect(() => {
     const onKey = (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || document.activeElement?.isContentEditable ||
+          document.querySelector('[aria-modal="true"], dialog[open]')) return
       const { selected, lines, onPlace, onUnplace, onSelect } = propsRef.current
-      if (!selected) return
+      if (t.current.split != null) {
+        if (e.key === 'Escape') setCompare(false)
+        return
+      }
+      if (!selected || propsRef.current.measureMode) return
       const tag = (document.activeElement && document.activeElement.tagName) || ''
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return
       const line = lines.find((l) => l.uid === selected)
@@ -670,21 +917,19 @@ const Stage = forwardRef(function Stage(
     },
     async exportImage() {
       const st = t.current
-      if (!st.renderer || !photo) return null
+      if (!st.renderer) return null
       const hadOutline = st.outline
       if (hadOutline) hadOutline.visible = false
       const gridWas = st.grid.visible
       st.grid.visible = false
       st.renderer.render(st.scene, st.active())
-      const img = new Image()
-      img.src = photo.src
-      await img.decode().catch(() => {})
+      const img = wrapRef.current.querySelector('.stage-photo')
       const W = st.renderer.domElement.width, H = st.renderer.domElement.height
       const out = document.createElement('canvas')
       out.width = W
       out.height = H
       const ctx = out.getContext('2d')
-      if (st.view === 'model') { ctx.fillStyle = '#E7E7E2'; ctx.fillRect(0, 0, W, H) }
+      if (st.view === 'model' || !img || !img.complete || !img.naturalWidth) { ctx.fillStyle = '#ECE8DE'; ctx.fillRect(0, 0, W, H) }
       else ctx.drawImage(img, 0, 0, W, H)
       ctx.drawImage(st.renderer.domElement, 0, 0, W, H)
       if (hadOutline) hadOutline.visible = true
@@ -695,25 +940,57 @@ const Stage = forwardRef(function Stage(
   }), [photo, room])
 
   const selLine = lines.find((l) => l.uid === selected && l.placed)
+  const piece = selLine?.product
+  const link = piece && !piece.sample && retailerUrl(piece, 'url')
+  const photoSrc = piece && retailerUrl(piece, 'image')
   const rotate = (dir) => {
     if (!selLine) return
     onPlace(selLine.uid, { ...selLine.placed, rot: (selLine.placed.rot || 0) + dir * ROT_STEP })
   }
 
   return (
-    <div className="stage-wrap" ref={wrapRef}>
+    <div className="stage-wrap studio-viewport" ref={wrapRef}>
+      {!glError && !measureMode && !fitMode && (view === 'model' || canCompare) && (
+        <div className="studio-controls" role="group" aria-label="Display options">
+          {view === 'model' && <button type="button" aria-label="Reset camera" title="Reset camera" onClick={() => t.current.home?.()}>
+            <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 8a7 7 0 1 1 1 6M3 3v5h5"/>
+            </svg>
+          </button>}
+          {canCompare && !comparing && <button type="button" aria-pressed={showTags} onClick={() => setShowTags(!showTags)}>
+            <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+              <path d="M2.5 2.5h7l8 8-7 7-8-8z"/><circle cx="6.5" cy="6.5" r="1"/>
+            </svg>
+            Tags
+          </button>}
+          {canCompare && <button type="button" aria-pressed={comparing} onClick={() => { setCompare(!compare); onSelect(null) }}>
+            <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 4H2v12h4m8-12h4v12h-4M10 1v18"/>
+            </svg>
+            {comparing ? 'Done' : 'Compare'}
+          </button>}
+        </div>
+      )}
       <div className={'stage-frame' + (view === 'model' ? ' is-model' : '')} style={{ width: frame.w || undefined, height: frame.h || undefined }}>
         {photo && <img className="stage-photo" src={photo.src} alt="Your room" draggable={false} style={{ visibility: view === 'model' ? 'hidden' : 'visible' }} />}
         <canvas ref={canvasRef} className="stage-canvas" aria-label="Room view. Drag furniture to move it." />
         <div className="measure-label num" ref={measureLabelRef} style={{ display: 'none' }} aria-live="polite" />
-        <div className="tag-layer" ref={tagLayerRef} aria-hidden="true">
-          {lines.filter((l) => l.placed).map((l) => (
+        {comparing && (
+          <div className="studio-compare" style={{ '--divide': split + '%' }}>
+            {split >= 17 && <span>Before</span>}
+            {split <= 83 && <span className="after">After</span>}
+            <div className="studio-divider"><span aria-hidden="true">‹ ›</span></div>
+            <input aria-label="Before and after" aria-valuetext={split + '% before'} type="range" min="0" max="100" value={split} onChange={e => setSplit(Number(e.target.value))} />
+          </div>
+        )}
+        <div className="tag-layer" ref={tagLayerRef} hidden={comparing || measureMode || !showTags}>
+          {showTags && !comparing && lines.filter((l) => l.placed).map((l) => (
             <button
               key={l.uid}
               data-uid={l.uid}
-              tabIndex={-1}
+              title={l.product.name}
               className={'room-tag' + (l.uid === selected ? ' is-selected' : '')}
-              onPointerDown={(e) => { e.stopPropagation(); onSelect(l.uid) }}
+              onClick={() => onSelect(l.uid)}
             >
               {tags[l.uid]}
             </button>
@@ -722,7 +999,7 @@ const Stage = forwardRef(function Stage(
 
         {glError && (
           <div className="stage-notice">
-            This browser can't draw 3D right now, so pieces won't appear in the photo. You can still search, build a schedule and check out.
+            This device can’t draw 3D right now. You can still browse furniture and prepare carts.
           </div>
         )}
 
@@ -737,26 +1014,35 @@ const Stage = forwardRef(function Stage(
           </div>
         )}
 
-        {selLine && !fitMode && (
-          <div className="sel-bar" role="toolbar" aria-label="Selected piece">
-            <div className="sel-info">
-              <span className="sel-tag">{tags[selLine.uid]}</span>
-              <span className="sel-name">{selLine.product.name}</span>
-              <span className="sel-dims">{dimsText(selLine.product.dims)}</span>
-            </div>
-            <div className="sel-actions">
-              <button className="icon-btn" onClick={() => rotate(-1)} title="Rotate left (Shift+R)" aria-label="Rotate left">
-                <svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 9a6 6 0 1 1 2 5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M3 4v5h5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
-              </button>
-              <button className="icon-btn" onClick={() => rotate(1)} title="Rotate right (R)" aria-label="Rotate right">
-                <svg viewBox="0 0 20 20" width="18" height="18"><path d="M16 9a6 6 0 1 0-2 5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M17 4v5h-5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
-              </button>
-              <button className="btn btn-quiet" onClick={() => onSwap(selLine.uid)}>Swap</button>
-              <button className="btn btn-quiet" onClick={() => onUnplace(selLine.uid)}>Take out</button>
-            </div>
-          </div>
-        )}
       </div>
+      {piece && !fitMode && !measureMode && !comparing && (
+        <div className="studio-product" role="group" aria-label="Selected piece">
+          <div className="studio-chip" style={{ backgroundColor: piece.color }}>
+            {photoSrc && <img key={photoSrc} alt="" src={photoSrc} referrerPolicy="no-referrer" onError={e => { e.currentTarget.hidden = true }} />}
+          </div>
+          <div className="studio-details">
+            <div>
+              {link
+                ? <a href={link} target="_blank" rel="noopener noreferrer" title={piece.name}>{piece.name}</a>
+                : <strong title={piece.name}>{piece.name}</strong>}
+              <b className="num">{money(piece.price, piece.price % 1 !== 0)}</b>
+            </div>
+            <div className="num">{storeById[piece.store]?.name} · {dimsText(piece.dims)}</div>
+            <small>{t.current.models?.get(selected)?.retail ? 'Retailer model, scaled to fit' : 'Approximate 3D model'}</small>
+          </div>
+          <button className="studio-dismiss" aria-label="Close product details" onClick={() => onSelect(null)}>×</button>
+          <div className="sel-actions">
+            <button className="icon-btn" onClick={() => rotate(-1)} title="Rotate left (Shift+R)" aria-label="Rotate left">
+              <svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 9a6 6 0 1 1 2 5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M3 4v5h5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+            </button>
+            <button className="icon-btn" onClick={() => rotate(1)} title="Rotate right (R)" aria-label="Rotate right">
+              <svg viewBox="0 0 20 20" width="18" height="18"><path d="M16 9a6 6 0 1 0-2 5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M17 4v5h-5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+            </button>
+            <button className="btn btn-quiet" onClick={() => onSwap(selLine.uid)}>Swap</button>
+            <button className="btn btn-quiet" onClick={() => onUnplace(selLine.uid)}>Take out</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 })

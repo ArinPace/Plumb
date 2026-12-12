@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { rmSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -12,8 +12,28 @@ const dropDevFiles = {
   },
 }
 
+const localApi = {
+  name: 'plumb-local-api',
+  apply: 'serve',
+  async configureServer(server) {
+    await install(server)
+  },
+  async configurePreviewServer(server) {
+    await install(server)
+  },
+}
+async function install(server) {
+  const vars = loadEnv(server.config.mode, process.cwd(), ['PLUMB_', 'STRING_', 'RESEND_', 'OPENAI_', 'BILT_'])
+  for (const [key, value] of Object.entries(vars)) process.env[key] ??= value
+  const { apiMiddleware } = await import(new URL('./server/local.mjs', import.meta.url).href)
+  apiMiddleware(server)
+}
+
 export default defineConfig({
-  plugins: [react(), dropDevFiles],
-  base: './',
-  server: { port: 5173 },
+  plugins: [react(), dropDevFiles, localApi],
+  base: '/',
+  server: {
+    port: 5173,
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/server/**', '**/netlify/**'] },
+  },
 })

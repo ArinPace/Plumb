@@ -4,6 +4,7 @@
 
 export const STORES = [
   { id: 'ikea', name: 'IKEA', domain: 'ikea.com', band: '$', lead: 5, shipping: 49 },
+  { id: 'nathan', name:'Nathan James', domain:'nathanjames.com', band:'$$', lead:7, shipping:0 },
   { id: 'article', name: 'Article', domain: 'article.com', band: '$$', lead: 7, shipping: 49 },
   { id: 'burrow', name: 'Burrow', domain: 'burrow.com', band: '$$', lead: 6, shipping: 0 },
   { id: 'westelm', name: 'West Elm', domain: 'westelm.com', band: '$$$', lead: 10, shipping: 79 },

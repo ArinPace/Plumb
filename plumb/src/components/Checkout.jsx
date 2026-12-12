@@ -1,257 +1,308 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { storeById, money } from '../lib/catalog.js'
+import { ArrowUpRight, ShoppingBag, X, Copy, Check } from 'lucide-react'
+import { money, storeById } from '../lib/catalog.js'
 import { orderSummary } from '../lib/orders.js'
-import { checkout, STRING_MODE } from '../lib/string.js'
+import { api } from '../lib/string.js'
+import { cartLink } from '../lib/permalink.js'
+import Thumb from './Thumb.jsx'
+import BiltDemo from './BiltDemo.jsx'
+import { profile } from '../lib/rooms.js'
 
-const EMPTY = { name: '', street: '', unit: '', city: '', state: '', zip: '', email: '' }
-const SAMPLE = { name: 'Alex Rivera', street: '210 E 14th St', unit: 'Apt 4B', city: 'New York', state: 'NY', zip: '10003', email: 'alex@example.com' }
-
-function validate(d) {
-  const e = {}
-  if (!d.name.trim()) e.name = 'Enter the name for delivery.'
-  if (!d.street.trim()) e.street = 'Enter a street address.'
-  if (!d.city.trim()) e.city = 'Enter a city.'
-  if (!/^[A-Za-z]{2}$/.test(d.state.trim())) e.state = 'Use the 2-letter state code.'
-  if (!/^\d{5}$/.test(d.zip)) e.zip = 'ZIP codes are 5 digits.'
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) e.email = 'Enter an email for order updates.'
-  return e
-}
-
-export default function Checkout({ lines: liveLines, tags: liveTags, brief, onClose, onComplete, savedDetails }) {
-  // Freeze what's being ordered when the sheet opens, so the receipt survives the schedule updating.
-  const [{ lines, tags }] = useState(() => ({ lines: liveLines, tags: liveTags }))
-  const [phase, setPhase] = useState('review')
-  const [details, setDetails] = useState(() => ({ ...EMPTY, ...savedDetails, zip: (savedDetails && savedDetails.zip) || brief.zip || '' }))
-  const [errors, setErrors] = useState({})
-  const [progress, setProgress] = useState({})
-  const [placed, setPlaced] = useState([])
-  const [failure, setFailure] = useState(null)
-  const abortRef = useRef(null)
-  const firstField = useRef(null)
-  const sum = orderSummary(lines, details.zip || brief.zip)
-
+function AgentCard({ sum, budget, onChange }) {
+  const [limit, setLimit] = useState(budget)
+  const [rate, setRate] = useState(1)
+  const [enabled, setEnabled] = useState(true)
+  const [expiry, setExpiry] = useState(() => Date.now() + 48 * 3600000)
+  const [now, setNow] = useState(Date.now())
   useEffect(() => {
-    firstField.current && firstField.current.focus()
-    const onKey = (e) => { if (e.key === 'Escape' && phase !== 'running') onClose(phase === 'done') }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [phase])
-
-  useEffect(() => () => abortRef.current && abortRef.current.abort(), [])
-
-  const field = (key, label, props = {}) => (
-    <label className={'field' + (props.className ? ' ' + props.className : '')}>
-      <span className="label">{label}</span>
-      <input
-        ref={key === 'name' ? firstField : undefined}
-        value={details[key]}
-        onChange={(e) => {
-          setDetails({ ...details, [key]: props.transform ? props.transform(e.target.value) : e.target.value })
-          if (errors[key]) setErrors({ ...errors, [key]: undefined })
-        }}
-        aria-invalid={!!errors[key]}
-        autoComplete={props.autoComplete}
-        inputMode={props.inputMode}
-        maxLength={props.maxLength}
-      />
-      {errors[key] && <span className="field-error">{errors[key]}</span>}
-    </label>
-  )
-
-  const start = async () => {
-    const e = validate(details)
-    setErrors(e)
-    if (Object.keys(e).length) return
-    setPhase('running')
-    setFailure(null)
-    const init = {}
-    sum.orders.forEach((o) => (init[o.store] = { step: 0, total: 6, message: 'Waiting', status: 'running' }))
-    setProgress(init)
-    const ctrl = new AbortController()
-    abortRef.current = ctrl
-    try {
-      const orders = sum.orders.map((o) => ({
-        store: o.store,
-        lines: o.lines.map((l) => ({ name: l.product.name, price: l.product.price, url: l.product.url, tag: tags[l.uid] })),
-        total: o.total,
-      }))
-      const result = await checkout(orders, { ...details, cardLast4: '4242' }, (ev) => {
-        setProgress((p) => ({ ...p, [ev.store]: { ...p[ev.store], ...ev } }))
-      }, ctrl.signal)
-      setPlaced(result)
-      setPhase('done')
-      onComplete(result, sum, details)
-    } catch (err) {
-      if (err.name === 'AbortError') return
-      setFailure(err.message || 'String could not finish checking out.')
-      setPhase('review')
-    }
-  }
-
-  const overBy = sum.merchandise - brief.budget
-
+    const t = setInterval(() => setNow(Date.now()), 30000)
+    return () => clearInterval(t)
+  }, [])
+  const approved = enabled && limit >= sum.total && expiry > now
+  useEffect(() => onChange(approved), [approved])
   return (
-    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
-      <div className="sheet">
-        <header className="sheet-head">
-          <h2 id="checkout-title" className="h-lg">
-            {phase === 'done' ? `${placed.length} ${placed.length === 1 ? 'order' : 'orders'} placed` : phase === 'running' ? `String is checking out at ${sum.orders.length} ${sum.orders.length === 1 ? 'store' : 'stores'}` : 'Place orders'}
-          </h2>
-          {phase !== 'running' && (
-            <button className="btn btn-quiet" onClick={() => onClose(phase === 'done')}>
-              {phase === 'done' ? 'Close' : 'Back to the room'}
-            </button>
-          )}
-        </header>
-
-        {phase === 'review' && (
-          <div className="sheet-grid">
-            <section className="orders" aria-label="Orders by store">
-              <p className="muted">String places one order per store, all at once. You confirm once.</p>
-              {sum.orders.map((o) => (
-                <div key={o.store} className="order">
-                  <div className="order-head">
-                    <h3 className="h-sm">{storeById[o.store].name}</h3>
-                    <span className="muted small">Arrives in about {o.lead} days</span>
-                  </div>
-                  <table className="order-table">
-                    <tbody>
-                      {o.lines.map((l) => (
-                        <tr key={l.uid}>
-                          <td className="tag-cell num">{tags[l.uid]}</td>
-                          <td>{l.product.name}</td>
-                          <td className="r num">{money(l.product.price)}</td>
-                        </tr>
-                      ))}
-                      <tr className="sub"><td /><td>Delivery</td><td className="r num">{o.delivery ? money(o.delivery) : 'Free'}</td></tr>
-                      <tr className="sub"><td /><td>Tax (est.)</td><td className="r num">{money(o.tax, true)}</td></tr>
-                      <tr className="order-total"><td /><td>Order total</td><td className="r num">{money(o.total, true)}</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              ))}
-            </section>
-
-            <section className="pay" aria-label="Delivery and payment">
-              <div className="pay-block">
-                <div className="pay-head">
-                  <h3 className="h-sm">Deliver to</h3>
-                  <button type="button" className="link-btn" onClick={() => { setDetails({ ...SAMPLE }); setErrors({}) }}>Use a sample address</button>
-                </div>
-                <div className="form-grid">
-                  {field('name', 'Full name', { className: 'span-2', autoComplete: 'name' })}
-                  {field('street', 'Street address', { className: 'span-2', autoComplete: 'address-line1' })}
-                  {field('unit', 'Apt, suite (optional)', { className: 'span-2', autoComplete: 'address-line2' })}
-                  {field('city', 'City', { autoComplete: 'address-level2' })}
-                  <div className="form-pair">
-                    {field('state', 'State', { maxLength: 2, transform: (v) => v.toUpperCase(), autoComplete: 'address-level1' })}
-                    {field('zip', 'ZIP', { maxLength: 5, inputMode: 'numeric', transform: (v) => v.replace(/\D/g, ''), autoComplete: 'postal-code' })}
-                  </div>
-                  {field('email', 'Email for order updates', { className: 'span-2', autoComplete: 'email', inputMode: 'email' })}
-                </div>
-              </div>
-
-              <div className="pay-block">
-                <h3 className="h-sm">Pay with</h3>
-                <div className="card-row">
-                  <span className="card-chip" aria-hidden="true" />
-                  <span>
-                    Card ending 4242
-                    <span className="muted small block">Demo card. Nothing is charged.</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="pay-total">
-                <div className="row"><span>Merchandise</span><span className="num">{money(sum.merchandise)}</span></div>
-                <div className="row"><span>Delivery</span><span className="num">{money(sum.delivery)}</span></div>
-                <div className="row"><span>Tax (est.)</span><span className="num">{money(sum.tax, true)}</span></div>
-                <div className="row grand"><span>Total</span><span className="num">{money(sum.total, true)}</span></div>
-                <p className={'budget-line' + (overBy > 0 ? ' over' : '')}>
-                  {overBy > 0
-                    ? `Merchandise is ${money(overBy)} over your ${money(brief.budget)} budget.`
-                    : `Merchandise is ${money(-overBy)} under your ${money(brief.budget)} budget.`}
-                </p>
-              </div>
-
-              {failure && <p className="form-error" role="alert">{failure} Nothing was ordered. Try again.</p>}
-
-              <button className="btn btn-primary btn-block btn-lg" onClick={start}>
-                Have String place {sum.orders.length} {sum.orders.length === 1 ? 'order' : 'orders'}
-              </button>
-              <p className="submit-note">
-                {STRING_MODE === 'live' ? 'String will check out on each store’s site with these details.' : 'Demo mode: String simulates each store’s checkout. No order is sent.'}
-              </p>
-            </section>
-          </div>
-        )}
-
-        {phase === 'running' && (
-          <section className="agent-runs" aria-live="polite">
-            {sum.orders.map((o) => {
-              const p = progress[o.store] || { step: 0, total: 6, message: 'Waiting' }
-              return (
-                <div key={o.store} className={'agent-run' + (p.status === 'done' ? ' is-done' : '')}>
-                  <div className="agent-run-head">
-                    <span className="agent-store">{storeById[o.store].name}</span>
-                    <span className="num muted small">{money(o.total, true)}</span>
-                  </div>
-                  <div className="steps" aria-hidden="true">
-                    {Array.from({ length: p.total || 6 }, (_, i) => (
-                      <span key={i} className={i < p.step ? 'on' : ''} />
-                    ))}
-                  </div>
-                  <p className="agent-msg">{p.po ? `Confirmed. PO ${p.po}` : p.message}</p>
-                </div>
-              )
-            })}
-          </section>
-        )}
-
-        {phase === 'done' && (
-          <section className="receipt">
-            <table className="receipt-table">
-              <thead>
-                <tr>
-                  <th scope="col">Store</th>
-                  <th scope="col">PO</th>
-                  <th scope="col" className="r">Items</th>
-                  <th scope="col" className="r">Total</th>
-                  <th scope="col" className="r">Arrives</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sum.orders.map((o) => {
-                  const p = placed.find((x) => x.store === o.store)
-                  return (
-                    <tr key={o.store}>
-                      <td>{storeById[o.store].name}</td>
-                      <td className="num">{p ? p.po : '—'}</td>
-                      <td className="r num">{o.lines.length}</td>
-                      <td className="r num">{money(o.total, true)}</td>
-                      <td className="r num">~{o.lead} days</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td colSpan={3}>All orders</td>
-                  <td className="r num">{money(sum.total, true)}</td>
-                  <td />
-                </tr>
-              </tfoot>
-            </table>
-            <p className="muted">
-              Updates go to {details.email}.
-              {STRING_MODE === 'demo' ? ' This was a demo run: no orders were sent and nothing was charged.' : ''}
-            </p>
-            <div className="receipt-actions">
-              <button className="btn btn-primary" onClick={() => onClose(true)}>Back to the room</button>
-            </div>
-          </section>
-        )}
+    <details className="agent">
+      <summary>
+        Bilt agent card <span>Concept only</span>
+      </summary>
+      <div className="agent-face">
+        <div className="row">
+          <b>Bilt</b>
+          <span>MOVE-IN &nbsp; / &nbsp; PREVIEW</span>
+        </div>
+        <span>{sum.orders.map((o) => storeById[o.store].name).join(' + ')} · Furniture</span>
+        <div className="row">
+          <strong>{Math.floor(sum.merchandise * rate).toLocaleString()} pts</strong>
+          <span>{approved ? 'Within limit' : enabled ? 'Over limit or expired' : 'Paused'}</span>
+        </div>
       </div>
-    </div>
+      <p>
+        Illustrative points on merchandise. In this proposal, an AI provider could match a store’s points for using
+        its model. No card is issued, no retailer partnership is assumed and no rewards are earned.
+      </p>
+      <div className="size-grid dates">
+        <label>
+          Cart limit ($)
+          <input type="number" min="0" step="any" value={limit} onChange={(e) => setLimit(+e.target.value)} />
+        </label>
+        <label>
+          Example sponsor
+          <select value={rate} onChange={(e) => setRate(+e.target.value)}>
+            <option value="1">Merchant · 1×</option>
+            <option value="2">Merchant + AI provider · 2×</option>
+          </select>
+        </label>
+      </div>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => {
+            setEnabled(e.target.checked)
+            setExpiry(Date.now() + 48 * 3600000)
+          }}
+        />
+        Allow this exact list for 48 hours
+      </label>
+      <p>
+        Applies to this review only. These settings gate cart preparation in Plumb. Only you can complete a
+        purchase.
+      </p>
+    </details>
+  )
+}
+function StoreCart({ order, state, allowLink, approved }) {
+  const { store, lines } = order
+  const direct =
+    allowLink &&
+    store === 'nathan' &&
+    !state?.pending &&
+    !state?.result &&
+    lines.length <= 16 &&
+    lines.every(({ product }) => /^\d{8,18}$/.test(product.variantId))
+      ? cartLink(lines.map(({ product }) => product))
+      : null
+  const [copied, copy] = useState(false)
+  const [expired, expire] = useState(false)
+  const result = state?.result
+  useEffect(() => {
+    expire(false)
+    if (!result?.expiresAt) return
+    const t = setTimeout(() => expire(true), Math.max(0, Date.parse(result.expiresAt) - Date.now()))
+    return () => clearTimeout(t)
+  }, [result])
+  const [copyFailed, failed] = useState(false)
+  const list = lines
+    .map(({ product: p }) => p.name + ' · ' + p.sku + ' · ' + money(p.price, true) + ' ' + p.url)
+    .join('\n')
+  return (
+    <section className="cart-store">
+      <div className="row">
+        <h3 className="h-md">{storeById[store].name}</h3>
+        <button
+          className="link-btn"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(list)
+              copy(true)
+            } catch {
+              failed(true)
+            }
+          }}
+        >
+          {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy list'}
+        </button>
+      </div>
+      {copyFailed && <textarea readOnly value={list} onFocus={(e) => e.target.select()} />}
+      {lines.map(({ uid, product: p }) => {
+        const status = result?.items?.find((item) => item.sku === p.sku)
+        return (
+          <div className="cart-line" key={uid}>
+            <Thumb product={p} size="s" />
+            <div>
+              <a href={p.url} target="_blank" rel="noreferrer">
+                {p.name}
+                <ArrowUpRight size={13} />
+              </a>
+              <small>
+                {status?.verified
+                  ? status.priceMatched
+                    ? 'In cart · price checked'
+                    : 'In cart · check price'
+                  : status?.reason || p.sku}
+              </small>
+            </div>
+            <span>{money(p.price, true)}</span>
+          </div>
+        )
+      })}
+      {direct && (
+        <div className="notice">
+          <a className="btn" href={direct} target="_blank" rel="noreferrer">
+            Load cart at Nathan James ↗
+          </a>
+          <p>Opens the retailer with these pieces. Check current prices and any items already in your bag.</p>
+        </div>
+      )}
+      {state && (
+        <div className="notice" aria-live="polite">
+          {state.pending ? (
+            <p>
+              {state.message}{' '}
+              {state.watch && (
+                <a href={state.watch} target="_blank" rel="noreferrer">
+                  Watch browser ↗
+                </a>
+              )}
+            </p>
+          ) : null}
+          {state.error && <p>{state.error}</p>}
+          {result?.deliveryQuote && <p>{result.deliveryQuote.text}</p>}
+          {result?.warnings?.map((w) => (
+            <p key={w}>{w}</p>
+          ))}
+          {approved &&
+            result?.url &&
+            (expired ? (
+              <p>Session expired. Prepare a new cart.</p>
+            ) : (
+              <a className="btn" href={result.url} target="_blank" rel="noreferrer">
+                {result.store === 'nathan'
+                  ? 'Load cart at Nathan James'
+                  : result.status === 'partial'
+                    ? 'Review partial cart'
+                    : 'Review cart'}{' '}
+                ↗
+              </a>
+            ))}
+        </div>
+      )}
+    </section>
+  )
+}
+export default function Checkout({ lines, brief, live, user, onClose, status }) {
+  const sum = orderSummary(lines, brief.zip)
+  const [ok, setOK] = useState(sum.total <= brief.budget)
+  const [states, setStates] = useState({})
+  const pending = Object.values(states).some((s) => s.pending)
+  const ref = useRef(null)
+  const dialog = useRef(null)
+  useEffect(() => {
+    dialog.current.showModal()
+    return () => ref.current?.abort()
+  }, [])
+  const start = async () => {
+    if (!user) {
+      dialog.current.close()
+      onClose()
+      profile()
+      return
+    }
+    const ctrl = new AbortController()
+    ref.current = ctrl
+    setStates({})
+    await Promise.all(
+      sum.orders.map(async ({ store, lines }) => {
+        const update = (patch) => setStates((s) => ({ ...s, [store]: { ...s[store], ...patch } }))
+        update({ pending: true, message: 'Requesting private browser…' })
+        try {
+          const response = await api(
+            'cart',
+            {
+              store,
+              zip: brief.zip,
+              lines: lines.map(({ product: { store, sku, name, url, price, variantId } }) => ({
+                product: { store, sku, name, url, price, variantId },
+                qty: 1,
+              })),
+            },
+            ctrl.signal,
+          )
+          const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+          let buffer = '',
+            finished = false
+          while (true) {
+            const { value, done } = await reader.read()
+            if (done) break
+            buffer += value
+            const rows = buffer.split('\n')
+            buffer = rows.pop()
+            for (const row of rows) {
+              const event = JSON.parse(row)
+              if (event.result || event.error) finished = true
+              update(event)
+            }
+          }
+          if (!finished) throw Error('The retailer did not return a cart.')
+        } catch (e) {
+          update({ error: e.name === 'AbortError' ? 'Stopped. No order placed.' : e.message })
+        } finally {
+          update({ pending: false })
+        }
+      }),
+    )
+  }
+  return (
+    <dialog ref={dialog} className="checkout-dialog" onCancel={onClose}>
+      <div className="row">
+        <h2>Review your room</h2>
+        <button className="icon-btn" aria-label="Close" onClick={onClose}>
+          <X />
+        </button>
+      </div>
+      <p className="muted">
+        {lines.length} pieces · {brief.zip ? 'ZIP ' + brief.zip : 'US delivery'} · Confirm{' '}
+        {brief.deliveryFrom || brief.deliveryBy
+          ? [brief.deliveryFrom, brief.deliveryBy].filter(Boolean).join(' – ') + ' delivery'
+          : 'delivery dates'}{' '}
+        at each store.
+      </p>
+      {sum.orders.map((o) => (
+        <StoreCart
+          approved={ok}
+          allowLink={ok && (!live || !user || states[o.store]?.error)}
+          order={o}
+          state={states[o.store]}
+          key={o.store}
+        />
+      ))}
+      <div className="row small">
+        <span>Delivery estimate</span>
+        {money(sum.delivery, true)}
+      </div>
+      <div className="row small">
+        <span>Tax estimate</span>
+        {money(sum.tax, true)}
+      </div>
+      <div className="row">
+        <b>Estimated total</b>
+        <b>{money(sum.total, true)}</b>
+      </div>
+      <AgentCard sum={sum} budget={brief.budget} onChange={setOK} />
+      <BiltDemo user={user} status={status} lines={lines} approved={ok} />
+      {!ok && (
+        <p className="form-error">Cart preparation paused. Check your Bilt preview limit or edit your list.</p>
+      )}
+      <p className="small muted">
+        {live
+          ? 'String checks private carts. Remote views expire in five minutes and may be recorded. Never sign in or pay in remote views. Complete purchases only on retailer sites.'
+          : 'Live browser sessions require a connected String server. Use the product links to shop directly.'}
+      </p>
+      {live &&
+        (pending ? (
+          <button className="btn btn-block" onClick={() => ref.current.abort()}>
+            Stop preparing carts
+          </button>
+        ) : (
+          <button className="btn btn-primary btn-block btn-lg" disabled={!ok} onClick={start}>
+            <ShoppingBag size={16} />
+            {!user
+              ? 'Sign in to prepare carts'
+              : Object.keys(states).length
+                ? 'Prepare fresh carts'
+                : 'Add all to retailer carts'}
+          </button>
+        ))}
+    </dialog>
   )
 }

@@ -1,0 +1,1855 @@
+[
+  {
+    "store": "ikea",
+    "sku": "09656438",
+    "url": "https://www.ikea.com/us/en/p/vimle-sofa-gunnared-medium-gray-s09656438/",
+    "id": "live-ikea-09656438",
+    "name": "VIMLE Sofa - Gunnared medium gray",
+    "kind": "sofa",
+    "price": 999,
+    "dims": {
+      "w": 241,
+      "d": 98.1,
+      "h": 67.9
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vimle-sofa-gunnared-medium-gray__1576934_pe1032831_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:26.776Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20586552",
+    "url": "https://www.ikea.com/us/en/p/stockholm-2025-coffee-table-oak-veneer-glass-20586552/",
+    "id": "live-ikea-20586552",
+    "name": "STOCKHOLM 2025 Coffee table - oak veneer glass",
+    "kind": "coffee",
+    "price": 299.99,
+    "dims": {
+      "w": 97.2,
+      "d": 97.2,
+      "h": 38.1
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "oak",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stockholm-2025-coffee-table-oak-veneer-glass__1362696_pe955296_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:27.111Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80628035",
+    "url": "https://www.ikea.com/us/en/p/valnaes-side-table-oak-veneer-80628035/",
+    "id": "live-ikea-80628035",
+    "name": "VALNÄS Side table - oak veneer",
+    "kind": "side",
+    "price": 149.99,
+    "dims": {
+      "w": 53,
+      "d": 53,
+      "h": 54.9
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "oak",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/valnaes-side-table-oak-veneer__1474560_pe998138_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:26.571Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "59387542",
+    "url": "https://www.ikea.com/us/en/p/skottorp-skaftet-floor-lamp-arched-light-gray-s59387542/",
+    "id": "live-ikea-59387542",
+    "name": "SKOTTORP / SKAFTET Floor lamp, arched - light gray",
+    "kind": "floorlamp",
+    "price": 144.98,
+    "dims": {
+      "w": 48.3,
+      "d": 175.3,
+      "h": 213.4
+    },
+    "color": "#93918F",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "arch",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/skottorp-skaftet-floor-lamp-arched-light-gray__0856912_pe780859_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:26.501Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "60492542",
+    "url": "https://www.ikea.com/us/en/p/vollerslev-rug-high-pile-white-60492542/",
+    "id": "live-ikea-60492542",
+    "name": "VOLLERSLEV Rug, high pile - white 6 ' 7 \"x9 ' 10 \"",
+    "kind": "rug",
+    "price": 299.99,
+    "dims": {
+      "w": 299.7,
+      "d": 200.7,
+      "h": 3.2
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/vollerslev-rug-high-pile-white__0933663_pe792171_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:28.067Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40595942",
+    "url": "https://www.ikea.com/us/en/p/glostad-sofa-knisa-dark-gray-40595942/",
+    "id": "live-ikea-40595942",
+    "name": "GLOSTAD Sofa - Knisa dark gray",
+    "kind": "sofa",
+    "price": 199,
+    "dims": {
+      "w": 178.1,
+      "d": 78.1,
+      "h": 67.9
+    },
+    "color": "#555555",
+    "wood": "#B59570",
+    "colorName": "gray",
+    "styles": [
+      "minimal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/glostad-sofa-knisa-dark-gray__1234948_pe917261_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:28.118Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40104294",
+    "url": "https://www.ikea.com/us/en/p/lack-coffee-table-black-brown-40104294/",
+    "id": "live-ikea-40104294",
+    "name": "LACK Coffee table - black-brown 35 3/8x21 5/8 \"",
+    "kind": "coffee",
+    "price": 29.99,
+    "dims": {
+      "w": 89.9,
+      "d": 54.9,
+      "h": 45.1
+    },
+    "color": "#362C25",
+    "wood": "#262626",
+    "colorName": "brown, black",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "industrial",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/lack-coffee-table-black-brown__57540_pe163122_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:28.264Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "59305928",
+    "url": "https://www.ikea.com/us/en/p/poaeng-armchair-birch-veneer-knisa-light-beige-s59305928/",
+    "id": "live-ikea-59305928",
+    "name": "POÄNG Armchair - birch veneer/Knisa light beige",
+    "kind": "armchair",
+    "price": 149,
+    "dims": {
+      "w": 67.9,
+      "d": 81.9,
+      "h": 100
+    },
+    "color": "#DBC49C",
+    "wood": "#DBC49C",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/poaeng-armchair-birch-veneer-knisa-light-beige__0571500_pe666933_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:28.392Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30514791",
+    "url": "https://www.ikea.com/us/en/p/lack-side-table-white-30514791/",
+    "id": "live-ikea-30514791",
+    "name": "LACK Side table - white 13 3/4x13 3/4 \"",
+    "kind": "side",
+    "price": 9.99,
+    "dims": {
+      "w": 34.9,
+      "d": 34.9,
+      "h": 34.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/lack-side-table-white__1057250_pe848800_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:28.713Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40619085",
+    "url": "https://www.ikea.com/us/en/p/lillesaeter-sofa-axvall-off-white-40619085/",
+    "id": "live-ikea-40619085",
+    "name": "LILLESÄTER Sofa - Axvall off-white",
+    "kind": "sofa",
+    "price": 999,
+    "dims": {
+      "w": 201,
+      "d": 89.9,
+      "h": 68.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/lillesaeter-sofa-axvall-off-white__1576111_pe1032230_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:29.903Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20628038",
+    "url": "https://www.ikea.com/us/en/p/valnaes-coffee-table-oak-veneer-20628038/",
+    "id": "live-ikea-20628038",
+    "name": "VALNÄS Coffee table - oak veneer 46 1/2x28 3/8 \"",
+    "kind": "coffee",
+    "price": 299.99,
+    "dims": {
+      "w": 118.1,
+      "d": 72.1,
+      "h": 49.8
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "oak",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/valnaes-coffee-table-oak-veneer__1474541_pe998121_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:29.893Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40594754",
+    "url": "https://www.ikea.com/us/en/p/stockholm-2025-armchair-djurmo-gray-white-40594754/",
+    "id": "live-ikea-40594754",
+    "name": "STOCKHOLM 2025 Armchair - Djurmo gray/white",
+    "kind": "armchair",
+    "price": 399,
+    "dims": {
+      "w": 75.9,
+      "d": 72.1,
+      "h": 67.9
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stockholm-2025-armchair-djurmo-gray-white__1362740_pe955313_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:30.056Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20556507",
+    "url": "https://www.ikea.com/us/en/p/baggboda-side-table-white-20556507/",
+    "id": "live-ikea-20556507",
+    "name": "BAGGBODA Side table - white 28x19 5/8 \"",
+    "kind": "side",
+    "price": 79.99,
+    "dims": {
+      "w": 71.1,
+      "d": 49.8,
+      "h": 47
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/baggboda-side-table-white__1265558_pe927740_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:30.657Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "00585921",
+    "url": "https://www.ikea.com/us/en/p/stockholm-2025-floor-lamp-white-textile-brass-plated-00585921/",
+    "id": "live-ikea-00585921",
+    "name": "STOCKHOLM 2025 Floor lamp - white textile/brass plated 63 \"",
+    "kind": "floorlamp",
+    "price": 169.99,
+    "dims": {
+      "w": 50.8,
+      "d": 50.8,
+      "h": 160
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "yellow, white",
+    "styles": [
+      "minimal",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stockholm-2025-floor-lamp-white-textile-brass-plated__1285165_pe933236_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:31.049Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "60636710",
+    "url": "https://www.ikea.com/us/en/p/brevbaerare-rug-high-pile-deep-beige-60636710/",
+    "id": "live-ikea-60636710",
+    "name": "BREVBÄRARE Rug, high pile - deep beige 7 ' 10 \"x10 ' 0 \"",
+    "kind": "rug",
+    "price": 299.99,
+    "dims": {
+      "w": 304.8,
+      "d": 238.8,
+      "h": 1.9
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/brevbaerare-rug-high-pile-deep-beige__1507503_pe1009357_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:31.670Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20588103",
+    "url": "https://www.ikea.com/us/en/p/idanaes-upholstered-storage-bed-naggen-beige-20588103/",
+    "id": "live-ikea-20588103",
+    "name": "IDANÄS Upholstered storage bed - Naggen beige Queen",
+    "kind": "bed",
+    "price": 849,
+    "dims": {
+      "w": 162.6,
+      "d": 225.1,
+      "h": 121
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "upholstered",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/idanaes-upholstered-storage-bed-naggen-beige__1322817_pe942271_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:51.784Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40590925",
+    "url": "https://www.ikea.com/us/en/p/storemolla-nightstand-light-grey-beige-stained-40590925/",
+    "id": "live-ikea-40590925",
+    "name": "STOREMOLLA Nightstand - light grey-beige stained 19 5/8x19 5/8x28 3/8 \"",
+    "kind": "nightstand",
+    "price": 199.99,
+    "dims": {
+      "w": 49.8,
+      "d": 49.8,
+      "h": 72.1
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige, gray",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/storemolla-nightstand-light-grey-beige-stained__1433334_pe983206_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:51.769Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80522393",
+    "url": "https://www.ikea.com/us/en/p/storemolla-8-drawer-dresser-light-grey-beige-stained-80522393/",
+    "id": "live-ikea-80522393",
+    "name": "STOREMOLLA 8-drawer dresser - light grey-beige stained 67 3/8x19 5/8x35 7/8 \"",
+    "kind": "dresser",
+    "price": 649.99,
+    "dims": {
+      "w": 171.1,
+      "d": 49.8,
+      "h": 91.1
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige, gray",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/storemolla-8-drawer-dresser-light-grey-beige-stained__1258157_pe926281_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:51.586Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90524042",
+    "url": "https://www.ikea.com/us/en/p/ikornnes-floor-mirror-ash-90524042/",
+    "id": "live-ikea-90524042",
+    "name": "IKORNNES Floor mirror - ash 20 1/2x65 3/4 \"",
+    "kind": "mirror",
+    "price": 199.99,
+    "dims": {
+      "w": 52.1,
+      "d": 52.1,
+      "h": 167
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/ikornnes-floor-mirror-ash__0633524_pe695900_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:51.566Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80395248",
+    "url": "https://www.ikea.com/us/en/p/neiden-bed-frame-pine-80395248/",
+    "id": "live-ikea-80395248",
+    "name": "NEIDEN Bed frame - pine Full",
+    "kind": "bed",
+    "price": 69,
+    "dims": {
+      "w": 139.1,
+      "d": 194.9,
+      "h": 65.1
+    },
+    "color": "#D8B983",
+    "wood": "#D8B983",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/neiden-bed-frame-pine__1102024_pe866848_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:54.127Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20569977",
+    "url": "https://www.ikea.com/us/en/p/knarrevik-nightstand-black-20569977/",
+    "id": "live-ikea-20569977",
+    "name": "KNARREVIK Nightstand - black 16 1/2x13 1/4x20 1/2 \"",
+    "kind": "nightstand",
+    "price": 14.99,
+    "dims": {
+      "w": 41.9,
+      "d": 33.7,
+      "h": 52.1
+    },
+    "color": "#BA8151",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/knarrevik-nightstand-black__1255278_pe924478_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:53.095Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "70582165",
+    "url": "https://www.ikea.com/us/en/p/rast-3-drawer-dresser-pine-70582165/",
+    "id": "live-ikea-70582165",
+    "name": "RAST 3-drawer dresser - pine 24 3/8x13 3/4x26 3/4 \"",
+    "kind": "dresser",
+    "price": 69.99,
+    "dims": {
+      "w": 61.9,
+      "d": 34.9,
+      "h": 67.9
+    },
+    "color": "#D8B983",
+    "wood": "#D8B983",
+    "colorName": "beige, brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/rast-3-drawer-dresser-pine__1291242_pe934856_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:53.044Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40294982",
+    "url": "https://www.ikea.com/us/en/p/karmsund-floor-mirror-black-40294982/",
+    "id": "live-ikea-40294982",
+    "name": "KARMSUND Floor mirror - black 15 3/4x65 3/4 \"",
+    "kind": "mirror",
+    "price": 99.99,
+    "dims": {
+      "w": 40,
+      "d": 45.1,
+      "h": 167
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/karmsund-floor-mirror-black__0633525_pe695899_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:53.266Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "80489322",
+    "url": "https://www.ikea.com/us/en/p/tonstad-nightstand-oak-veneer-80489322/",
+    "id": "live-ikea-80489322",
+    "name": "TONSTAD Nightstand - oak veneer 15 3/4x15 3/4x23 1/4 \"",
+    "kind": "nightstand",
+    "price": 149.99,
+    "dims": {
+      "w": 40,
+      "d": 40,
+      "h": 59.1
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/tonstad-nightstand-oak-veneer__1247217_pe922597_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:54.454Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10576191",
+    "url": "https://www.ikea.com/us/en/p/hemnes-8-drawer-dresser-white-stain-10576191/",
+    "id": "live-ikea-10576191",
+    "name": "HEMNES 8-drawer dresser - white stain 63x19 5/8x37 3/4 \"",
+    "kind": "dresser",
+    "price": 449.99,
+    "dims": {
+      "w": 160,
+      "d": 49.8,
+      "h": 95.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/hemnes-8-drawer-dresser-white-stain__1151400_pe886164_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:54.375Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30628797",
+    "url": "https://www.ikea.com/us/en/p/kompishaeng-floor-mirror-pine-30628797/",
+    "id": "live-ikea-30628797",
+    "name": "KOMPISHÄNG Floor mirror - pine 15 \"",
+    "kind": "mirror",
+    "price": 179.99,
+    "dims": {
+      "w": 38.1,
+      "d": 38.1,
+      "h": 185.1
+    },
+    "color": "#D8B983",
+    "wood": "#D8B983",
+    "colorName": "pine",
+    "styles": [
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/kompishaeng-floor-mirror-pine__1508206_pe1009460_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:54.626Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30553240",
+    "url": "https://www.ikea.com/us/en/p/mullsjoe-desk-oak-veneer-30553240/",
+    "id": "live-ikea-30553240",
+    "name": "MULLSJÖ Desk - oak veneer 53 1/8x27 1/2 \"",
+    "kind": "desk",
+    "price": 299.99,
+    "dims": {
+      "w": 134.9,
+      "d": 69.9,
+      "h": 75.9
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "oak",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/mullsjoe-desk-oak-veneer__1351177_pe951915_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:57.081Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "70593786",
+    "url": "https://www.ikea.com/us/en/p/stockholm-2025-chair-oak-rattan-70593786/",
+    "id": "live-ikea-70593786",
+    "name": "STOCKHOLM 2025 Chair - oak/rattan",
+    "kind": "chair",
+    "price": 200,
+    "dims": {
+      "w": 47,
+      "d": 45.1,
+      "h": 80
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "beige, brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "coastal",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stockholm-2025-chair-oak-rattan__1370461_pe958726_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:57.151Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "69581548",
+    "url": "https://www.ikea.com/us/en/p/billy-oxberg-bookcase-white-glass-s69581548/",
+    "id": "live-ikea-69581548",
+    "name": "BILLY / OXBERG Bookcase - white/glass 63x11 3/4x79 1/2 \"",
+    "kind": "shelf",
+    "price": 358,
+    "dims": {
+      "w": 160,
+      "d": 29.8,
+      "h": 201.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/billy-oxberg-bookcase-white-glass__1602130_pe1043222_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:57.305Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30213076",
+    "url": "https://www.ikea.com/us/en/p/micke-desk-white-30213076/",
+    "id": "live-ikea-30213076",
+    "name": "MICKE Desk - white 28 3/4x19 5/8 \"",
+    "kind": "desk",
+    "price": 69.99,
+    "dims": {
+      "w": 73,
+      "d": 49.8,
+      "h": 74.9
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/micke-desk-white__0736022_pe740349_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:56.895Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "30605423",
+    "url": "https://www.ikea.com/us/en/p/sandsberg-chair-black-30605423/",
+    "id": "live-ikea-30605423",
+    "name": "SANDSBERG Chair - black",
+    "kind": "chair",
+    "price": 15,
+    "dims": {
+      "w": 39.1,
+      "d": 47,
+      "h": 77.2
+    },
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/sandsberg-chair-black__1390732_pe965553_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:57.376Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10522037",
+    "url": "https://www.ikea.com/us/en/p/billy-bookcase-white-10522037/",
+    "id": "live-ikea-10522037",
+    "name": "BILLY Bookcase - white 15 3/4x11x41 3/4 \"",
+    "kind": "shelf",
+    "price": 39,
+    "dims": {
+      "w": 40,
+      "d": 27.9,
+      "h": 106
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/billy-bookcase-white__1590288_pe1038927_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:57.935Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10606273",
+    "url": "https://www.ikea.com/us/en/p/lisabo-desk-ash-veneer-10606273/",
+    "id": "live-ikea-10606273",
+    "name": "LISABO Desk - ash veneer 50 3/8x25 5/8 \"",
+    "kind": "desk",
+    "price": 279.99,
+    "dims": {
+      "w": 128,
+      "d": 65.1,
+      "h": 74
+    },
+    "color": "#BEB4A7",
+    "wood": "#B59570",
+    "colorName": "",
+    "styles": [],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/lisabo-desk-ash-veneer__1487203_pe1002710_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:58.450Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "69515129",
+    "url": "https://www.ikea.com/us/en/p/marenaes-chair-with-armrests-black-gunnared-beige-s69515129/",
+    "id": "live-ikea-69515129",
+    "name": "MÅRENÄS Chair with armrests - black/Gunnared beige",
+    "kind": "chair",
+    "price": 185,
+    "dims": {
+      "w": 59.1,
+      "d": 55.9,
+      "h": 81
+    },
+    "color": "#D5C4B0",
+    "wood": "#262626",
+    "colorName": "beige, black",
+    "styles": [
+      "minimal",
+      "japandi",
+      "industrial"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/marenaes-chair-with-armrests-black-gunnared-beige__1182861_pe897321_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:58.576Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "40596159",
+    "url": "https://www.ikea.com/us/en/p/hemnes-bookcase-gray-green-light-brown-stained-40596159/",
+    "id": "live-ikea-40596159",
+    "name": "HEMNES Bookcase - gray-green/light brown stained 35 3/8x77 1/2 \"",
+    "kind": "shelf",
+    "price": 349,
+    "dims": {
+      "w": 89.9,
+      "d": 37.1,
+      "h": 196.9
+    },
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "brown",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/hemnes-bookcase-gray-green-light-brown-stained__1590305_pe1038944_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:15:58.668Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "70563237",
+    "url": "https://www.ikea.com/us/en/p/skansnaes-extendable-table-brown-beech-veneer-70563237/",
+    "id": "live-ikea-70563237",
+    "name": "SKANSNÄS Extendable table - brown beech/veneer 45 1/4/66 7/8 \"",
+    "kind": "dtable",
+    "price": 799.99,
+    "dims": {
+      "w": 114.9,
+      "d": 114.9,
+      "h": 74.9
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige, brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/skansnaes-extendable-table-brown-beech-veneer__1262371_pe927057_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:01.438Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90586638",
+    "url": "https://www.ikea.com/us/en/p/stockholm-2025-tv-unit-with-sliding-doors-oak-veneer-90586638/",
+    "id": "live-ikea-90586638",
+    "name": "STOCKHOLM 2025 TV unit with sliding doors - oak veneer 70 3/8x16 1/2x22 1/8 \"",
+    "kind": "media",
+    "price": 499.99,
+    "dims": {
+      "w": 178.8,
+      "d": 41.9,
+      "h": 56.2
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/stockholm-2025-tv-unit-with-sliding-doors-oak-veneer__1397700_pe967721_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:01.642Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "70524707",
+    "url": "https://www.ikea.com/us/en/p/toernbaer-plant-pot-banana-fiber-handmade-70524707/",
+    "id": "live-ikea-70524707",
+    "name": "TÖRNBÄR Plant pot - banana fiber handmade 12 ½ \"",
+    "kind": "plant",
+    "price": 49.99,
+    "dims": {
+      "w": 36.8,
+      "d": 36.8,
+      "h": 34.9
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/toernbaer-plant-pot-banana-fiber-handmade__1093830_pe863218_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:01.684Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "29420393",
+    "url": "https://www.ikea.com/us/en/p/sandsberg-table-black-s29420393/",
+    "id": "live-ikea-29420393",
+    "name": "SANDSBERG Table - black 43 1/4x26 3/8 \"",
+    "kind": "dtable",
+    "price": 69.99,
+    "dims": {
+      "w": 109.9,
+      "d": 67,
+      "h": 74.9
+    },
+    "color": "#875F43",
+    "wood": "#262626",
+    "colorName": "brown, black",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "industrial",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/sandsberg-table-black__1074348_pe856162_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:01.372Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "00566060",
+    "url": "https://www.ikea.com/us/en/p/lack-tv-unit-black-brown-00566060/",
+    "id": "live-ikea-00566060",
+    "name": "LACK TV unit - black-brown 47 1/4x13 3/4x14 1/8 \"",
+    "kind": "media",
+    "price": 54.99,
+    "dims": {
+      "w": 120,
+      "d": 34.9,
+      "h": 35.9
+    },
+    "color": "#362C25",
+    "wood": "#262626",
+    "colorName": "brown, black",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "industrial",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/lack-tv-unit-black-brown__0955258_pe803699_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:01.552Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "70454813",
+    "url": "https://www.ikea.com/us/en/p/foerenlig-plant-pot-indoor-outdoor-white-70454813/",
+    "id": "live-ikea-70454813",
+    "name": "FÖRENLIG Plant pot - indoor/outdoor white 3 ½ \"",
+    "kind": "plant",
+    "price": 3.99,
+    "dims": {
+      "w": 10.2,
+      "d": 10.2,
+      "h": 10.2
+    },
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "white",
+    "styles": [
+      "minimal",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/foerenlig-plant-pot-indoor-outdoor-white__0817560_pe774238_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:02.800Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "60412885",
+    "url": "https://www.ikea.com/us/en/p/moerbylanga-table-oak-veneer-brown-stained-60412885/",
+    "id": "live-ikea-60412885",
+    "name": "MÖRBYLÅNGA Table - oak veneer brown stained 57 1/8 \"",
+    "kind": "dtable",
+    "price": 799.99,
+    "dims": {
+      "w": 145.1,
+      "d": 145.1,
+      "h": 74.9
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/moerbylanga-table-oak-veneer-brown-stained__0737109_pe740887_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:03.346Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "50562026",
+    "url": "https://www.ikea.com/us/en/p/tonstad-tv-unit-brown-stained-oak-veneer-50562026/",
+    "id": "live-ikea-50562026",
+    "name": "TONSTAD TV unit - brown stained oak veneer 70 1/4x14 5/8x21 5/8 \"",
+    "kind": "media",
+    "price": 449.99,
+    "dims": {
+      "w": 178.4,
+      "d": 37.1,
+      "h": 54.9
+    },
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "beige, brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/tonstad-tv-unit-brown-stained-oak-veneer__1328114_pe944673_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:02.891Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "00591738",
+    "url": "https://www.ikea.com/us/en/p/koersbaersbjoerk-plant-pot-light-grey-beige-00591738/",
+    "id": "live-ikea-00591738",
+    "name": "KÖRSBÄRSBJÖRK Plant pot - light grey-beige 12 ½ \"",
+    "kind": "plant",
+    "price": 44.99,
+    "dims": {
+      "w": 36.8,
+      "d": 36.8,
+      "h": 33
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige, gray",
+    "styles": [
+      "minimal",
+      "japandi"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/koersbaersbjoerk-plant-pot-light-grey-beige__1374632_pe960128_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:03.047Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "10434309",
+    "url": "https://www.ikea.com/us/en/p/gamlehult-ottoman-with-storage-rattan-anthracite-10434309/",
+    "id": "live-ikea-10434309",
+    "name": "GAMLEHULT Ottoman with storage - rattan/anthracite",
+    "kind": "pouf",
+    "price": 99.99,
+    "dims": {
+      "w": 61.9,
+      "d": 61.9,
+      "h": 35.9
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige, gray",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/gamlehult-ottoman-with-storage-rattan-anthracite__0672903_pe716940_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:06.100Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "20629679",
+    "url": "https://www.ikea.com/us/en/p/kjuge-pouf-with-storage-vissle-deep-green-20629679/",
+    "id": "live-ikea-20629679",
+    "name": "KJUGE Pouf with storage - Vissle deep green",
+    "kind": "pouf",
+    "price": 12.99,
+    "dims": {
+      "w": 38.1,
+      "d": 38.1,
+      "h": 33
+    },
+    "color": "#617557",
+    "wood": "#B59570",
+    "colorName": "green",
+    "styles": [
+      "midcentury"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/kjuge-pouf-with-storage-vissle-deep-green__1489827_pe1003974_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:06.346Z"
+  },
+  {
+    "store": "ikea",
+    "sku": "90512666",
+    "url": "https://www.ikea.com/us/en/p/tolkning-pouf-with-storage-handmade-rattan-90512666/",
+    "id": "live-ikea-90512666",
+    "name": "TOLKNING Pouf with storage - handmade rattan",
+    "kind": "pouf",
+    "price": 99.99,
+    "dims": {
+      "w": 49.8,
+      "d": 49.8,
+      "h": 41
+    },
+    "color": "#D5C4B0",
+    "wood": "#B59570",
+    "colorName": "beige",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "coastal"
+    ],
+    "variant": "",
+    "sample": false,
+    "image": "https://www.ikea.com/us/en/images/products/tolkning-pouf-with-storage-handmade-rattan__1098697_pe865490_s5.jpg",
+    "availability": "in_stock",
+    "verifiedAt": "2026-12-12T19:16:06.315Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/boho-seagrass-wood-coffee-table",
+    "id": "live-nathan-41165764362326",
+    "sku": "36901",
+    "variantId": "41165764362326",
+    "name": "Boho Seagrass & Wood Coffee Table",
+    "kind": "coffee",
+    "price": 269.99,
+    "dims": {
+      "w": 116.6,
+      "d": 60.5,
+      "h": 46
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/36901-HERO_027184f3-294f-4b2d-8661-be209534c91f.jpg?v=1722578634",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Brushed Light Brown-Seagrass",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:01.690Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/bohemian-boucle-accent-chair-with-arm-cream-boucle",
+    "id": "live-nathan-42307355213910",
+    "sku": "22520",
+    "variantId": "42307355213910",
+    "name": "Bohemian Boucle Accent Chair with Arm Cream Boucle",
+    "kind": "armchair",
+    "price": 379.99,
+    "dims": {
+      "w": 70.6,
+      "d": 76.2,
+      "h": 76.5
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/22520-HERO.jpg?v=1747308248",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Cream Boucle-Light Brown",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:01.394Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/arched-tv-stand-or-media-console-cabinet-light-brown",
+    "id": "live-nathan-43363215573078",
+    "sku": "75120",
+    "variantId": "43363215573078",
+    "name": "Arched TV Stand or Media Console Cabinet Warm Oak",
+    "kind": "media",
+    "price": 259.99,
+    "dims": {
+      "w": 124.7,
+      "d": 39.9,
+      "h": 62.5
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/75120-HERO-updated.jpg?v=1764124141",
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "Warm Oak",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury"
+    ],
+    "variant": "arch",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:28:59.023Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/asher-coffee-table-glass-top-wood-finish",
+    "id": "live-nathan-40110878294102",
+    "sku": "31202",
+    "variantId": "40110878294102",
+    "name": "Glass Top Modern Coffee Table Walnut",
+    "kind": "coffee",
+    "price": 139.99,
+    "dims": {
+      "w": 100.1,
+      "d": 51.6,
+      "h": 46
+    },
+    "image": "https://nathanjames.com/cdn/shop/products/31202-IMG2.jpg?v=1722625946&width=1024",
+    "color": "#76543E",
+    "wood": "#76543E",
+    "colorName": "Walnut-Matte Black",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "industrial"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:07.816Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/hudson-living-room-chair-natural-flax",
+    "id": "live-nathan-40186099925078",
+    "sku": "25201",
+    "variantId": "40186099925078",
+    "name": "Wood & Faux Leather Upholstered Accent Chair",
+    "kind": "armchair",
+    "price": 159.99,
+    "dims": {
+      "w": 67.3,
+      "d": 65.5,
+      "h": 75.9
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/25201-HERO_2026.jpg?v=1789644290",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Brushed Light Brown-Flax-Chestnut",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "upholstered",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:01.485Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/metal-and-rattan-tv-stand-console-for-tvs-55-65-light-oak",
+    "id": "live-nathan-43879169097814",
+    "sku": "71301-2",
+    "variantId": "43879169097814",
+    "name": "Metal and Rattan TV Stand Console for TVs up to 65\" Light Oak",
+    "kind": "media",
+    "price": 499.98,
+    "dims": {
+      "w": 160,
+      "d": 39.6,
+      "h": 80.8
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/71301-2-HERO_90631516-0159-4e70-a9bf-b3d7802afa24.jpg?v=1735598085",
+    "color": "#C3A16B",
+    "wood": "#C3A16B",
+    "colorName": "Light Oak-Synthetic Rattan-Matte Black",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:01.611Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/modern-rustic-wood-square-coffee-table-light-brown",
+    "id": "live-nathan-43939726032982",
+    "sku": "31210",
+    "variantId": "43939726032982",
+    "name": "Modern Rustic Wood Square Coffee Table Light Brown",
+    "kind": "coffee",
+    "price": 89.99,
+    "dims": {
+      "w": 82.8,
+      "d": 82.8,
+      "h": 42.9
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/31210-HERO_1.jpg?v=1775638306",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Light Brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:04.418Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/boucle-fabric-metal-accent-chair",
+    "id": "live-nathan-40294709690454",
+    "sku": "24702",
+    "variantId": "40294709690454",
+    "name": "Boucle Fabric & Metal Accent Chair",
+    "kind": "armchair",
+    "price": 229.99,
+    "dims": {
+      "w": 71.4,
+      "d": 67.1,
+      "h": 72.9
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/products/24702-HERO.jpg?v=1696022178",
+    "color": "#875F43",
+    "wood": "#262626",
+    "colorName": "Cream Boucle-Distressed Medium Brown-Matte Black",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "industrial",
+      "classic"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:02.053Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/glass-tv-stand-console-cabinet-with-doors-for-55-65-tvs",
+    "id": "live-nathan-43859170394198",
+    "sku": "31310-2",
+    "variantId": "43859170394198",
+    "name": "Glass TV Stand Console Cabinet with Doors for TVs up to 65\"",
+    "kind": "media",
+    "price": 739.98,
+    "dims": {
+      "w": 188,
+      "d": 39.9,
+      "h": 80
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/31310-2-LS_18b4f003-8a1b-4a8c-b9c2-5b0321a967fe.jpg?v=1770015171",
+    "color": "#C3A16B",
+    "wood": "#262626",
+    "colorName": "Matte Black-Light Oak",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "industrial"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:05.089Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/mid-century-arched-door-bookshelf-brown",
+    "id": "live-nathan-41608875671638",
+    "sku": "68201",
+    "variantId": "41608875671638",
+    "name": "Mid-Century Arched Door Bookshelf with Doors Light Brown",
+    "kind": "shelf",
+    "price": 499.99,
+    "dims": {
+      "w": 85.3,
+      "d": 42.7,
+      "h": 181.1
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/68201-HERO_1.jpg?v=1784710280",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Light Brown",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "arch",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:18.502Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/daisy-desk-4-drawer-white-gold-finish",
+    "id": "live-nathan-40110879014998",
+    "sku": "54001",
+    "variantId": "40110879014998",
+    "name": "Mid-Century Modern Vanity Desk with Drawers",
+    "kind": "desk",
+    "price": 119.99,
+    "dims": {
+      "w": 106.9,
+      "d": 48.5,
+      "h": 81.5
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/54001-HERO-0b59f805-13a4-4aff-889c-24a8dd0f3cc4-_1.jpg?v=1684423173",
+    "color": "#EDEBE6",
+    "wood": "#B59570",
+    "colorName": "Matte White-Gold",
+    "styles": [
+      "minimal",
+      "midcentury",
+      "coastal"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:21.217Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/wood-faux-leather-dining-chair-light-brown",
+    "id": "live-nathan-40526020313174",
+    "sku": "24202",
+    "variantId": "40526020313174",
+    "name": "Wood & Faux Suede Dining Chair Light Brown",
+    "kind": "chair",
+    "price": 149.99,
+    "dims": {
+      "w": 49.5,
+      "d": 53.3,
+      "h": 84.1
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/24202-HERO_e9611bdb-6f92-40e6-a4ab-bd1b08182616.jpg?v=1703600796",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Brushed Light Brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:21.020Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/modern-upholstered-fabric-dining-chair-oat",
+    "id": "live-nathan-51566292041814",
+    "sku": "24401",
+    "variantId": "51566292041814",
+    "name": "Modern Upholstered Fabric Dining Chair Oat",
+    "kind": "chair",
+    "price": 299.99,
+    "dims": {
+      "w": 44.5,
+      "d": 45,
+      "h": 48
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/24401-HERO.jpg?v=1796976326",
+    "color": "#262626",
+    "wood": "#262626",
+    "colorName": "Oat Weave-Matte Black",
+    "styles": [
+      "minimal",
+      "industrial"
+    ],
+    "variant": "upholstered",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:19.727Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/mid-century-arched-door-bookshelf-black",
+    "id": "live-nathan-41619095945302",
+    "sku": "68202",
+    "variantId": "41619095945302",
+    "name": "Mid-Century Arched Door Bookshelf with Doors Black",
+    "kind": "shelf",
+    "price": 499.99,
+    "dims": {
+      "w": 85.3,
+      "d": 42.7,
+      "h": 181.1
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/68202-HERO1_1.jpg?v=1784710257",
+    "color": "#C3A16B",
+    "wood": "#262626",
+    "colorName": "Black Oak",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "industrial"
+    ],
+    "variant": "arch",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:19.742Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/mid-century-modern-2-drawer-solid-wood-nightstand-light-brown",
+    "id": "live-nathan-42375123009622",
+    "sku": "32732",
+    "variantId": "42375123009622",
+    "name": "Mid-Century Modern Wood Nightstand Light Brown",
+    "kind": "nightstand",
+    "price": 239.99,
+    "dims": {
+      "w": 55.9,
+      "d": 39.9,
+      "h": 61
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/32732-HERO.jpg?v=1749635121",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Light Brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:27.043Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/wooden-modern-3-drawer-dresser-or-oversized-nightstand-light-brown",
+    "id": "live-nathan-45274540638294",
+    "sku": "31430",
+    "variantId": "45274540638294",
+    "name": "Wooden Modern 3-Drawer Dresser Light Brown",
+    "kind": "dresser",
+    "price": 599.99,
+    "dims": {
+      "w": 71.1,
+      "d": 28.6,
+      "h": 13
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/31430-HERO_4cc38869-9b34-4d1b-9421-78e103caf605.jpg?v=1783087054",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Light Brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:27.046Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/andrew-end-table-2-drawer-wood-rattan-finish",
+    "id": "live-nathan-40110789722198",
+    "sku": "33401",
+    "variantId": "40110789722198",
+    "name": "Wood & Rattan 2-Drawer Nightstand Black",
+    "kind": "nightstand",
+    "price": 59.99,
+    "dims": {
+      "w": 47,
+      "d": 35.8,
+      "h": 59.9
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/33401-AndrewSideTable-RoomDesign-16.jpg?v=1703107547",
+    "color": "#BA8151",
+    "wood": "#262626",
+    "colorName": "Matte Black-Rattan-Gold",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:29.247Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/rattan-wood-metal-3-drawer-dresser-white",
+    "id": "live-nathan-41297613750358",
+    "sku": "71313",
+    "variantId": "41297613750358",
+    "name": "Rattan, Wood & Metal 3-Drawer Dresser White",
+    "kind": "dresser",
+    "price": 349.99,
+    "dims": {
+      "w": 94.5,
+      "d": 42.9,
+      "h": 86.4
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/71313-HERO.jpg?v=1715792298",
+    "color": "#BA8151",
+    "wood": "#B59570",
+    "colorName": "White",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "industrial",
+      "coastal"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:29.685Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/wooden-bedside-table-with-drawers-and-solid-wood-legs-light-brown",
+    "id": "live-nathan-43828007567446",
+    "sku": "32770",
+    "variantId": "43828007567446",
+    "name": "Wooden Bedside Table with Drawers and Solid Wood Legs Light Brown",
+    "kind": "nightstand",
+    "price": 249.99,
+    "dims": {
+      "w": 55.9,
+      "d": 39.9,
+      "h": 56.4
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/32770-HERO.jpg?v=1768895261",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Light Brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:29.461Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/mid-century-modern-wood-stackable-3-drawer-dresser-brown",
+    "id": "live-nathan-48916022165590",
+    "sku": "71230-3x1",
+    "variantId": "48916022165590",
+    "name": "Mid-Century Modern Wood Stackable 3-Drawer Dresser Brown",
+    "kind": "dresser",
+    "price": 649.99,
+    "dims": {
+      "w": 71.9,
+      "d": 29,
+      "h": 12.2
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/71230-3x1-HERO_1.jpg?v=1790233265",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Light Brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "classic"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:27.829Z"
+  },
+  {
+    "store": "nathan",
+    "url": "https://nathanjames.com/products/bohemian-natural-wood-rattan-dining-table-light-brown",
+    "id": "live-nathan-42913965277270",
+    "sku": "41301",
+    "variantId": "42913965277270",
+    "name": "Bohemian Natural Wood & Rattan Dining Table Light Brown",
+    "kind": "dtable",
+    "price": 219.99,
+    "dims": {
+      "w": 177.8,
+      "d": 80,
+      "h": 76.2
+    },
+    "image": "https://cdn.shopify.com/s/files/1/2179/1185/files/41301-HERO.jpg?v=1756271902",
+    "color": "#875F43",
+    "wood": "#B59570",
+    "colorName": "Light Brown",
+    "styles": [
+      "minimal",
+      "japandi",
+      "midcentury",
+      "coastal",
+      "classic"
+    ],
+    "variant": "",
+    "availability": "in_stock",
+    "sample": false,
+    "verifiedAt": "2026-12-12T19:29:37.070Z"
+  }
+]

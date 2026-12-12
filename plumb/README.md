@@ -1,94 +1,60 @@
 # Plumb
 
-Photograph your room. String agents search the furniture stores you shop against your style, colors, budget and ZIP. Place true-to-size 3D pieces in the photo, watch the budget on a tape measure, and have String place every order at once.
+Plumb helps someone furnishing a first apartment choose a room layout they can afford and take the exact pieces to a retailer. The browser handles the room scan and 3D workspace. Netlify Functions handle account access, optional AI edits, product discovery and supervised retailer carts.
 
-*Measure twice. Buy once.*
+## Demo
 
-## Run it
+1. Use **Try a home office**. This starts with a 5.4 × 4.3 m example, a $900 cap, and three Nathan James items. Change the layout or drag a piece. Use **Compare** to see what changed.
+2. Open **Review carts**. Guests can load the pieces at the retailer using a direct link. Signed-in shoppers can choose **Add all to retailer carts** for a fresh price and stock check in a temporary String browser. Check the returned item status. Only the retailer can take an order.
+3. For a custom room, select a style, budget, stores, ZIP, quantities and delivery window. Enter dimensions or take a photo of each wall in clockwise order. **Test a four-photo scan** uses rendered images. Mobile cameras require HTTPS or localhost.
+4. In **Designs**, try “Keep the sofa and spend $200 less”. **My rooms** saves snapshots, and **Shopping list** can track up to six products for 30 days.
 
-```
-npm install
+## Local development
+
+Use Node 22.12+ or 24. Run from the repository root.
+
+```sh
+cd plumb
+npm ci
+cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:5173. Use **Try the sample room** for a ready-fitted room, or upload or take a photo.
+In `.env.local`, enable `PLUMB_LOCAL_AUTH=1` to show a test code on HTTP localhost. Supply a private `STRING_API_KEY` for live requests. The deployment's existing `STRING_KEY` is also supported. Restart Vite after changes. Never use a VITE-prefixed variable for credentials. Development data lives under the local user's home folder. Both the Vite dev server and preview bind their API to loopback hosts. Without credentials you can still design from saved products.
 
-`npm run build` writes a static site to `dist/` (it uses relative paths, so it can be hosted anywhere).
+## Deploy
 
-## Room scan: four photos to a measured room model
+The root `netlify.toml` builds from `plumb`, publishes `dist`, bundles the API at `/api/*` and runs a scheduled price check at minute 17 each hour. The production site is [plumb-0zde.netlify.app](https://plumb-0zde.netlify.app). Point Git deployments at a branch containing this configuration. Earlier versions on the original branch lack these handlers.
 
-Plumb assumes the room is a box and measures it. You stand near the middle and take one photo of each wall, turning right each time. Use the in-app camera, or upload up to eight photos (JPEG, PNG or HEIC) and say which wall each one shows.
+- Enable Netlify Identity, email registration, and email confirmation. The deployed app verifies the Netlify user on each private request. Netlify Blobs stores snapshots, saved price lists and request counters. To use email codes instead, provide a random `PLUMB_AUTH_SECRET` of at least 32 characters, `RESEND_API_KEY`, and a verified `PLUMB_EMAIL_FROM` in the Functions environment. The two methods keep separate accounts.
+- Set `STRING_API_KEY` or `STRING_KEY` for Functions. The server restricts product destinations, verifies variants and limits requests per user. Nathan James uses String's HTTPS browser controls. IKEA and Article use CDP by default. Choose `PLUMB_CART_TRANSPORT=http` for HTTPS instead. Retailers can block automated access. An unverified cart stays marked incomplete. Avoid signing in, entering personal information or paying inside a remote view.
+- The optional AI editor uses `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `PLUMB_MODEL` from the server environment or Netlify AI Gateway. It interprets edits only. A local parser handles common requests and the layout solver checks products, budget and space. No model is allowed to set a product price or order an item.
+- Check `/api/status` after a deploy. It reports enabled capabilities without credentials. Redeploy after changing environment variables. Protect your project secrets and monitor credit use.
+- The scheduler checks at most two due watchlists per invocation. Each list is eligible once a day. The results are shown in the app. No background orders or emails are sent by the watchlist.
 
-On the device, for each photo:
-1. **Depth.** Depth Anything V2 Small (27 MB) estimates relative depth.
-2. **Surfaces and objects.** SegFormer-B4 trained on ADE20K (68 MB) labels every pixel: wall, floor, ceiling, window, door, shelf, desk, sofa, screen and so on. A person or blanket on a seat counts as part of the seat.
-3. **Lens and tilt.** Straight lines in all the photos (shelf edges, mullions, door frames) are fitted to three room axes, which gives one lens angle for the whole scan, plus each photo's tilt, roll and how far it is turned off square. On the test room this read 87°, the iPhone 0.5× lens. The motion sensor's tilt wins when there is one.
-4. **Room box.** Each wall's distance comes from where the floor meets it (the skirting line), which is pure geometry from phone height and tilt. The walls each photo sees are solved together with where each photo was taken from, in a robust least-squares fit, so one bad reading (an open doorway, a mirror) is discounted instead of dragging a camera across the room.
-5. **Wall orthophotos.** Each facing wall is resampled into a straight-on image at 2 cm per pixel. Shelf boards, wall rails, floating desks, drawer units, books, the screen and window or partition bars are measured from that image.
-6. **Scale.** Every length the scan measures scales with the phone height, so the scale comes from things of standard size. A desk top (73.5 cm), a kitchen worktop (91 cm), a door's frame top (about 2.10 m), a ceiling actually seen (about 2.55 m, a weak cue) and the phone height itself (default 1.5 m for uploads) are combined in log space, each weighted by how standard it is. A cue that disagrees with the rest is down-weighted. The toolbar says which cue set the scale.
-   **Exact scale:** turn on Measure, click the two ends of anything you know (a wall, a door's width, a bed), and type its real length. The whole room rescales to match, which makes it 1:1 to the accuracy of that one measurement. Typing a phone height you measured does the same.
-7. **Furniture.** Measured in 3D, clamped to real-world sizes, pushed back against a nearby wall and turned to face into the room. Pieces seen only at the photo's edge count for less.
+## Bilt staging
 
-The model is low-poly and architectural:
-- shelving systems with their measured boards, rails, desks and drawers;
-- glazing with the bars where the photo has them; a plain door stays a door;
-- simple parametric stand-ins for sofas, armchairs, tables, plants and lamps;
-- flat colors taken from the photos.
+The **Bilt agent card** is an interactive pitch. Its limit controls the current cart review. The points and proposed AI-provider match are illustrations. No credit line, reward, partnership, or discount is issued. Plumb never submits a payment.
 
-Walls no photo measured are drawn faint and labelled as assumed. Furniture you buy renders in full color with schedule tags.
+The [Bilt Cart SDK](https://developers.bilt.com/docs/#cart-sdk) opens an existing partner check. Configure `BILT_CLIENT_ID`, `BILT_CLIENT_SECRET`, `BILT_LOOKUP_URL` and `BILT_WEBHOOK_PUBLIC_KEY` for a Bilt-approved staging merchant. Register `/api/bilt/webhook`. The web app tests session creation and discards the mobile handoff token. A retail product URL cannot resolve a Bilt check.
 
-Checked against the four-photo test room (a study with shelving on three walls, a steel and glass partition and a window wall): the room comes out 6.2 × 4.9 m with a 3.05 m ceiling. Desk tops measure 73 to 75 cm, and all three shelving walls, the partition grid, the screen and the window wall land on the right walls. On the rendered sample room the lens reads 60°, which is correct. Known gaps: rugs the segmenter calls floor, roller shades, and small side tables. The prompt is `../PROMPT-POLY.md`. The camera needs https or localhost.
+The [hosted Checkout SDK](https://developers.bilt.com/docs/#checkout-sdk) accepts a priced list. Configure a staging client with self-contained hosted checkout capability, `BILT_CHECKOUT_CLIENT_ID`, `BILT_CHECKOUT_CLIENT_SECRET` and `BILT_CHECKOUT_WEBHOOK_PUBLIC_KEY`. Register `/api/bilt/hosted-webhook` and the site as a return destination. The **Bilt sandbox** appears only for configured flows. Web checkout requires saved product IDs and unchanged snapshot prices. Bilt receives merchandise amounts only. Use test cards only. Verified Ed25519 events are deduplicated and stored separately from retail carts. Neither flow fulfills an order.
 
-## Benchmark: real rooms
+## Accuracy and privacy
 
-`src/dev/bench.js` cuts CC0 360° panoramas of 22 real rooms (Poly Haven, in `public/dev-scan/pano/`, left out of the build) into the 4-photo scan: a phone lens between 60° and 88°, a 7-15° downward tilt and a few degrees of hand-held yaw error per photo. Every view comes from one spot, so the lens, the tilt and the camera positions are known exactly. In the browser console:
+The room is a rectangular estimate. Depth Anything V2 Small and SegFormer-B4 run locally using ONNX Runtime. The first scan downloads roughly 95 MB of weights plus WebAssembly. Verify a known length with **Measure** before relying on the result. A floor-plan search sends the entered address to String on request. Check the unit and the named room before using dimensions. The address field is excluded from project saves.
 
-```js
-B = await import('/src/dev/bench.js')
-await B.runAll()            // reads every room once (about a minute each), cached in IndexedDB
-B.scoreAll()                // lens, tilt and yaw errors, camera drift, sizes, scale cues per room
-await B.compare(B.solve(__bench.hotel_room.set))
+Photo analysis happens on device. The active project is cached in session storage. Explicitly saving a room may upload the photos to your private account. Large projects omit the original images. Delete saved projects in My rooms. Catalog images can load from the retailer. Dimensions drive procedural furniture models unless an approved, self-contained GLB is supplied. Renderings are approximations.
+
+The saved catalog contains 68 public listings checked on December 12, 2026. Store prices and availability can change. Tax and shipping are estimates. Strict delivery rejects products missing a matching ZIP and dated quote. Always check the retailer before paying. Style photographs use images.unsplash.com with the photo IDs in `src/components/Studio.jsx`.
+
+## Checks
+
+```sh
+npm run build
+CHROMIUM_PATH=/path/to/chromium npm test
+CHROMIUM_PATH=/path/to/chromium npm run smoke
+PLUMB_TEST_URL=https://plumb-0zde.netlify.app CHROMIUM_PATH=/path/to/chromium npm run smoke
 ```
 
-Rooms with two independent rulers (desk and door, or door and ceiling) agree within 1-5% on most rooms, and the scale implied across different rooms points to one camera height, as it should.
-
-## The flow
-
-1. **Photo.** Upload, take one on a phone, drop a file, or use the sample room.
-2. **Room read.** Plumb runs k-means on the photo locally to get the wall color, floor tone, light level and warmth. The read pre-fills the color palette and tints the 3D lighting to match the photo.
-3. **Fit floor.** Line the 50 cm grid up with your floor (camera height, tilt, lens) so pieces sit at true scale.
-4. **Brief.** Room, style, colors, budget, delivery ZIP, stores. These are the constraints String searches against.
-5. **Finds.** One String agent per store reports progress live. Each result comes ranked with plain reasons. The **suggested set** is the best piece per need, traded down and then up until it uses the budget well.
-6. **Room.** Drag a piece from Finds straight onto the floor where you want it, or use Place in room. Drag pieces on the floor. `R` / `Shift+R` rotates, the arrow keys nudge (`Shift` for bigger steps), `Delete` takes a piece out, `Esc` deselects, and the scroll wheel over the selected piece rotates it. Swap replaces a piece and keeps its spot. **Save image** downloads the furnished photo. **Clear furniture** takes out everything the scan found (walls, windows, doors and curtains stay) so you can furnish an empty room; **Restore furniture** puts it back.
-7. **Schedule.** An FF&E schedule: tags (SO-01, LT-01 and so on), source, dimensions, cost, delivery and estimated tax.
-8. **Checkout.** One order per store. String runs every checkout in parallel and returns a PO number for each.
-
-Everything persists in localStorage, so a refresh loses nothing.
-
-## Connecting String
-
-All agent work goes through `src/lib/string.js`. Without configuration it runs in **demo mode**: the per-store agents are simulated against a bundled sample catalog (`src/lib/catalog.js`), and the UI says so.
-
-Status, checked 12 Dec 2026: Pipedream's String (string.com) is listed as no longer available, and Pipedream Workflows, which String agents ran on, are disabled. The adapter follows the Pipedream HTTP-trigger contract (JSON POST, CORS open, response via `$.respond()`, optional Bearer token), so any agent behind an HTTP endpoint that speaks the format below can drive Plumb.
-
-To use a live agent, point Plumb at its HTTP endpoint:
-
-```
-VITE_STRING_ENDPOINT=https://your-string-agent-trigger npm run dev
-```
-
-Plumb POSTs JSON:
-
-| Task | Request | Expected response |
-|---|---|---|
-| Search | `{ task: "furniture_search", brief: { room, styles[], colors[], budget, zip, stores[] } }` | `{ listings: [{ store, name, kind, price, color, dims: {w,d,h} (cm), url, styles? }] }` |
-| Checkout | `{ task: "furniture_checkout", orders: [{ store, lines[], total }], details: { name, street, unit, city, state, zip, email } }` | `{ orders: [{ store, po, status }] }` |
-
-`kind` is one of: sofa, armchair, coffee, side, rug, floorlamp, shelf, plant, media, bed, nightstand, dresser, mirror, desk, chair, dtable, pouf. Listings that come back from String are ranked, laid out and rendered exactly like the sample ones.
-
-## Notes
-
-- Sample listings are illustrative. The store names are real retailers, but the products and prices are not live.
-- No real card is collected. Checkout uses a clearly labelled demo card.
-- The 3D models are generated procedurally in three.js from each listing's dimensions and colors, so any listing String returns can be shown in the room with no 3D assets needed.
-- The design rules (palette, type, spacing, motion) are written at the top of `src/styles.css`. The original build prompt is in `../PROMPT.md`.
+The suite covers private storage, checkout failures, retail parsing, layout constraints, watchlist races and signed staging webhooks. Browser tests use local retailer fixtures. The smoke test checks desktop and mobile interaction without creating accounts or opening retailer links.

@@ -7,3 +7,12 @@ Thumbs.db
 
 # Private test photos of a real room: shared in the handoff zip, not on GitHub.
 plumb/public/dev-scan/[0-9].jpg
+
+.env*
+!.env.example
+.netlify/
+*.local
+
+# Per-machine Netlify tooling
+/.agents/skills/
+/.codex/
