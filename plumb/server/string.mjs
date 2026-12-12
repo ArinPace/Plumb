@@ -32,7 +32,7 @@ function serviceError(status, destination = false) {
 async function request(path, body, signal) {
   const key = (process.env.STRING_API_KEY || process.env.STRING_KEY)?.trim()
   if (!key) throw new Error('Set STRING_API_KEY on the server to enable live search')
-  const timeout = AbortSignal.timeout(11000)
+  const timeout = AbortSignal.timeout(body.url?.includes('wayfair.com') ? 20000 : 11000)
   const response = await fetch(BASE + path, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },

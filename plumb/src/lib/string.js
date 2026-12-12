@@ -43,7 +43,7 @@ export async function search(brief, read, onEvent, signal, live) {
     listings = groups.flat()
   } else {
     listings = collection
-    if (brief.stores.includes('article')) warnings.push('Use live search for Article.')
+    for(const id of ['article','wayfair']) if(brief.stores.includes(id)) warnings.push('Use live search for '+storeById[id].name+'.')
     for (const store of brief.stores) onEvent({ store, status: 'done', message: 'Stored listings' })
   }
   const ranked = rank(

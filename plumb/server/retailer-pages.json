@@ -1,0 +1,169 @@
+{
+  "desk": {
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/loon-peak-modern-minimalist-style-home-desk-w115617506.html",
+      "https://www.wayfair.com/furniture/pdp/latitude-run-walnut-rectangular-solid-wood-with-6-drawers-desk-w117543878.html"
+    ],
+    "article": [
+      "https://www.article.com/product/29849/kacey-51-desk-white-oak",
+      "https://www.article.com/product/31190/cooper-40-mini-desk-natural-oak",
+      "https://www.article.com/product/26902/baarlo-58-5-desk-black"
+    ]
+  },
+  "sofa": {
+    "article": [
+      "https://www.article.com/product/25533/landry-84-5-sofa-napa-white",
+      "https://www.article.com/product/22920/sitka-99-sofa-quartz-white",
+      "https://www.article.com/product/25799/rhett-84-sofa-harbor-gray"
+    ],
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/latitude-run-modern-tufted-sofa-with-rolled-accent-pillows-w118832656.html",
+      "https://www.wayfair.com/furniture/pdp/latitude-run-u-shape-sectional-sofa-couch-w117638769.html",
+      "https://www.wayfair.com/furniture/pdp/latitude-run-modern-chenille-sofa-upholstered-couch-w112764106.html"
+    ]
+  },
+  "chair": {
+    "article": [
+      "https://www.article.com/product/25375/sylvo-stackable-dining-chair-white-oak",
+      "https://www.article.com/product/25376/sylvo-stackable-dining-chair-walnut",
+      "https://www.article.com/product/30065/rus-dining-chair-white"
+    ],
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/latitude-run-dining-chair-w117455145.html",
+      "https://www.wayfair.com/furniture/pdp/latitude-run-dining-chair-w119451013.html",
+      "https://www.wayfair.com/furniture/pdp/rosecliff-heights-2-piece-dining-chair-solid-wood-frame-synthetic-cane-back-upholstered-seat-with-cushion-assembly-required-tools-included-2-frame-needed-w115167740.html"
+    ]
+  },
+  "shelf": {
+    "article": [
+      "https://www.article.com/product/24238/mysen-34-bookcase-tall-natural-oak",
+      "https://www.article.com/product/27107/faydra-34-5-bookcase-natural-ash",
+      "https://www.article.com/product/24239/mysen-34-bookcase-tall-walnut"
+    ],
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/ebern-designs-double-wide-standard-bookcase-w111172819.html",
+      "https://www.wayfair.com/furniture/pdp/latitude-run-classic-shaker-style-solid-wood-bookcase-w113145562.html",
+      "https://www.wayfair.com/furniture/pdp/gracie-oaks-709-h-x-9448-w-book-cabinet-storage-bookcase-set-w111450030.html"
+    ]
+  },
+  "bed": {
+    "article": [
+      "https://www.article.com/product/31362/nera-queen-low-profile-bed-walnut",
+      "https://www.article.com/product/32970/nera-queen-low-profile-bed-oak",
+      "https://www.article.com/product/25641/basi-full-bed-frame-oak"
+    ],
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/sleep-by-wayfair-7-steel-bed-frame-sleep-by-wayfair-w004536467.html",
+      "https://www.wayfair.com/furniture/pdp/alwyn-home-14-wire-grid-bed-frame-w004927446.html",
+      "https://www.wayfair.com/furniture/pdp/david-francis-furniture-16-standard-bed-frame-jwn10056.html"
+    ]
+  },
+  "rug": {
+    "article": [
+      "https://www.article.com/product/27523/haren-8-x-10-rug-sand",
+      "https://www.article.com/product/26024/sula-8-x-10-rug-dune",
+      "https://www.article.com/product/26279/sula-9-x-12-rug-dune"
+    ],
+    "wayfair": [
+      "https://www.wayfair.com/rugs/pdp/red-barrel-studio-8-x-10-oriental-style-style-area-rug-w117382530.html",
+      "https://www.wayfair.com/rugs/pdp/latitude-run-home-area-rugs-perfect-gifts-w113874678.html",
+      "https://www.wayfair.com/rugs/pdp/george-oliver-mid-century-abstract-shape-area-rug-carpet-flooring-for-retro-modern-home-w125429247.html"
+    ]
+  },
+  "coffee": {
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/heirloum-reclaimed-wood-coffee-table-hltm1134.html",
+      "https://www.wayfair.com/furniture/pdp/allmodern-duran-coffee-table-w002654092.html",
+      "https://www.wayfair.com/furniture/pdp/george-oliver-4724-solid-oak-coffee-table-mid-century-modern-2-tier-storage-natural-wood-finish-w118873124.html"
+    ],
+    "article": [
+      "https://www.article.com/product/29851/amoeba-42-5-coffee-table-white-oak",
+      "https://www.article.com/product/22239/lenia-53-5-oval-coffee-table-white-oak",
+      "https://www.article.com/product/27081/amoeba-35-5-round-coffee-table-white-oak"
+    ]
+  },
+  "armchair": {
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/latitude-run-modern-style-accent-chair-upholstered-tufted-detail-walnut-finish-wood-furniture-1pc-w119317260.html",
+      "https://www.wayfair.com/furniture/pdp/latitude-run-accent-chair-w117844259.html",
+      "https://www.wayfair.com/furniture/pdp/latitude-run-2303-wide-high-back-velvet-accent-chair-w119076309.html"
+    ],
+    "article": [
+      "https://www.article.com/product/25558/mod-35-lounge-chair-jay-gray",
+      "https://www.article.com/product/25557/mod-35-lounge-chair-blue-berry",
+      "https://www.article.com/product/19044/matrix-30-5-velvet-lounge-chair-cascadia-blue"
+    ]
+  },
+  "nightstand": {
+    "article": [
+      "https://www.article.com/product/29446/faydra-2-drawer-nightstand-walnut",
+      "https://www.article.com/product/25769/miila-2-drawer-nightstand-white-oak",
+      "https://www.article.com/product/29793/cassie-2-drawer-nightstand-natural-oak"
+    ],
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/latitude-run-wooden-nightstand-strong-trim-lines-bedroom-use-finish-3-drawers-with-charging-furniture-w116715631.html",
+      "https://www.wayfair.com/furniture/pdp/lark-manor-2-drawer-nightstand-mid-century-retro-bedside-table-with-classic-design-w111816732.html",
+      "https://www.wayfair.com/furniture/pdp/zipcode-design-halie-nightstand-w000305960.html"
+    ]
+  },
+  "dresser": {
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/latitude-run-6-drawer-dresser-rectangular-w118850424.html",
+      "https://www.wayfair.com/furniture/pdp/millwood-pines-white-roots-6-drawer-dresser-w125934036.html",
+      "https://www.wayfair.com/furniture/pdp/charlton-home-genai-100-solid-wood-6-drawer-double-dresser-w006113169.html"
+    ],
+    "article": [
+      "https://www.article.com/product/24440/faydra-6-drawer-double-dresser-natural-ash",
+      "https://www.article.com/product/24867/leif-6-drawer-double-dresser-white-oak",
+      "https://www.article.com/product/26845/leif-9-drawer-triple-dresser-smoked-oak"
+    ]
+  },
+  "dtable": {
+    "article": [
+      "https://www.article.com/product/31927/yarik-92-dining-table-natural-oak",
+      "https://www.article.com/product/27001/heidi-78-97-5-extendable-dining-table-walnut",
+      "https://www.article.com/product/26998/heidi-62-82-75-extendable-dining-table-white-oak"
+    ],
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/george-oliver-solid-wood-dining-table-w117038693.html",
+      "https://www.wayfair.com/furniture/pdp/17-stories-dining-table-w114508188.html",
+      "https://www.wayfair.com/furniture/pdp/latitude-run-asian-hardwood-constructed-walnut-dining-table-rounded-corners-and-tapered-legs-30-inches-high-3905-wide-mid-century-modern-influenced-solid-wood-wide-seats-6-w116004493.html"
+    ]
+  },
+  "side": {
+    "article": [
+      "https://www.article.com/product/23362/sporo-travertine-side-table-natural-oak",
+      "https://www.article.com/product/27437/moa-storage-side-table-walnut",
+      "https://www.article.com/product/30093/tovi-side-table-white-oak"
+    ],
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/17-stories-1949-inch-round-mdf-side-table-w119206655.html",
+      "https://www.wayfair.com/furniture/pdp/george-oliver-narrow-wooden-side-table-rectangular-living-room-table-beside-the-sofa-w117134922.html",
+      "https://www.wayfair.com/furniture/pdp/highland-dunes-white-rectangular-side-table-with-drawer-and-shelf-for-primary-living-area-skinny-footprint-stop-feature-made-from-one-shelf-main-function-w118455579.html"
+    ]
+  },
+  "floorlamp": {
+    "article": [
+      "https://www.article.com/product/2168/leap-floor-lamp-black",
+      "https://www.article.com/product/11499/lissom-floor-lamp-brass",
+      "https://www.article.com/product/27038/monroe-floor-lamp-black"
+    ],
+    "wayfair": [
+      "https://www.wayfair.com/lighting/pdp/hafner-62-floor-lamp-w004778938.html",
+      "https://www.wayfair.com/lighting/pdp/latitude-run-floor-lamp-w112047131.html",
+      "https://www.wayfair.com/lighting/pdp/latitude-run-floor-lamp-w112047121.html"
+    ]
+  },
+  "media": {
+    "wayfair": [
+      "https://www.wayfair.com/furniture/pdp/latitude-run-rectangle-extendable-tv-stand-up-to-100-tv-cabinet-media-cabinet-media-center-w111780560.html",
+      "https://www.wayfair.com/furniture/pdp/latitude-run-70-inch-tv-stand-heavy-duty-media-entertainment-center-with-cabinet-storage-open-shelves-golden-tapered-legs-and-honeycomb-design-space-for-electric-fireplace-adjustable-shelf-modern-w118544996.html",
+      "https://www.wayfair.com/furniture/pdp/latitude-run-tv-stand-for-tvs-up-to-65-w006997254.html"
+    ],
+    "article": [
+      "https://www.article.com/product/24769/judith-79-low-media-unit-white-oak",
+      "https://www.article.com/product/27281/nera-63-low-media-unit-oak",
+      "https://www.article.com/product/27292/liv-48-media-unit-walnut"
+    ]
+  }
+}

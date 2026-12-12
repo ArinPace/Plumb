@@ -45,7 +45,7 @@ function Price({ item }) {
 export default function Watch({ lines, user }) {
   const valid = lines
     .map((l) => l.product)
-    .filter((p) => p.verifiedAt && !p.sample && p.url && ['ikea', 'article', 'nathan'].includes(p.store))
+    .filter((p) => p.verifiedAt && !p.sample && p.url && ['ikea', 'article', 'nathan', 'wayfair'].includes(p.store))
   const unique = [
     ...new Map(valid.map(({ name, price, kind, url }) => [url, { name, price, kind, url }])).values(),
   ]

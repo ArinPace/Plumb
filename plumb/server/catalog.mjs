@@ -19,6 +19,7 @@ const NATHAN_COLLECTIONS = {
   media: 'tv-stands-entertainment-centers-media-consoles',
   bed: 'bed-frames',
 }
+import seeds from './retailer-pages.json' with { type: 'json' }
 const IKEA = 'https://www.ikea.com/us/en/'
 const COLLECTIONS = {
   sofa: 'three-seat-sofas-10670',
@@ -74,6 +75,12 @@ function identity(input) {
   if (handle) return { store: 'nathan', handle: handle[1], url: NATHAN + 'products/' + handle[1] }
   const ikea = host === 'ikea.com' && path.match(/^\/us\/en\/p\/([a-z0-9-]+-s?(\d{8}))\/?$/i)
   if (ikea) return { store: 'ikea', sku: ikea[2], url: IKEA + 'p/' + ikea[1] + '/' }
+  const wayfair =
+    host === 'wayfair.com' &&
+    !url.search &&
+    !url.hash &&
+    path.match(/^\/[a-z0-9-]+\/pdp\/[a-z0-9-]+-([a-z]+\d+)\.html$/i)
+  if (wayfair) return { store: 'wayfair', sku: wayfair[1], url: 'https://www.wayfair.com' + path }
   const article = host === 'article.com' && path.match(/^\/product\/(\d{1,10})\/([a-z0-9-]+)\/?$/i)
   if (article)
     return {
@@ -103,7 +110,7 @@ function asset(input, store) {
         return u.href
       return
     }
-    const suffix = store === 'ikea' ? 'ikea.com' : 'article.com'
+    const suffix = store === 'wayfair' ? 'wfcdn.com' : store === 'ikea' ? 'ikea.com' : 'article.com'
     if (
       u.protocol === 'https:' &&
       !u.port &&
@@ -158,7 +165,9 @@ function cm(input) {
     .trim()
   const feet = text.match(/^([\d.]+)\s*['′]\s*(.*)$/)
   if (feet) return Number(feet[1]) * 30.48 + (feet[2] ? (cm(feet[2]) ?? NaN) : 0)
-  const m = text.match(/^(?:(\d+(?:\.\d+)?)\s+)?(\d+(?:\.\d+)?)(?:\/(\d+))?\s*(cm|mm|m|inches|inch|in|["″”])$/i)
+  const m = text.match(
+    /^(?:(\d+(?:\.\d+)?)\s+)?(\d+(?:\.\d+)?)(?:\/(\d+))?\s*(cm|mm|m|inches|inch|in|["″”])$/i,
+  )
   if (!m) return null
   return (
     (Number(m[1] || 0) + Number(m[2]) / Number(m[3] || 1)) *
@@ -179,7 +188,9 @@ function dimensions(product, text, kind) {
   // Article labels each axis individually, usually H x W x D.
   if (/General Dimensions/i.test(text))
     for (const m of block.matchAll(/([\d.]+\s*"|[\d.]+\s*cm)\s*(H|W|D|L|Diameter)\b/gi)) {
-      const label = { w: 'width', d: 'depth', h: 'height', l: 'length', diameter: 'diameter' }[m[2].toLowerCase()]
+      const label = { w: 'width', d: 'depth', h: 'height', l: 'length', diameter: 'diameter' }[
+        m[2].toLowerCase()
+      ]
       measures[label] = cm(m[1])
     }
   const diameter = Math.max(
@@ -229,7 +240,15 @@ const SWATCHES = {
   orange: '#C9753D',
 }
 function appearance(p) {
-  const label = (p.name + ' ' + (p.color || '') + ' ' + (p.material || '') + ' ' + (p.pattern || '')).toLowerCase()
+  const label = (
+    p.name +
+    ' ' +
+    (p.color || '') +
+    ' ' +
+    (p.material || '') +
+    ' ' +
+    (p.pattern || '')
+  ).toLowerCase()
   const match = Object.keys(SWATCHES).find((k) => label.includes(k))
   const color = SWATCHES[match] || '#BEB4A7'
   const wood = SWATCHES[label.match(/walnut|oak|birch|pine|black/)?.[0]] || '#B59570'
@@ -263,7 +282,9 @@ function matches(kind, label) {
 // Use the exact variant offered there. Ambiguous multi-variant products, bundles
 // and package dimensions are not safe to carry into a single-piece cart.
 function standalone(kind, name) {
-  return matches(kind, name) && !/\b(?:set|\d+[- ]?pack|floating|wall[- ](?:mounted|desk|shelf))\b/i.test(name)
+  return (
+    matches(kind, name) && !/\b(?:set|\d+[- ]?pack|floating|wall[- ](?:mounted|desk|shelf))\b/i.test(name)
+  )
 }
 
 function nathanProduct(id, body, kind) {
@@ -323,7 +344,8 @@ function nathanProduct(id, body, kind) {
   )
     return null
   const desc = plain(String(description || ''))
-  const block = desc.match(/\bDIMENSIONS\b\s*(.{1,200})/i)?.[1]?.split(/weight limit|materials|package/i)[0] || ''
+  const block =
+    desc.match(/\bDIMENSIONS\b\s*(.{1,200})/i)?.[1]?.split(/weight limit|materials|package/i)[0] || ''
   const sizes = {}
   for (const m of block.matchAll(
     /(width|height|length|depth|diameter)\s*:?\s*(\d+(?:\.\d+)?)\s*(?:inches|in\b|")/gi,
@@ -409,7 +431,9 @@ export function parseListing(input, html, kind) {
   })
   if (!product && (store === 'ikea' || products.length)) return null
   const text = plain(html)
-  const headline = html.match(/<h[12]\b[^>]*>([\s\S]{1,400}?)<\/h[12]>/i)?.[1]
+  const headline =
+    (store === 'wayfair' && html.match(/<h1\b[^>]*>([\s\S]{1,400}?)<\/h1>/i)?.[1]) ||
+    html.match(/<h[12]\b[^>]*>([\s\S]{1,400}?)<\/h[12]>/i)?.[1]
   const name = plain(String(product?.name || headline || '')).slice(0, 180)
   if (!matches(kind, name)) return null
   const p = product || { name }
@@ -421,16 +445,40 @@ export function parseListing(input, html, kind) {
   if (offer?.priceCurrency && offer.priceCurrency !== 'USD') return null
   const ref = identity(offer?.url)
   if (ref && (ref.store !== store || ref.sku !== sku)) return null
+  let wayfairPrice, wayfairSize, wayfairImage
+  if (store === 'wayfair') {
+    if (!html.toLowerCase().includes(sku.toLowerCase())) return null
+    const raw = html.replaceAll('\\"', '"')
+    const prefix = '"displayName":' + JSON.stringify(name) + ',"variantId":'
+    const variant = raw
+      .split(prefix)[1]
+      ?.match(/^"([A-Za-z0-9_-]+)","displayListingVariantId":"([A-Za-z0-9]+)_/)
+    if (!variant || variant[2].toLowerCase() !== sku.toLowerCase()) return null
+    const start = raw.indexOf(prefix + JSON.stringify(variant[1]) + ',"pricing":')
+    if (start < 0) return null
+    const priceBlock = raw.slice(start, start + 1800)
+    wayfairPrice = priceBlock.match(
+      /"priceVariation":"(?:SALE|PRIMARY)"[^{}]{0,120}"price":\{"__typename":"FixedPrice"[^{}]{0,130}"value":\{"amount":"([\d.]+)","currency":\{"code":"USD"/,
+    )?.[1]
+    if (!wayfairPrice) return null
+    const imageTag =
+      [...html.matchAll(/<img\b[^>]{0,4500}>/gi)].find((m) =>
+        plain(m[0].match(/alt="([^"]+)"/)?.[1] || '').startsWith(name + ', '),
+      )?.[0] || ''
+    wayfairSize = plain(imageTag.match(/alt="([^"]+)"/)?.[1] || '').slice(name.length)
+    wayfairImage = imageTag.match(/https:\/\/assets\.wfcdn\.com\/[^" ]+/i)?.[0]
+  }
   const shown =
-    store === 'article' &&
-    text.includes(name) &&
-    text.slice(text.indexOf(name) + name.length).match(/^\s*\$\s*([\d,.]+)/)?.[1]
+    wayfairPrice ||
+    (store === 'article' &&
+      text.includes(name) &&
+      text.slice(text.indexOf(name) + name.length).match(/^\s*\$\s*([\d,.]+)/)?.[1])
   const price = Number(String(offer?.price ?? shown).replace(/,/g, ''))
-  const dims = dimensions(p, text, kind)
+  const dims = dimensions(p, wayfairSize ? 'General Dimensions ' + wayfairSize : text, kind)
   if (!Number.isFinite(price) || price <= 0 || price > 100000 || !dims) return null
   const image = [].concat(p.image || [])[0]
   const og = html.match(/<meta[^>]+(?:name|property)=["']og:image["'][^>]*content=["']([^"']+)["']/i)?.[1]
-  const photo = asset(image?.contentUrl || image?.url || image || og, store)
+  const photo = asset(image?.contentUrl || image?.url || image || og || wayfairImage, store)
   const model = asset(
     p.subjectOf?.contentUrl ||
       p.model?.contentUrl ||
@@ -491,8 +539,17 @@ async function cached(key, load) {
 
 async function discover(store, kind, signal) {
   if (store === 'nathan') return nathanCollection(kind, signal)
-  if (store === 'article') {
-    const results = await searchWeb('site:article.com/product/ "' + KINDS[kind].label + '"', { signal })
+  if (seeds[kind]?.[store]?.length)
+    return seeds[kind][store].flatMap((url) =>
+      identity(url)?.store === store ? [{ url, name: url.split('/').at(-1).replaceAll('-', ' ') }] : [],
+    )
+  if (store === 'article' || store === 'wayfair') {
+    const results = await searchWeb(
+      (store === 'article' ? 'site:article.com/product/ "' : 'site:wayfair.com inurl:pdp "') +
+        KINDS[kind].label +
+        '"',
+      { signal },
+    )
     return results.flatMap(({ url, title }) => {
       const ref = identity(url)
       return ref?.store === store && matches(kind, title + ' ' + ref.url.replaceAll('-', ' '))
@@ -517,7 +574,8 @@ async function discover(store, kind, signal) {
     const items = graph.mainEntity?.itemListElement || graph.itemListElement
     if (!Array.isArray(items)) continue
     for (const { item } of items) {
-      if (item?.url) add(item.url, item.name, item.offers?.price ?? item.offers?.priceSpecification?.[0]?.price)
+      if (item?.url)
+        add(item.url, item.name, item.offers?.price ?? item.offers?.priceSpecification?.[0]?.price)
     }
   }
   if (!rows.length) {
@@ -579,7 +637,7 @@ export async function searchFurniture(brief, { signal } = {}) {
   ) {
     throw new Error('Choose a room, a budget and at least one store')
   }
-  const stores = ['ikea', 'nathan', 'article'].filter((s) => brief.stores.includes(s))
+  const stores = ['ikea', 'nathan', 'article', 'wayfair'].filter((s) => brief.stores.includes(s))
   if (!stores.length) throw new Error('Choose IKEA, Nathan James or Article for live shopping')
   const room = roomById[brief.room]
   const kinds =
@@ -604,7 +662,7 @@ export async function searchFurniture(brief, { signal } = {}) {
       if (!e.message.startsWith('Retailer')) fatal = true
     }
     warnings.add(
-      { ikea: 'IKEA', article: 'Article', nathan: 'Nathan James' }[store] +
+      { ikea: 'IKEA', article: 'Article', wayfair: 'Wayfair', nathan: 'Nathan James' }[store] +
         ' · ' +
         (/^(?:Set STRING_API_KEY|String |Retailer |Unexpected retailer)/.test(e.message)
           ? e.message
@@ -644,7 +702,9 @@ export async function searchFurniture(brief, { signal } = {}) {
   const missing = kinds.filter((k) => !listings.some((p) => p.kind === k))
   if (missing.length)
     warnings.add(
-      'No verified match within budget for ' + missing.map((k) => KINDS[k].label.toLowerCase()).join(', ') + '.',
+      'No verified match within budget for ' +
+        missing.map((k) => KINDS[k].label.toLowerCase()).join(', ') +
+        '.',
     )
   return { listings, warnings: [...warnings] }
 }

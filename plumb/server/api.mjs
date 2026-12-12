@@ -44,7 +44,7 @@ function checkBrief(b) {
       b.kinds.length &&
       arr(b.styles, (x) => Object.hasOwn(styleName, x), 6) &&
       arr(b.colors, (x) => /^#[a-f0-9]{6}$/i.test(x)) &&
-      arr(b.stores, (x) => ['ikea', 'article', 'nathan'].includes(x), 3) &&
+      arr(b.stores, (x) => ['ikea', 'article', 'nathan', 'wayfair'].includes(x), 4) &&
       b.stores.length &&
       (!b.zip || /^\d{5}$/.test(b.zip)),
     'Check the room, budget, pieces, stores and ZIP.',

@@ -1,5 +1,19 @@
+import Brief from './Brief.jsx'
+import { roomById } from '../lib/catalog.js'
+import '../setup.css'
 import React, { useState } from 'react'
-import { ArrowRight, ArrowUp, Camera, Upload, Ruler, MapPin, ScanLine, Check, X, ArrowUpRight } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUp,
+  Camera,
+  Upload,
+  Ruler,
+  MapPin,
+  ScanLine,
+  Check,
+  X,
+  ArrowUpRight,
+} from 'lucide-react'
 import { STYLES, money, KINDS } from '../lib/catalog.js'
 import { api } from '../lib/string.js'
 import { boxRoom, profile } from '../lib/rooms.js'
@@ -15,6 +29,11 @@ const photos = {
 export const stylePhoto = (id) => '/styles/' + photos[id] + '-big.jpg'
 
 export function Start({
+  step,
+  go,
+  brief,
+  setBrief,
+  auth,
   busy,
   error,
   onCamera,
@@ -58,51 +77,125 @@ export function Start({
     }
   }
   return (
-    <div className="start">
-      <img className="scene" key={style} src={stylePhoto(style)} alt="Interior style inspiration" />
-      <div className="caption">
-        <span className="fine-line" /> {STYLES.find((s) => s.id === style)?.name} · Inspiration
+    <div className="journey">
+      <div className="inspiration">
+        <img
+          className="scene"
+          src={roomType === 'living' ? stylePhoto(style) : '/' + roomType + '.jpg'}
+          alt={roomById[roomType].name + ' inspiration'}
+        />
+        <span className="overline">Plumb &nbsp; / &nbsp; {roomById[roomType].name}</span>
+        {!step && (
+          <h1>
+            Measure twice.
+            <br />
+            <em>Buy once.</em>
+          </h1>
+        )}
       </div>
-      <div className="hero-content">
-        <span className="overline">01 &nbsp; / &nbsp; Your space</span>
-        <h1>
-          Measure twice.
-          <br />
-          <em>Buy once.</em>
-        </h1>
-        <p>Turn your room into a 3D plan with furniture you can buy, down to the last lamp.</p>
-        <div className="start-actions">
-          <button disabled={busy} className="hero-button" onClick={onUpload}>
-            <Upload size={17} />
-            {busy ? 'Reading photos…' : 'Upload photos'}
-          </button>
-          <button className="hero-button glass" onClick={onCamera}>
-            <Camera size={17} />
-            Scan room
-          </button>
+      <div className="setup-steps" key={step}>
+        <div className="step-inner">
+          {!step ? (
+            <>
+              <span className="overline">Plumb studio</span>
+              <h2>Plan your space.</h2>
+              <p>
+                Turn photos or measurements into a furnished 3D room. Compare layouts and shop the pieces
+                within your budget.
+              </p>
+              {auth && (
+                <>
+                  {auth === 'identity' && (
+                    <a
+                      className="btn btn-primary btn-lg btn-block"
+                      href="/.netlify/identity/authorize?provider=google"
+                    >
+                      Continue with Google <ArrowRight size={17} />
+                    </a>
+                  )}
+                  <button className="btn btn-lg btn-block" onClick={profile}>
+                    Sign in with email
+                  </button>
+                </>
+              )}
+              <button className="link-btn" onClick={() => go(1)}>
+                Explore with saved prices
+              </button>
+              <div className="examples">
+                <button onClick={onSample}>Try a furnished room</button>
+                <button onClick={onOffice}>Try a home office</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="progress-label">
+                <button onClick={() => (step === 1 && user ? profile() : go(step - 1))}>
+                  {step === 1 && user ? 'My rooms' : '← Back'}
+                </button>
+                <span className="overline">Step {step} of 4</span>
+              </div>
+              <div className="progress-track">
+                {[1, 2, 3, 4].map((i) => (
+                  <span key={i} className={step >= i ? 'done' : ''} />
+                ))}
+              </div>
+              <h2>
+                {['', 'Choose your room.', 'What do you need?', 'Set the mood.', 'Size your space.'][step]}
+              </h2>
+              <p>
+                {
+                  [
+                    '',
+                    'We’ll tailor the furniture list to your space.',
+                    'Set your budget, pieces and delivery preferences.',
+                    'Choose up to two styles and any colors you love.',
+                    live && user
+                      ? 'Find a floor plan by address, upload photos or enter measurements.'
+                      : 'Upload photos or enter your measurements.',
+                  ][step]
+                }
+              </p>
+              {step < 4 ? (
+                <Brief
+                  step={step}
+                  brief={brief}
+                  setBrief={setBrief}
+                  live={user && live}
+                  user={user}
+                  onSearch={() => go(step + 1)}
+                />
+              ) : (
+                <div className="methods">
+                  {live && user && (
+                    <button className="btn btn-lg" onClick={() => show('plan')}>
+                      <MapPin size={17} />
+                      Find floor plan by address
+                    </button>
+                  )}
+                  <button className="btn btn-primary btn-lg" onClick={onUpload} disabled={busy}>
+                    <Upload size={17} />
+                    {busy ? 'Reading photos…' : 'Upload photos'}
+                  </button>
+                  <button className="btn btn-lg" onClick={onCamera}>
+                    <Camera size={17} />
+                    Scan room
+                  </button>
+                  <button className="btn btn-lg" onClick={() => show('measure')}>
+                    <Ruler size={17} />
+                    Enter dimensions
+                  </button>
+                  <button className="link-btn" onClick={() => manual(boxRoom(5.4, 4.3))}>
+                    Use a 5.4 × 4.3 m room
+                  </button>
+                  <button className="link-btn" onClick={onScan}>
+                    <ScanLine size={16} /> Test a four-photo scan
+                  </button>
+                </div>
+              )}
+              {error && <p role="alert">{error}</p>}
+            </>
+          )}
         </div>
-        <div className="start-alt">
-          <button onClick={() => show('plan')}>
-            <MapPin size={15} />
-            Find floor plan
-          </button>
-          <button onClick={() => show('measure')}>
-            <Ruler size={15} />
-            Enter dimensions
-          </button>
-        </div>
-        {error && <p role="alert">{error}</p>}
-      </div>
-      <div className="hero-base">
-        <button onClick={onSample} disabled={busy}>
-          Try a furnished room <ArrowRight size={17} />
-        </button>
-        <button onClick={onOffice} disabled={busy}>
-          Try a home office <ArrowRight size={15} />
-        </button>
-        <button onClick={onScan} disabled={busy}>
-          <ScanLine size={16} /> Test a four-photo scan
-        </button>
       </div>
       {dialog && (
         <div className="sheet-backdrop" onClick={() => show('')}>
@@ -148,9 +241,13 @@ export function Start({
                   </button>
                 </form>
                 {!live && (
-                  <small>Address search requires a connected String server. You can enter dimensions below.</small>
+                  <small>
+                    Address search requires a connected String server. You can enter dimensions below.
+                  </small>
                 )}
-                {plans?.length === 0 && <p>No floor plans found. Use your own measurements or scan the room.</p>}
+                {plans?.length === 0 && (
+                  <p>No floor plans found. Use your own measurements or scan the room.</p>
+                )}
                 {plans?.map((p, i) => (
                   <div key={i} className="plan-hit">
                     <a href={p.url} target="_blank" rel="noreferrer">
@@ -244,12 +341,14 @@ export function Concepts({ results, index, choose, revise, busy, brief }) {
             ))}
           </div>
           <p className="muted small">
-            {current?.description} {current?.lines.length} pieces. Selecting a design replaces the current list.
+            {current?.description} {current?.lines.length} pieces. Selecting a design replaces the current
+            list.
           </p>
         </>
       ) : (
         <p>
-          No layout fits these constraints. Your previous room is unchanged. Try a larger budget or fewer pieces.
+          No layout fits these constraints. Your previous room is unchanged. Try a larger budget or fewer
+          pieces.
         </p>
       )}
       <form

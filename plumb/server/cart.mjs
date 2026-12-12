@@ -1,9 +1,16 @@
 // Plumb never owns a shopper's retail credentials or pays for an order.
 // One isolated, short-lived String Browser per store. Session handles, watch
 // links and takeover links are bearer capabilities; never log or persist them.
+import { driveCart, hasDriver } from './driver.mjs'
 import { retailCart } from './retail.mjs'
 const API = 'https://browser.usestring.ai/v1/sessions'
 const STORES = {
+  wayfair: {
+    name: 'Wayfair',
+    domain: 'wayfair.com',
+    path: /^\/[a-z0-9-]+\/pdp\/[a-z0-9-]+-([a-z]+\d+)\.html$/i,
+    cart: 'https://www.wayfair.com/v/checkout/basket/show',
+  },
   ikea: {
     name: 'IKEA',
     domain: 'ikea.com',
@@ -37,6 +44,7 @@ function productURL(candidate, spec) {
     ![spec.domain, 'www.' + spec.domain].includes(u.hostname)
   )
     return
+  if (spec === STORES.wayfair && (u.search || u.hash)) return
   const sku = u.pathname.match(spec.path)?.[1]
   if (sku) return { url: 'https://www.' + spec.domain + u.pathname, sku }
 }
@@ -50,7 +58,9 @@ function normalizeCart({ store, lines, zip }) {
     lines.length > 16 ||
     (zip && (typeof zip !== 'string' || !/^\d{5}$/.test(zip)))
   ) {
-    throw new CartError('Choose one supported US store and 1–16 items. Enter a five-digit ZIP or leave it blank.')
+    throw new CartError(
+      'Choose one supported US store and 1–16 items. Enter a five-digit ZIP or leave it blank.',
+    )
   }
   const bySku = new Map()
   for (const line of lines) {
@@ -151,7 +161,9 @@ async function navigate(page, url) {
   await checkPage(page, response?.status())
   if (!response?.ok()) return false
   // Decline optional cookies only; do not consent or interact with login prompts.
-  const decline = page.getByRole('button', { name: /^(reject all|reject optional cookies|decline all)$/i }).first()
+  const decline = page
+    .getByRole('button', { name: /^(reject all|reject optional cookies|decline all)$/i })
+    .first()
   if (await decline.isVisible()) await decline.click({ timeout: 1200 })
   return true
 }
@@ -163,7 +175,9 @@ async function addItem(page, spec, item) {
     item.reason = 'The store no longer shows this exact product.'
     return
   }
-  const add = page.getByRole('button', { name: /^add to (?:shopping )?(?:bag|cart)(?:\s*[-–:]\s*\$[\d.,]+)?$/i })
+  const add = page.getByRole('button', {
+    name: /^add to (?:shopping )?(?:bag|cart)(?:\s*[-–:]\s*\$[\d.,]+)?$/i,
+  })
   await add.first().waitFor({ state: 'visible', timeout: 5800 })
   const dedicated = page
     .locator(
@@ -252,14 +266,17 @@ function readCartRows(items) {
       const ids = items.filter(
         ({ sku, url }) =>
           links.some((href) =>
-            url.includes('www.ikea.com/')
-              ? href.replace(/\/$/, '').endsWith(sku)
-              : href.startsWith('/product/' + sku + '/'),
+            url.includes('www.wayfair.com/')
+              ? href === new URL(url).pathname
+              : url.includes('www.ikea.com/')
+                ? href.replace(/\/$/, '').endsWith(sku)
+                : href.startsWith('/product/' + sku + '/'),
           ) ||
           (url.includes('www.ikea.com/') &&
             copy.includes(sku.slice(0, 3) + '.' + sku.slice(3, 6) + '.' + sku.slice(6))),
       )
-      if (ids.length > 1 || row.querySelectorAll('a[href*="/product/"],a[href*="/us/en/p/"]').length > 4) break
+      if (ids.length > 1 || row.querySelectorAll('a[href*="/product/"],a[href*="/us/en/p/"]').length > 4)
+        break
       if (ids.length === 1 && !/add to (?:bag|cart)/i.test(copy)) {
         const priceTexts = copy.match(/\$\s*[\d,]+(?:\.\d{1,2})?/g) || []
         rows.push({ sku: ids[0].sku, qty, prices: priceTexts.map((s) => Number(s.replace(/[^\d.]/g, ''))) })
@@ -395,36 +412,70 @@ async function interact(sessionId, actions, signal) {
   const { result } = JSON.parse(text.trimStart().startsWith('{') ? text : text.split('data: ').at(-1))
   if (!result || result.isError) throw new CartError('String Browser could not complete the page action.')
   const steps = JSON.parse(result.content[0].text.split('\n\n')[0]).steps
-  if (!steps?.length || steps.some((s) => !s.ok)) throw new CartError('Retailer page interaction was interrupted.')
+  if (!steps?.length || steps.some((s) => !s.ok))
+    throw new CartError('Retailer page interaction was interrupted.')
   return steps.at(-1).result
 }
 
-function pageAction(path, qty) {
+function pageAction(path, qty, pointer = false) {
   if (
-    /access denied|request blocked|verify (?:you are|that you are|you're) (?:a )?human|are you (?:a )?robot|captcha|unusual traffic|enable cookies to continue|sign in to continue|just a moment\.\.\./i.test(
+    /access denied|request blocked|verify (?:you are|that you are|you're) (?:a )?human|are you (?:a )?robot|complete the captcha|unusual traffic|enable cookies to continue|sign in to continue|just a moment\.\.\./i.test(
       document.title + ' ' + document.body.innerText.slice(0, 1200),
     )
   )
     return 'blocked'
   if (location.pathname.replace(/\/$/, '') !== path.replace(/\/$/, '')) return 'mismatch'
   if (!qty) return 'cart'
-  const buttons = [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.disabled)
+  const active = document.querySelector('.js-product-pip[data-product-no]')?.dataset.productNo
+  if (active && !path.replace(/\/$/, '').endsWith(active.replaceAll('.', ''))) return 'mismatch'
+  const buttons = [...document.querySelectorAll('button')].filter(
+    (b) => b.getClientRects().length && !b.disabled,
+  )
   buttons.find((b) => /^(reject all|reject optional cookies|decline all)$/i.test(b.innerText.trim()))?.click()
-  const add = buttons.filter((b) => /^add to (?:shopping )?(?:bag|cart)$/i.test(b.innerText.trim()))
+  const add = buttons.filter(
+    (b) =>
+      !b.closest(
+        'aside,[data-test-id="ListingCard"],[data-testing-id="ListingCard"],[data-rtl-id="ListingCard"]',
+      ) && /^add to (?:shopping )?(?:bag|cart)$/i.test((b.getAttribute('aria-label') || b.innerText).trim()),
+  )
   const area =
     '.js-add-to-cart-section,.js-buy-module,[data-testid="product-buy-box"],[data-testid="product-details"]'
-  const scoped = add.filter((b) => b.closest(area))
-  const choices = scoped.length ? scoped : add
+  const scoped = add.filter((b) => b.closest(area) || b.matches('[data-test="add-to-cart-button"]'))
+  const wayfair = location.hostname === 'www.wayfair.com'
+  const choices = wayfair
+    ? add.filter(
+        (b) =>
+          b.matches('[data-testing-id="atc-button"]') &&
+          b === document.querySelector('[data-testing-id="atc-button"]') &&
+          document.querySelector(
+            '[data-test-id="Features_quantityStepper"],[data-testing-id="Features_quantityStepper"],[data-rtl-id="Features_quantityStepper"]',
+          ),
+      )
+    : scoped.length
+      ? scoped
+      : add
   if (choices.length !== 1) return 'unavailable'
   const button = choices[0]
   if (qty > 1) {
-    const input = button.closest(area)?.querySelector('input[type="number"],input[inputmode="numeric"]')
+    const input = wayfair
+      ? document.querySelector(
+          'input[data-testing-id="Features_quantityStepper-numberInput"],input[data-test-id="Features_quantityStepper-numberInput"]',
+        )
+      : button.closest(area)?.querySelector('input[type="number"],input[inputmode="numeric"]')
     if (!input) return 'quantity'
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, String(qty))
     input.dispatchEvent(new Event('input', { bubbles: true }))
     input.dispatchEvent(new Event('change', { bubbles: true }))
     input.blur()
     if (+input.value !== qty) return 'quantity'
+  }
+  if (pointer) {
+    button.scrollIntoView({ block: 'center', behavior: 'instant' })
+    const rect = button.getBoundingClientRect(),
+      x = rect.left + rect.width / 2,
+      y = rect.top + rect.height / 2
+    if (!button.contains(document.elementFromPoint(x, y))) return 'waiting'
+    return { x, y }
   }
   button.click()
   return 'clicked'
@@ -474,7 +525,14 @@ export async function prepareCart(input, { signal, onProgress = () => {}, onWatc
   const deadline = AbortSignal.timeout(process.env.PLUMB_CART_TRANSPORT === 'http' ? 140000 : 46000)
   const budget = signal ? AbortSignal.any([signal, deadline]) : deadline
   const stop = () => browser?.close().catch(() => {})
-  const failed = (reason) => ({ store, items, status: 'failed', url: null, expiresAt: null, warnings: [reason] })
+  const failed = (reason) => ({
+    store,
+    items,
+    status: 'failed',
+    url: null,
+    expiresAt: null,
+    warnings: [reason],
+  })
   try {
     if (store === 'nathan')
       return await retailCart(
@@ -518,9 +576,53 @@ export async function prepareCart(input, { signal, onProgress = () => {}, onWatc
     path = '/' + encodeURIComponent(session.id)
     if (session.watchUrl && onWatch) onWatch(signedURL(session.watchUrl, 'https:'))
     let deliveryQuote
-    if (process.env.PLUMB_CART_TRANSPORT === 'http') {
+    const transport = process.env.PLUMB_CART_TRANSPORT
+    let started = false
+    if (
+      hasDriver() &&
+      (transport === 'browser-use' ||
+        (!transport && (process.env.NETLIFY || process.env.SITE_ID || globalThis.Netlify?.context)))
+    ) {
+      const result = await driveCart(
+        {
+          endpoint: signedURL(session.cdpUrl, 'wss:'),
+          cart: spec.cart,
+          items,
+          action: pageAction.toString(),
+          rows: readCartRows.toString(),
+        },
+        budget,
+        () => {
+          started = true
+          onProgress('Browser Use is checking ' + spec.name)
+        },
+      ).catch(() => null)
+      budget.throwIfAborted()
+      if (started) {
+        if (result?.error === 'blocked')
+          return failed('The retailer requires verification. Automation stopped.')
+        if (result?.error === 'rejected') return failed('The retailer declined the cart update.')
+        if (!Array.isArray(result?.rows)) return failed('Browser Use could not confirm the retailer cart.')
+        const states = {
+          waiting: 'An overlay covered the add button.',
+          unavailable: 'No unique add button was available.',
+          quantity: 'The requested quantity was unavailable.',
+          mismatch: 'The store changed the product.',
+          redirect: 'The store redirected the product page.',
+          empty: 'The store returned an empty cart.',
+          clicked: 'The store did not confirm the product and quantity.',
+          unloaded: 'The product page did not load.',
+        }
+        for (const [index, item] of items.entries()) {
+          const state = result.actions?.[index]
+          if (Object.hasOwn(states, state)) item.reason = states[state]
+        }
+        verifyRows(items, result.rows)
+      } else onProgress('Using Playwright in the same String session')
+    }
+    if (transport === 'http') {
       deliveryQuote = await httpCart(session.id, spec, items, budget, onProgress)
-    } else {
+    } else if (!started) {
       const { chromium } = await import('playwright-core')
       browser = await chromium.connectOverCDP(signedURL(session.cdpUrl, 'wss:'), { timeout: 7500 })
       budget.addEventListener('abort', stop, { once: true })
@@ -531,7 +633,9 @@ export async function prepareCart(input, { signal, onProgress = () => {}, onWatc
     }
     const verified = items.filter((i) => i.verified)
     if (!verified.length)
-      return failed('No items could be verified. Open the retailer links to review them directly.')
+      return failed(
+        items[0]?.reason || 'No items could be verified. Open the retailer links to review them directly.',
+      )
     if (verified.length < items.length)
       warnings.push('Some items or quantities could not be verified. Check the cart before continuing.')
     if (verified.some((i) => !i.priceMatched))

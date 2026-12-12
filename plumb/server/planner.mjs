@@ -19,7 +19,7 @@ export async function floorplans(address, room, signal) {
     .split(',')
     .filter(Boolean)
   const label =
-    { living: 'living room', bedroom: 'bedroom', office: 'office', dining: 'dining room' }[room] || 'room'
+    { living: 'living room', bedroom: 'bedroom', office: 'office', kitchen:'kitchen', dining: 'dining room' }[room] || 'room'
   const hits = await searchWeb(
     '"' + terms.shift() + '" ' + terms.join(' ') + ' floor plan ' + label + ' dimensions',
     { signal },

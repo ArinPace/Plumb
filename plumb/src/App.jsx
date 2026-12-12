@@ -73,6 +73,7 @@ export default function App() {
   const [lines, setLines] = useState(saved.lines || [])
   const [results, setResults] = useState(saved.results || null)
   const [run, setRun] = useState(saved.run || {})
+  const [step, setStep] = useState(0)
   const [user, setUser] = useState(null)
   const [status, setStatus] = useState({})
   const [design, setDesign] = useState(saved.design || 0)
@@ -233,6 +234,7 @@ export default function App() {
       if (!quiet) {
         setBuild({ state: 'idle' })
         setView('model')
+        if (step === 4) runSearch(!!(user && status.live), brief, fitted, [])
         const failed = results.filter((a) => !a || !a.ok).length
         say(
           failed
@@ -607,7 +609,7 @@ export default function App() {
         !next.kinds.length ||
         !next.stores.length ||
         next.budget < 1 ||
-        next.stores.some((s) => !['ikea', 'article', 'nathan'].includes(s))
+        next.stores.some((s) => !['ikea', 'article', 'nathan', 'wayfair'].includes(s))
       )
         throw Error('Choose a supported store, at least one piece and a positive budget.')
       const note =
@@ -642,7 +644,7 @@ export default function App() {
   const tryExample = (office = false) => {
     const space = exampleRoom()
     freshRoom(space)
-    const stores = brief.stores.filter((s) => s !== 'article')
+    const stores = brief.stores.filter((s) => !['article', 'wayfair'].includes(s))
     const b = office
       ? {
           ...DEFAULT_BRIEF,
@@ -677,7 +679,8 @@ export default function App() {
 
   // at: a floor point (from a drop) to put it near; otherwise the middle of the room.
   const placeProduct = (product, at = null) => {
-    if (!Object.hasOwn(KINDS, product?.kind) || !results?.ranked.some((x) => x.product.id === product.id)) return
+    if (!Object.hasOwn(KINDS, product?.kind) || !results?.ranked.some((x) => x.product.id === product.id))
+      return
     product = results.ranked.find((x) => x.product.id === product.id).product
     const id = uid()
     const line = {
@@ -779,6 +782,7 @@ export default function App() {
   }
 
   const startOver = () => {
+    setStep(user ? 1 : 0)
     setConfirmReset(false)
     searchAbort.current && searchAbort.current.abort()
     buildId.current++
@@ -815,7 +819,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <Logo />
-        <span className="topbar-room">{roomById[brief.room].name}</span>
+        <span className="topbar-room">{room || step ? roomById[brief.room].name : 'Room planner'}</span>
         <div className="topbar-right">
           <span className={'string-status ' + (status.live ? 'live' : '')}>
             <span className="status-dot" />
@@ -825,6 +829,8 @@ export default function App() {
             <Account
               onUser={(next) => {
                 if (user && !next) startOver()
+                if (next) setStep((s) => s || 1)
+                else if (user) setStep(0)
                 setUser(next)
               }}
               getProject={() => (room ? project() : null)}
@@ -850,7 +856,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="workspace">
+      <main className={room ? 'workspace' : 'workspace onboarding'}>
         <section
           className={'stage-area' + (dragOver === 'piece' ? ' is-drop-piece' : dragOver ? ' is-drop' : '')}
           onDragOver={(e) => {
@@ -1118,7 +1124,15 @@ export default function App() {
               onOffice={() => tryExample(true)}
               onScan={useSample}
               style={brief.styles.at(-1) || 'minimal'}
-              manual={freshRoom}
+              step={step}
+              go={setStep}
+              brief={brief}
+              setBrief={setBrief}
+              auth={status.auth}
+              manual={(space) => {
+                freshRoom(space)
+                runSearch(!!(user && status.live), brief, space, [])
+              }}
               user={user}
               live={status.live}
               roomType={brief.room}
@@ -1141,129 +1155,131 @@ export default function App() {
           )}
         </section>
 
-        <aside className="panel">
-          <nav className="tabs" role="tablist" aria-label="Panels">
-            {[
-              ['brief', 'Brief'],
-              ['finds', 'Designs'],
-              ['schedule', 'Shopping list'],
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={tab === id}
-                className={'tab' + (tab === id ? ' on' : '')}
-                onClick={() => setTab(id)}
-              >
-                {label}
-                {counts[id] > 0 && <span className="tab-count num">{counts[id]}</span>}
-              </button>
-            ))}
-          </nav>
+        {room && (
+          <aside className="panel">
+            <nav className="tabs" role="tablist" aria-label="Panels">
+              {[
+                ['brief', 'Brief'],
+                ['finds', 'Designs'],
+                ['schedule', 'Shopping list'],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  role="tab"
+                  aria-selected={tab === id}
+                  className={'tab' + (tab === id ? ' on' : '')}
+                  onClick={() => setTab(id)}
+                >
+                  {label}
+                  {counts[id] > 0 && <span className="tab-count num">{counts[id]}</span>}
+                </button>
+              ))}
+            </nav>
 
-          <div ref={panel} className="panel-scroll">
-            {tab === 'brief' && (
-              <Brief
-                brief={brief}
-                setBrief={setBrief}
-                read={read}
-                room={room}
-                building={build.state === 'running'}
-                onSearch={runSearch}
-                user={user}
-                live={status.live}
-                searching={searching}
-                hasPhoto={!!room}
-              />
-            )}
-            {tab === 'finds' && (
-              <>
-                {searchError && (
-                  <div className="panel-body">
-                    <p className="form-error" role="alert">
-                      {searchError}{' '}
-                      <button className="link-btn" onClick={() => runSearch(!!status.live)}>
-                        Try again
-                      </button>
-                    </p>
-                  </div>
-                )}
-                {!searching && !swap && (
-                  <Concepts
-                    results={results}
-                    index={design}
-                    choose={choose}
-                    revise={revise}
-                    busy={editing}
-                    brief={brief}
-                  />
-                )}
-                {searching && (
-                  <div className="loading-studio">
-                    <h2>Finding your pieces…</h2>
-                    <p>Checking prices and dimensions at the selected stores.</p>
-                    <button
-                      className="link-btn"
-                      onClick={() => {
-                        searchAbort.current?.abort()
-                        setSearching(false)
-                        setTab('brief')
-                      }}
-                    >
-                      Cancel search
-                    </button>
-                  </div>
-                )}
-                <Finds
-                  key={results?.ms}
+            <div ref={panel} className="panel-scroll">
+              {tab === 'brief' && (
+                <Brief
                   brief={brief}
-                  run={run}
-                  results={results}
+                  setBrief={setBrief}
+                  read={read}
+                  room={room}
+                  building={build.state === 'running'}
+                  onSearch={runSearch}
+                  user={user}
+                  live={status.live}
                   searching={searching}
-                  lines={lines}
                   hasPhoto={!!room}
-                  swap={swap}
-                  tags={tags}
-                  onCancelSwap={() => setSwap(null)}
-                  onSwapIn={swapIn}
-                  onPlace={placeProduct}
-                  onEditBrief={() => setTab('brief')}
                 />
-              </>
-            )}
-            {tab === 'schedule' && (
-              <>
-                {status.live && <Watch lines={lines} user={user} />}
-                <Schedule
-                  lines={lines}
-                  tags={tags}
-                  selected={selected}
-                  onSelect={onSelect}
-                  onRemove={removeLine}
-                  onPlaceLine={placeLine}
-                  onUnplace={onUnplace}
-                  hasPhoto={!!room}
-                  onFind={() => setTab(results ? 'finds' : 'brief')}
-                  zip={brief.zip}
-                />
-              </>
-            )}
-          </div>
-
-          {lines.length > 0 && (
-            <footer className="panel-foot">
-              {conflict && (
-                <p role="alert" className="form-error">
-                  Possible overlap or blocked doorway. Adjust the layout before ordering.
-                </p>
               )}
-              <Tape total={openSummary.total} budget={brief.budget || 0} />
-              <button className="btn btn-primary btn-block" onClick={() => setCheckoutOpen(true)}>
-                Review carts · {money(openSummary.total, true)} est.
-              </button>
-            </footer>
-          )}
-        </aside>
+              {tab === 'finds' && (
+                <>
+                  {searchError && (
+                    <div className="panel-body">
+                      <p className="form-error" role="alert">
+                        {searchError}{' '}
+                        <button className="link-btn" onClick={() => runSearch(!!status.live)}>
+                          Try again
+                        </button>
+                      </p>
+                    </div>
+                  )}
+                  {!searching && !swap && (
+                    <Concepts
+                      results={results}
+                      index={design}
+                      choose={choose}
+                      revise={revise}
+                      busy={editing}
+                      brief={brief}
+                    />
+                  )}
+                  {searching && (
+                    <div className="loading-studio">
+                      <h2>Finding your pieces…</h2>
+                      <p>Checking prices and dimensions at the selected stores.</p>
+                      <button
+                        className="link-btn"
+                        onClick={() => {
+                          searchAbort.current?.abort()
+                          setSearching(false)
+                          setTab('brief')
+                        }}
+                      >
+                        Cancel search
+                      </button>
+                    </div>
+                  )}
+                  <Finds
+                    key={results?.ms}
+                    brief={brief}
+                    run={run}
+                    results={results}
+                    searching={searching}
+                    lines={lines}
+                    hasPhoto={!!room}
+                    swap={swap}
+                    tags={tags}
+                    onCancelSwap={() => setSwap(null)}
+                    onSwapIn={swapIn}
+                    onPlace={placeProduct}
+                    onEditBrief={() => setTab('brief')}
+                  />
+                </>
+              )}
+              {tab === 'schedule' && (
+                <>
+                  {status.live && <Watch lines={lines} user={user} />}
+                  <Schedule
+                    lines={lines}
+                    tags={tags}
+                    selected={selected}
+                    onSelect={onSelect}
+                    onRemove={removeLine}
+                    onPlaceLine={placeLine}
+                    onUnplace={onUnplace}
+                    hasPhoto={!!room}
+                    onFind={() => setTab(results ? 'finds' : 'brief')}
+                    zip={brief.zip}
+                  />
+                </>
+              )}
+            </div>
+
+            {lines.length > 0 && (
+              <footer className="panel-foot">
+                {conflict && (
+                  <p role="alert" className="form-error">
+                    Possible overlap or blocked doorway. Adjust the layout before ordering.
+                  </p>
+                )}
+                <Tape total={openSummary.total} budget={brief.budget || 0} />
+                <button className="btn btn-primary btn-block" onClick={() => setCheckoutOpen(true)}>
+                  Review carts · {money(openSummary.total, true)} est.
+                </button>
+              </footer>
+            )}
+          </aside>
+        )}
       </main>
 
       {snapshot && (
@@ -1321,7 +1337,9 @@ function BuildPanel({ build, shots, onRetry, onRescan }) {
     <div className="intro">
       <div className="intro-inner build-panel">
         <div>
-          <h1 className="h-xl">{build.state === 'error' ? 'The room couldn’t be built' : 'Building your room'}</h1>
+          <h1 className="h-xl">
+            {build.state === 'error' ? 'The room couldn’t be built' : 'Building your room'}
+          </h1>
           {build.state === 'error' ? (
             <>
               <p className="form-error" role="alert">

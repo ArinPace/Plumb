@@ -42,10 +42,32 @@ try {
   await click('New room')
   await click('Clear')
   await page.setViewportSize({ width: 390, height: 844 })
+  await click('Explore with saved prices')
+  for (const [name, id] of [
+    ['Bedroom', 'bedroom'],
+    ['Kitchen', 'kitchen'],
+    ['Dining room', 'dining'],
+    ['Home office', 'office'],
+    ['Living room', 'living'],
+  ]) {
+    await page.getByRole('radio', { name }).click()
+    if (id !== 'living')
+      assert.equal(await page.locator('.inspiration img').getAttribute('src'), '/' + id + '.jpg')
+  }
+  await click('Continue')
+  for (const width of [1440, 1366, 683, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const selector of ['.pieces>span', '.check-name', '.field .label']) {
+      const heights = await page.locator(selector).evaluateAll((nodes) => nodes.map((el) => el.offsetHeight))
+      assert.ok(heights.length && heights.every((h) => h > 10), selector + ' clipped at ' + width)
+    }
+    assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
+  }
+  await click('Continue')
+  await click('Continue')
   await click('Enter dimensions')
   await click('Build room')
   await page.waitForSelector('.stage-wrap')
-  await page.locator(features.live ? '.brief-submit button.link-btn' : '.brief-submit button.btn').click()
   await page.waitForSelector('.concept-grid button')
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 390)
   assert.deepEqual(errors, [])

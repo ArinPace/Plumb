@@ -16,3 +16,4 @@ plumb/public/dev-scan/[0-9].jpg
 # Per-machine Netlify tooling
 /.agents/skills/
 /.codex/
+/plumb/server/browser-runtime.tar.gz

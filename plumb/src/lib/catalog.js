@@ -6,6 +6,7 @@ export const STORES = [
   { id: 'ikea', name: 'IKEA', domain: 'ikea.com', band: '$', lead: 5, shipping: 49 },
   { id: 'nathan', name:'Nathan James', domain:'nathanjames.com', band:'$$', lead:7, shipping:0 },
   { id: 'article', name: 'Article', domain: 'article.com', band: '$$', lead: 7, shipping: 49 },
+  { id: 'wayfair', name:'Wayfair', domain:'wayfair.com', band:'$$', lead:7, shipping:0 },
   { id: 'burrow', name: 'Burrow', domain: 'burrow.com', band: '$$', lead: 6, shipping: 0 },
   { id: 'westelm', name: 'West Elm', domain: 'westelm.com', band: '$$$', lead: 10, shipping: 79 },
   { id: 'cb2', name: 'CB2', domain: 'cb2.com', band: '$$$', lead: 12, shipping: 99 },
@@ -47,6 +48,7 @@ export const KINDS = {
 export const ROOMS = [
   { id: 'living', name: 'Living room', kinds: ['sofa', 'coffee', 'rug', 'armchair', 'floorlamp', 'side', 'media', 'shelf', 'plant', 'pouf'] },
   { id: 'bedroom', name: 'Bedroom', kinds: ['bed', 'nightstand', 'rug', 'dresser', 'floorlamp', 'mirror', 'armchair', 'plant'] },
+  { id: 'kitchen', name:'Kitchen', kinds:['dtable','chair','rug','plant','shelf','side'] },
   { id: 'office', name: 'Home office', kinds: ['desk', 'chair', 'shelf', 'floorlamp', 'rug', 'armchair', 'plant'] },
   { id: 'dining', name: 'Dining room', kinds: ['dtable', 'chair', 'rug', 'media', 'floorlamp', 'mirror', 'plant'] },
 ]
@@ -57,10 +59,11 @@ export const SHARES = {
   living: { sofa: 0.36, armchair: 0.14, coffee: 0.09, rug: 0.1, floorlamp: 0.05, side: 0.04, media: 0.1, shelf: 0.08, plant: 0.02, pouf: 0.03 },
   bedroom: { bed: 0.4, nightstand: 0.08, rug: 0.1, dresser: 0.2, floorlamp: 0.05, mirror: 0.07, armchair: 0.12, plant: 0.02 },
   office: { desk: 0.3, chair: 0.18, shelf: 0.16, floorlamp: 0.07, rug: 0.12, armchair: 0.17, plant: 0.03 },
+  kitchen: { dtable:.4, chair:.13, rug:.1, plant:.04, shelf:.12, side:.08 },
   dining: { dtable: 0.38, chair: 0.09, rug: 0.12, media: 0.18, floorlamp: 0.06, mirror: 0.08, plant: 0.03 },
 }
 // How many of each piece a room usually wants in the suggested set.
-export const SET_QTY = { dining: { chair: 4 }, office: { chair: 1 }, bedroom: { nightstand: 2 } }
+export const SET_QTY = { kitchen:{chair:2}, dining: { chair: 4 }, office: { chair: 1 }, bedroom: { nightstand: 2 } }
 
 const W = { oak: '#C8A97E', lightoak: '#D9BF94', walnut: '#6B4A33', black: '#262626', teak: '#9A6B43', white: '#EDEBE6', ash: '#DCC7A3', brass: '#B08D57', steel: '#8E9193' }
 

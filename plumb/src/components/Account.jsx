@@ -85,7 +85,7 @@ export default function Account({ onUser, getProject, loadProject }) {
       if (info.mode === 'identity') {
         const sdk = await import('@netlify/identity')
         if (id !== action.current) return
-        if (/^#(confirmation|recovery)_token=/.test(window.location.hash)) {
+        if (/(?:^#|&)(confirmation|recovery|access)_token=/.test(window.location.hash)) {
           if (!dialog.current.open) dialog.current.showModal()
           const callback = await sdk.handleAuthCallback()
           info = await api('me')
@@ -95,8 +95,8 @@ export default function Account({ onUser, getProject, loadProject }) {
             setUser(null)
             return
           }
-          setMessage('Your email is confirmed.')
-          open = true
+          dialog.current.close()
+          open = false
         } else if (info.user) {
           await sdk.getUser() // Resume automatic session refresh after a reload.
         }
@@ -105,7 +105,9 @@ export default function Account({ onUser, getProject, loadProject }) {
       setLocal(info.local)
       setUser(info.user)
       if (!info.configured)
-        throw new Error('Email sign-in is unavailable on this deployment. You can still design in this browser.')
+        throw new Error(
+          'Email sign-in is unavailable on this deployment. You can still design in this browser.',
+        )
       if (open && info.user) {
         const data = await api('projects')
         if (id === action.current) setProjects(data.projects)
@@ -210,7 +212,11 @@ export default function Account({ onUser, getProject, loadProject }) {
 
   const prompts = {
     login: ['Sign in to Plumb', 'Save room designs and open them on any device.', 'Sign in'],
-    signup: ['Create your account', 'Confirm your email to access your private room library.', 'Create account'],
+    signup: [
+      'Create your account',
+      'Confirm your email to access your private room library.',
+      'Create account',
+    ],
     reset: ['Reset your password', 'Enter your email for a password reset link.', 'Send reset link'],
     password: ['Set a new password', 'Choose a password of at least eight characters.', 'Save password'],
   }
@@ -390,7 +396,13 @@ export default function Account({ onUser, getProject, loadProject }) {
                     </>
                   )}
                   <button className="pa-primary" type="submit" disabled={busy}>
-                    {busy ? 'One moment…' : challenge ? 'Sign in' : local ? 'Get local code' : 'Email me a code'}
+                    {busy
+                      ? 'One moment…'
+                      : challenge
+                        ? 'Sign in'
+                        : local
+                          ? 'Get local code'
+                          : 'Email me a code'}
                   </button>
                 </form>
                 {challenge && (
@@ -470,7 +482,11 @@ export default function Account({ onUser, getProject, loadProject }) {
                             <button disabled={busy} onClick={() => setConfirm(null)}>
                               Cancel
                             </button>
-                            <button className={confirm.remove ? 'pa-delete' : ''} disabled={busy} onClick={apply}>
+                            <button
+                              className={confirm.remove ? 'pa-delete' : ''}
+                              disabled={busy}
+                              onClick={apply}
+                            >
                               {confirm.remove ? 'Yes, delete' : 'Open room'}
                             </button>
                           </div>

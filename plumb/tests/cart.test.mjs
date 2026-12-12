@@ -114,10 +114,15 @@ async function browserFixture(t, scenario) {
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     navigations.push(url.pathname)
-    if (/checkout|payment|order/i.test(url.pathname)) throw Error('checkout must never open')
+    if (url.pathname !== '/v/checkout/basket/show' && /checkout|payment|order/i.test(url.pathname))
+      throw Error('checkout must never open')
     if (scenario === 'blocked')
       return route.fulfill({ status: 403, contentType: 'text/html', body: 'Access denied' })
-    if (url.pathname === '/us/en/shoppingcart/' || url.pathname === '/cart') {
+    if (
+      url.pathname === '/us/en/shoppingcart/' ||
+      url.pathname === '/cart' ||
+      url.pathname === '/v/checkout/basket/show'
+    ) {
       return route.fulfill({
         contentType: 'text/html',
         body:
@@ -246,3 +251,55 @@ test('a timed-out caller gets no link, session cleaned up', async (t) => {
   assert.match(out.warnings[0], /stopped/)
   assert.deepEqual(calls, ['POST', 'DELETE'])
 })
+
+test('Wayfair verifies an exact product in the basket', options, async (t) => {
+  const { navigations } = await browserFixture(t)
+  const product = {
+    store: 'wayfair',
+    price: 49.99,
+    sku: 'w115617506',
+    name: 'Desk',
+    url: 'https://www.wayfair.com/furniture/pdp/loon-peak-modern-minimalist-style-home-desk-w115617506.html',
+  }
+  const result = await prepareCart(cart(product))
+  assert.equal(result.status, 'ready')
+  assert.equal(navigations.at(-1), '/v/checkout/basket/show')
+  assert.equal((await prepareCart(cart({ ...product, url: product.url + '?piid=42' }))).status, 'failed')
+})
+
+test(
+  'Browser Use drives a real browser over local CDP and preserves the cart',
+  { skip: options.skip || !existsSync('server/browser-runtime.tar.gz') },
+  async (t) => {
+    const { driveCart } = await import('../server/driver.mjs')
+    const local = await chromium.launchPersistentContext('', {
+      executablePath,
+      args: ['--no-sandbox', '--enable-automation', '--remote-debugging-port=0'],
+    })
+    t.after(() => local.close())
+    const folder = await local.newCDPSession(local.pages()[0])
+    const { arguments: args } = await folder.send('Browser.getBrowserCommandLine')
+    const dir = args.find((a) => a.startsWith('--user-data-dir=')).split('=')[1]
+    const [port, path] = (
+      await (await import('node:fs/promises')).readFile(dir + '/DevToolsActivePort', 'utf8')
+    ).split('\n')
+    await local.route('**/*', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<button style="width:120px;height:60px" onclick="localStorage.cart=1;this.textContent=\'Added to cart\'">Add to cart</button>',
+      }),
+    )
+    const result = await driveCart(
+      {
+        endpoint: 'ws://127.0.0.1:' + port + path,
+        items: [{ url: coffee.url, qty: 1 }],
+        cart: 'https://www.ikea.com/us/en/shoppingcart/',
+        action: '()=>({x:30,y:30})',
+        rows: '()=>[localStorage.cart]',
+      },
+      AbortSignal.timeout(25000),
+      () => {},
+    )
+    assert.deepEqual(result.rows, ['1'])
+  },
+)

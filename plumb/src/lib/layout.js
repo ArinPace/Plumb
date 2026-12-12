@@ -80,7 +80,7 @@ export function planSet(items, center, room) {
     set(first('floorlamp'), C.x + w(desk) / 2 + 0.35, deskZ - 0.1)
     set(first('armchair'), C.x + w(desk) / 2 + 0.9, C.z + 0.4, deg(-50))
     set(first('plant'), C.x - w(desk) / 2 - 0.3, C.z + 0.3)
-  } else if (room === 'dining') {
+  } else if (room === 'dining' || room === 'kitchen') {
     const table = first('dtable')
     const tz = C.z - 0.5
     set(first('rug'), C.x, tz)

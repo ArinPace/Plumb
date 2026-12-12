@@ -55,7 +55,7 @@ function selectionOutline(fp) {
 // GLBs are optional. Never let a project make Three fetch arbitrary hosts or
 // external resources referenced by a glTF file. Stick to self-contained assets.
 const GLB_MAX = 16 * 1024 * 1024
-const sources = { nathan:'nathanjames.com', ikea: 'ikea.com', article: 'article.com' }
+const sources = { wayfair:'wayfair.com', nathan:'nathanjames.com', ikea: 'ikea.com', article: 'article.com' }
 
 function retailerUrl(product, field) {
   try {
