@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, ShoppingBag, X, Copy, Check } from 'lucide-react'
+import { ArrowUpRight, X, Copy, Check } from 'lucide-react'
 import { money, storeById, CART_STORES } from '../lib/catalog.js'
 import { orderSummary } from '../lib/orders.js'
 import { api } from '../lib/string.js'
@@ -130,6 +130,7 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
     return () => ref.current?.abort()
   }, [])
   const start = async () => {
+    if (ref.current) return
     if (!user) {
       dialog.current.close()
       onClose()
@@ -218,17 +219,23 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
       </div>
       <div className="checkout-options">
         <div className="regular-checkout">
-          <button className="btn btn-primary btn-block btn-lg" aria-expanded={retailerCheckout}
-            aria-controls="retailer-checkout-links" onClick={() => showRetailerCheckout(!retailerCheckout)}>
-            Checkout with retailers
+          <button className="btn btn-primary btn-block btn-lg" disabled={pending || !lines.length}
+            aria-expanded={retailerCheckout} aria-controls="retailer-checkout-links" onClick={() => {
+              showRetailerCheckout(true)
+              if (live && automated.length && !ref.current) start()
+            }}>
+            {pending ? 'Preparing all carts…' : ref.current ? 'View retailer checkouts' : 'Checkout all retailers'}
           </button>
-          <small className="muted">Pay directly at each store</small>
+          <small className="muted">One step to prepare carts. Pay at each store.</small>
         </div>
         <BiltCheckout user={user} status={status} lines={lines} />
       </div>
       {retailerCheckout && <section id="retailer-checkout-links" className="retailer-checkout-links" aria-label="Retailer checkout">
-        <p className="small muted">Open your furniture at each store to review delivery and complete checkout. Product links do not add items automatically.</p>
+        <p className="small muted" role="status">{pending
+          ? 'Preparing supported stores together. Cart results appear beside each retailer above.'
+          : 'Review cart results above. Use the links below when a store needs manual checkout. Product links do not add items automatically.'}</p>
         {sum.orders.map(({ store, lines: storeLines }) => {
+          if (states[store]?.pending || (states[store]?.result?.status === 'ready' && states[store]?.result?.url)) return null
           const direct = store === 'nathan' && storeLines.length <= 16 &&
             storeLines.every(({ product }) => /^\d{8,18}$/.test(product.variantId))
             ? cartLink(storeLines.map(({ product }) => product)) : null
@@ -245,21 +252,9 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
           ? 'String checks private carts. Remote views expire in five minutes and may be recorded. Never sign in or pay in remote views. Complete purchases only on retailer sites.'
           : 'Live browser sessions require a connected String server. Use the product links to shop directly.'}
       </p>
-      {live && automated.length > 0 &&
-        (pending ? (
-          <button className="btn btn-block" onClick={() => ref.current.abort()}>
-            Stop preparing carts
-          </button>
-        ) : (
-          <button className="btn btn-primary btn-block btn-lg" onClick={start}>
-            <ShoppingBag size={16} />
-            {!user
-              ? 'Sign in to prepare carts'
-              : Object.keys(states).length
-                ? 'Prepare fresh carts'
-                : automated.length === sum.orders.length ? 'Add all to retailer carts' : 'Prepare supported retailer carts'}
-          </button>
-        ))}
+      {pending && <button className="btn btn-block" onClick={() => ref.current?.abort()}>
+        Stop preparing carts
+      </button>}
     </dialog>
   )
 }
