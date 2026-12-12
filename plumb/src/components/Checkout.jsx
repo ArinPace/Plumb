@@ -6,6 +6,7 @@ import { api } from '../lib/string.js'
 import { cartLink } from '../lib/permalink.js'
 import Thumb from './Thumb.jsx'
 import BiltCheckout from './BiltCheckout.jsx'
+import DemoCheckout from './DemoCheckout.jsx'
 import { profile } from '../lib/rooms.js'
 
 function StoreCart({ order, state, allowLink }) {
@@ -230,6 +231,7 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
         </div>
         <BiltCheckout user={user} status={status} lines={lines} />
       </div>
+      <DemoCheckout orders={sum.orders} total={sum.total} />
       {retailerCheckout && <section id="retailer-checkout-links" className="retailer-checkout-links" aria-label="Retailer checkout">
         <p className="small muted" role="status">{pending
           ? 'Preparing supported stores together. Cart results appear beside each retailer above.'

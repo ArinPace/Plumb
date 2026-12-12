@@ -721,3 +721,13 @@
 .retailer-checkout-links > div { display: grid; gap: 8px; }
 .retailer-checkout-links a { overflow-wrap: anywhere; }
 @media (max-width: 540px) { .checkout-options { grid-template-columns: 1fr; } }
+
+.demo-checkout { padding: 18px; background: var(--parchment, #eeece5); border: 1px solid var(--line, #d9d8d0); border-radius: 12px; display: grid; gap: 14px; }
+.demo-badge { flex-shrink: 0; padding: 4px 8px; border-radius: 5px; background: #fff; font-size: 11px; font-weight: 600; }
+.demo-payment { display: grid; gap: 12px; }
+.demo-payment label { display: grid; gap: 5px; font-size: 12px; min-width: 0; }
+.demo-payment input { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #d1d2ca; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
+.demo-payment-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.demo-order-list { display: grid; gap: 12px; margin: 16px 0; }
+.demo-order-list small { display: block; margin-top: 4px; font-size: 11px; }
+.demo-checkout .row > div { min-width: 0; overflow-wrap: anywhere; }
