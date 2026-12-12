@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.claude/
+*.zip
+.DS_Store
+Thumbs.db
+
+# Private test photos of a real room: shared in the handoff zip, not on GitHub.
+plumb/public/dev-scan/[0-9].jpg
