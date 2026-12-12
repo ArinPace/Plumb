@@ -12,7 +12,7 @@ from browser_use import Browser
 def drive(job):
     from browser_harness.helpers import goto_url, js, click_at_xy
 
-    def visit(url):
+    def visit(url, final_path=None):
         goto_url(url)
         target = urlsplit(url)
         for _ in range(28):
@@ -32,9 +32,19 @@ def drive(job):
                 continue
             if current.hostname != target.hostname or current.scheme != 'https':
                 raise PermissionError()
-            if state['ready'] and current.path.rstrip('/') == target.path.rstrip('/'):
+            if state['ready'] and current.path.rstrip('/') == (final_path or target.path).rstrip('/'):
                 return True
         return False
+
+    if job.get('cart_type') == 'shopify':
+        if not visit(job['cart'], '/cart'):
+            return {'error': 'cart'}
+        for _ in range(10):
+            rows = js('(' + job['rows'] + ')()')
+            if rows:
+                return {'rows': rows}
+            time.sleep(.3)
+        return {'rows': []}
 
     actions = []
     for item in job['items']:
@@ -42,6 +52,11 @@ def drive(job):
             actions.append('redirect')
             continue
         time.sleep(1.4)  # let the retailer hydrate its controls before clicking
+        if urlsplit(item['url']).hostname == 'www.article.com':
+            for _ in range(12):
+                if js("document.readyState === 'complete'"):
+                    break
+                time.sleep(.25)
         args = json.dumps(dict(path=urlsplit(item['url']).path, qty=item['qty'], pointer=True, variant=item.get('variantId')))
         for _ in range(24):
             time.sleep(.25)
@@ -59,9 +74,15 @@ def drive(job):
                     action = 'waiting'
                     continue
                 action = 'clicked'
-                for _ in range(14):
+                if urlsplit(item['url']).hostname == 'www.article.com':
+                    # The header’s permanent Cart link exists even when an add is still pending.
+                    confirmation = """(() => Number(document.querySelector('a[aria-label="Cart"]')?.innerText) > 0 &&
+                        !!document.querySelector('button[aria-label="Exit Cart"]'))()"""
+                else:
+                    confirmation = """/added to (your )?(shopping )?(bag|cart)/i.test(document.body.innerText)"""
+                for _ in range(16):
                     time.sleep(.35)
-                    if js('/added to (your )?(shopping )?(bag|cart)|view (bag|cart)|continue to (bag|cart)/i.test(document.body.innerText)'):
+                    if js(confirmation):
                         break
                 break
             if action not in ('unavailable', 'waiting'):
@@ -74,17 +95,33 @@ def drive(job):
             return {'error':'rejected'}
     if not visit(job['cart']):
         return {'error':'cart'}
-    if urlsplit(job['cart']).hostname == 'www.article.com' and any(it['qty'] > 1 for it in job['items']):
-        time.sleep(.7)
-        js('('+job['rows']+')('+json.dumps({'items':job['items'], 'adjust':True})+')')
+    read_rows = '(' + job['rows'] + ')(' + json.dumps(job['items']) + ')'
+    wanted = {item.get('sku'): item['qty'] for item in job['items']}
+    attempted = {}
+    for _ in range(22):
+        time.sleep(.4)
+        rows = js(read_rows)
+        if rows and (not isinstance(rows[0], dict) or any(not row.get('sku') for row in rows)):
+            break
+        seen = {row['sku']: row['qty'] for row in rows}
+        if seen == wanted:
+            break
+        if any(sku in seen and seen[sku] < qty for sku, qty in wanted.items()):
+            config = json.dumps({'items': job['items'], 'adjust': True, 'attempted': attempted})
+            change = js('(' + job['rows'] + ')(' + config + ')')
+            if isinstance(change, dict) and change['sku'] in wanted:
+                attempted[change['sku']] = change['from']
+                if 'x' in change:
+                    click_at_xy(change['x'], change['y'])
+    if attempted:
         time.sleep(.8)
         if not visit(job['cart']):
-            return {'error':'cart'}
-    for _ in range(14):
-        time.sleep(.32)
-        rows = js('('+job['rows']+')('+json.dumps(job['items'])+')')
-        if len(rows) >= len(job['items']):
-            break
+            return {'error': 'cart'}
+        for _ in range(12):
+            time.sleep(.25)
+            rows = js(read_rows)
+            if rows:
+                break
     if not rows and js('/(cart|bag) (is |looks )?empty|nothing in your (bag|cart)/i.test(document.body.innerText)'):
         actions = ['empty' if a == 'clicked' else a for a in actions]
     return {'rows': rows, 'actions': actions}

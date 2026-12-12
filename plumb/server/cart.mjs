@@ -4,7 +4,7 @@
 import { readListing } from './catalog.mjs'
 import { fitsSize, bedSize } from '../src/lib/sizes.js'
 import { driveCart, hasDriver } from './driver.mjs'
-import { retailCart } from './retail.mjs'
+import { retailCart, shopifyRows } from './retail.mjs'
 const API = 'https://browser.usestring.ai/v1/sessions'
 const STORES = {
   wayfair: {
@@ -75,7 +75,8 @@ function normalizeCart({ store, lines, zip }) {
     if (
       !id ||
       p.store !== store ||
-      (!sku || sku !== id.sku) ||
+      !sku ||
+      sku !== id.sku ||
       (line.requestedSize && !fitsSize(p, line.requestedSize)) ||
       (store === 'wayfair' && !/^[a-z0-9_-]{1,100}$/i.test(p.variantId || '')) ||
       typeof p.name !== 'string' ||
@@ -90,7 +91,10 @@ function normalizeCart({ store, lines, zip }) {
       )
     }
     const prev = bySku.get(id.sku)
-    if (prev && (prev.price !== p.price || prev.variantId !== p.variantId || prev.requestedSize !== line.requestedSize))
+    if (
+      prev &&
+      (prev.price !== p.price || prev.variantId !== p.variantId || prev.requestedSize !== line.requestedSize)
+    )
       throw new CartError('Conflicting prices for one item. Refresh live products.')
     bySku.set(id.sku, {
       ...id,
@@ -183,24 +187,43 @@ async function addItem(page, spec, item) {
     item.reason = 'The store no longer shows this exact product.'
     return
   }
-  const args = { path:new URL(item.url).pathname, qty:item.qty, variant:item.variantId, pointer:true }
-  for (let i=0; i<18; i++) {
+  const args = { path: new URL(item.url).pathname, qty: item.qty, variant: item.variantId, pointer: true }
+  for (let i = 0; i < 18; i++) {
     const action = await page.evaluate(pageAction, args)
     if (action === 'blocked') throw new CartError('The retailer requires verification. Automation stopped.')
     if (action && typeof action === 'object') {
-      const confirm = await page.evaluate(pageAction,args)
-      if (!confirm || Math.abs(confirm.x-action.x)>2 || Math.abs(confirm.y-action.y)>2 || !Number.isFinite(confirm.x)) continue
+      const confirm = await page.evaluate(pageAction, args)
+      if (
+        !confirm ||
+        Math.abs(confirm.x - action.x) > 2 ||
+        Math.abs(confirm.y - action.y) > 2 ||
+        !Number.isFinite(confirm.x)
+      )
+        continue
       if (confirm.control !== action.control) continue
-      await page.mouse.click(confirm.x,confirm.y)
-      if (confirm.control === 'quantity') { await page.waitForTimeout(220); continue }
-      await page.waitForTimeout(700)
+      await page.mouse.click(confirm.x, confirm.y)
+      if (confirm.control === 'quantity') {
+        await page.waitForTimeout(220)
+        continue
+      }
+      if (spec === STORES.article) {
+        await page
+          .waitForFunction(
+            () => {
+              const count = Number(document.querySelector('a[aria-label="Cart"]')?.innerText)
+              return count > 0 && !!document.querySelector('button[aria-label="Exit Cart"]')
+            },
+            undefined,
+            { timeout: 5000 },
+          )
+          .catch(() => {})
+      } else await page.waitForTimeout(900)
       return
     }
-    if (!['waiting','unavailable'].includes(action)) break
+    if (!['waiting', 'unavailable'].includes(action)) break
     await page.waitForTimeout(240)
   }
   item.reason = 'No unambiguous product or quantity control was available.'
-
 }
 
 // Runs in the retail cart. A recommendation link alone is never proof of an
@@ -208,51 +231,114 @@ async function addItem(page, spec, item) {
 export function readCartRows(input) {
   const items = Array.isArray(input) ? input : input.items
   const adjust = !Array.isArray(input) && input.adjust === true
-  const rows = [], seen = new Set()
-  const selector = 'input[type=number],input[inputmode=numeric],input[aria-label*=quantity i],select,[role=spinbutton]'
+  const rows = [],
+    seen = new Set()
+  const selector =
+    'input[type=number],input[inputmode=numeric],input[aria-label*=quantity i],select,[role=spinbutton]'
   for (const field of document.querySelectorAll(selector)) {
     if (!field.getClientRects().length || field.closest('aside,[data-testing-id="ListingCard"]')) continue
     const qty = Number(field.value || field.getAttribute('aria-valuenow') || field.textContent.trim())
     if (!Number.isInteger(qty) || qty <= 0) continue
     const line = field.closest('.order-item')
     let row = line || field.parentElement
-    for (let i=0; row && i<11 && !['MAIN','BODY','HTML'].includes(row.tagName); i++,row=row.parentElement) {
+    for (
+      let i = 0;
+      row && i < 11 && !['MAIN', 'BODY', 'HTML'].includes(row.tagName);
+      i++, row = row.parentElement
+    ) {
       if (seen.has(row)) break
-      if ([...row.querySelectorAll(selector)].filter(n=>n.getClientRects().length).length>1) break
+      if ([...row.querySelectorAll(selector)].filter((n) => n.getClientRects().length).length > 1) break
       const links = [...row.querySelectorAll('a[href]')]
       const copy = row.innerText || ''
       if (/add (?:\d+ items? )?to (?:shopping )?(?:bag|cart)/i.test(copy)) break
-      const ids = items.filter(({sku,url,variantId}) => {
+      const ids = items.filter(({ sku, url, variantId }) => {
         const target = new URL(url)
-        const here = links.filter(a=>a.hostname === target.hostname)
-        if (target.hostname === 'www.wayfair.com') return here.some(a=>a.pathname===target.pathname) && variantId &&
-          ([row,...row.querySelectorAll('[data-variant-id]')].some(n=>n.getAttribute('data-variant-id')===variantId) ||
-           here.some(a=>a.pathname===target.pathname && new URL(a.href).searchParams.get('piid')===variantId))
-        if (target.hostname === 'www.article.com') return here.some(a=>a.pathname.startsWith('/product/'+sku+'/'))
-        return here.some(a=>a.pathname.replace(/\/$/,'').endsWith(sku)) || copy.includes(sku.slice(0,3)+'.'+sku.slice(3,6)+'.'+sku.slice(6))
+        const here = links.filter((a) => a.hostname === target.hostname)
+        if (target.hostname === 'www.wayfair.com')
+          return (
+            here.some((a) => a.pathname === target.pathname) &&
+            variantId &&
+            ([row, ...row.querySelectorAll('[data-variant-id]')].some(
+              (n) => n.getAttribute('data-variant-id') === variantId,
+            ) ||
+              here.some(
+                (a) =>
+                  a.pathname === target.pathname && new URL(a.href).searchParams.get('piid') === variantId,
+              ))
+          )
+        if (target.hostname === 'www.article.com')
+          return here.some((a) => a.pathname.startsWith('/product/' + sku + '/'))
+        return (
+          here.some((a) => a.pathname.replace(/\/$/, '').endsWith(sku)) ||
+          copy.includes(sku.slice(0, 3) + '.' + sku.slice(3, 6) + '.' + sku.slice(6))
+        )
       })
-      if (ids.length>1) break
-      const prices = (copy.match(/\$\s*[\d,]+(?:\.\d{1,2})?/g) || []).map(v=>Number(v.replace(/[^\d.]/g,'')))
-      if (ids.length===1 && (prices.length || line)) {
-        const item=ids[0]
-        if (adjust && location.hostname==='www.article.com' && line && field.matches('select[aria-label*="quantity" i]') &&
-            qty === 1 && item.qty>1 && [...field.options].some(o=>Number(o.value)===item.qty)) {
-          field.value=String(item.qty)
-          field.dispatchEvent(new Event('change',{bubbles:true}))
+      if (ids.length > 1) break
+      let priceText = copy
+      const oldPrices =
+        's,del,[class*="strikethrough" i],[class*="original-price" i],[class*="originalPrice"],[aria-label*="previous price" i]'
+      if (row.querySelector(oldPrices)) {
+        const display = row.cloneNode(true)
+        display.querySelectorAll(oldPrices).forEach((n) => n.remove())
+        priceText = display.textContent
+      }
+      const prices = (priceText.match(/\$\s*[\d,]+(?:\.\d{1,2})?/g) || []).map((v) =>
+        Number(v.replace(/[^\d.]/g, '')),
+      )
+      if (ids.length === 1 && (prices.length || line)) {
+        const item = ids[0]
+        const prev = input.attempted?.[item.sku]
+        if (
+          adjust &&
+          qty < item.qty &&
+          qty !== prev &&
+          prices.some((p) => p === item.price || p === Math.round(qty * item.price * 100) / 100)
+        ) {
+          if (
+            location.hostname === 'www.article.com' &&
+            line &&
+            field.matches('select[aria-label*="quantity" i]') &&
+            [...field.options].some((o) => Number(o.value) === item.qty)
+          ) {
+            field.value = String(item.qty)
+            field.dispatchEvent(new Event('change', { bubbles: true }))
+            return { sku: item.sku, from: qty }
+          }
+          if (
+            location.hostname === 'www.ikea.com' &&
+            /^enter quantity of /i.test(field.getAttribute('aria-label') || '')
+          ) {
+            const expected = field.getAttribute('aria-label').replace(/^enter/i, 'increase')
+            const step = [...row.querySelectorAll('button:not(:disabled)')].find(
+              (b) => b.getAttribute('aria-label')?.toLowerCase() === expected.toLowerCase(),
+            )
+            if (step) {
+              step.scrollIntoView({ block: 'center', behavior: 'instant' })
+              const rect = step.getBoundingClientRect(),
+                x = rect.left + rect.width / 2,
+                y = rect.top + rect.height / 2
+              if (step.contains(document.elementFromPoint(x, y))) return { sku: item.sku, from: qty, x, y }
+            }
+          }
         }
-        rows.push({sku:item.sku,qty,prices,description:copy.slice(0,500)})
+        rows.push({ sku: item.sku, qty, prices, description: copy.slice(0, 500) })
         seen.add(row)
         break
       }
       // Any additional identified basket line prevents a fully verified handoff.
-      if (!ids.length && (line || /^(?:enter|change) quantity of /i.test(field.getAttribute('aria-label') || '') && links.some(a=>a.pathname.includes('/us/en/p/')))) {
-        rows.push({sku:null,qty,prices:[]})
+      if (
+        !ids.length &&
+        (line ||
+          (/^(?:enter|change) quantity of /i.test(field.getAttribute('aria-label') || '') &&
+            links.some((a) => a.pathname.includes('/us/en/p/'))))
+      ) {
+        rows.push({ sku: null, qty, prices: [] })
         seen.add(row)
         break
       }
     }
   }
-  return rows
+  return adjust ? null : rows
 }
 
 // Only use a dedicated, visible ZIP control in the shopping bag. No
@@ -330,20 +416,33 @@ async function fillCart(page, spec, items, zip, signal, progress) {
   }
   const deliveryQuote = await cartDelivery(page, zip)
   let rows = []
-  for (let i = 0; i < 14; i++) {
+  const attempted = {}
+  for (let i = 0; i < 22; i++) {
     signal.throwIfAborted()
     await checkPage(page)
-    if (i===0 && spec===STORES.article) {
-      await page.evaluate(readCartRows, items).then(async before => {
-        if (before.some(r=>r.qty===1 && items.some(it=>it.sku===r.sku && it.qty>1))) {
-          await page.evaluate(readCartRows, {items,adjust:true})
-          await page.reload({waitUntil:'domcontentloaded'})
-        }
-      })
-    }
     rows = await page.evaluate(readCartRows, items)
-    if (items.every((item) => rows.some((row) => row.sku === item.sku))) break
-    await page.waitForTimeout(300)
+    if (
+      rows.some((r) => !r.sku) ||
+      items.every((it) => rows.some((r) => r.sku === it.sku && r.qty === it.qty))
+    )
+      break
+    if (items.some((it) => rows.some((r) => r.sku === it.sku && r.qty < it.qty))) {
+      const change = await page.evaluate(readCartRows, { items, adjust: true, attempted })
+      if (change) {
+        attempted[change.sku] = change.from
+        if (Number.isFinite(change.x)) await page.mouse.click(change.x, change.y)
+      }
+    }
+    await page.waitForTimeout(400)
+  }
+  if (Object.keys(attempted).length) {
+    await page.waitForTimeout(800)
+    if (!(await navigate(page, spec.cart))) return null
+    rows = []
+    for (let i = 0; i < 12 && !rows.length; i++) {
+      await page.waitForTimeout(250)
+      rows = await page.evaluate(readCartRows, items)
+    }
   }
   verifyRows(items, rows)
   return deliveryQuote
@@ -351,14 +450,20 @@ async function fillCart(page, spec, items, zip, signal, progress) {
 
 export function verifyRows(items, rows) {
   if (!Array.isArray(rows)) return
-  if (rows.some(r=>!r.sku)) {
-    for(const item of items) item.reason='The basket contains another item. Review it at the retailer.'
+  if (rows.some((r) => !r.sku)) {
+    for (const item of items) item.reason = 'The basket contains another item. Review it at the retailer.'
     return
   }
   for (const item of items) {
     const matches = rows.filter((row) => row.sku === item.sku)
-    if (matches.length === 1 && item.kind === 'bed' && item.requestedSize && item.requestedSize !== 'any' && bedSize(matches[0].description) !== item.requestedSize) {
-      item.reason='The basket did not confirm the requested bed size.'
+    if (
+      matches.length === 1 &&
+      item.kind === 'bed' &&
+      item.requestedSize &&
+      item.requestedSize !== 'any' &&
+      bedSize(matches[0].description) !== item.requestedSize
+    ) {
+      item.reason = 'The basket did not confirm the requested bed size.'
     } else if (matches.length === 1 && matches[0].qty === item.qty) {
       item.verified = true
       delete item.reason
@@ -401,7 +506,7 @@ async function interact(sessionId, actions, signal) {
 }
 
 export function pageAction(input) {
-  const {path,qty,pointer=false,variant} = input
+  const { path, qty, pointer = false, variant } = input
   if (
     /access denied|request blocked|verify (?:you are|that you are|you're) (?:a )?human|are you (?:a )?robot|press\s*(?:&|and)\s*hold|before we continue|access to this page has been denied|complete the captcha|unusual traffic|enable cookies to continue|sign in to continue|just a moment\.\.\./i.test(
       document.title + ' ' + document.body.innerText.slice(0, 1200),
@@ -420,9 +525,11 @@ export function pageAction(input) {
     (b) =>
       !b.closest(
         'aside,[data-test-id="ListingCard"],[data-testing-id="ListingCard"],[data-rtl-id="ListingCard"]',
-      ) && !/bundle/i.test(b.innerText) && [b.getAttribute('aria-label'),b.innerText].some(label => {
-        const m=(label || '').trim().match(/^add (?:(\d+) items? )?to (?:shopping )?(?:bag|cart)$/i)
-        return m && (!m[1] || Number(m[1])===qty)
+      ) &&
+      !/bundle/i.test(b.innerText) &&
+      [b.getAttribute('aria-label'), b.innerText].some((label) => {
+        const m = (label || '').trim().match(/^add (?:(\d+) items? )?to (?:shopping )?(?:bag|cart)$/i)
+        return m && (!m[1] || Number(m[1]) === qty)
       }),
   )
   const area =
@@ -438,39 +545,56 @@ export function pageAction(input) {
             '[data-test-id="Features_quantityStepper"],[data-testing-id="Features_quantityStepper"],[data-rtl-id="Features_quantityStepper"]',
           ),
       )
-    : location.hostname === 'www.article.com' && scoped.some(b => /^add to cart$/i.test(b.innerText.trim()))
-      ? scoped.filter(b => /^add to cart$/i.test(b.innerText.trim()))
-      : scoped.length ? scoped
-      : add
+    : location.hostname === 'www.article.com' && scoped.some((b) => /^add to cart$/i.test(b.innerText.trim()))
+      ? scoped.filter((b) => /^add to cart$/i.test(b.innerText.trim()))
+      : scoped.length
+        ? scoped
+        : add
   if (choices.length !== 1) return 'unavailable'
   const button = choices[0]
-  if (wayfair && (!variant || ![button,button.closest('[data-variant-id]'),...document.querySelectorAll('[aria-checked=true][data-variant-id]')].some(e=>e?.getAttribute('data-variant-id')===variant))) return 'mismatch'
+  if (
+    wayfair &&
+    (!variant ||
+      ![
+        button,
+        button.closest('[data-variant-id]'),
+        ...document.querySelectorAll('[aria-checked=true][data-variant-id]'),
+      ].some((e) => e?.getAttribute('data-variant-id') === variant))
+  )
+    return 'mismatch'
   if (qty > 1) {
     const container = button.closest(area) || button.parentElement
     const input = wayfair
       ? document.querySelector(
           'input[data-testing-id="Features_quantityStepper-numberInput"],input[data-test-id="Features_quantityStepper-numberInput"]',
         )
-      : container?.querySelector('input[type="number"],input[inputmode="numeric"],input[class*="quantity"],select[aria-label*="quantity" i]')
-    if (!input && location.hostname !== 'www.article.com') return 'quantity'
+      : container?.querySelector(
+          'input[type="number"],input[inputmode="numeric"],input[class*="quantity"],select[aria-label*="quantity" i]',
+        )
+    // Some US storefront layouts expose the quantity stepper only in the basket.
+    if (!input && !['www.article.com', 'www.ikea.com'].includes(location.hostname)) return 'quantity'
+    if (input?.max && qty > Number(input.max)) return 'quantity'
     if (input && Number(input.value) !== qty) {
       const picker = input.closest('[class*="quantity-picker"]') || container
-      const direction = Number(input.value)<qty ? 'Increase quantity' : 'Decrease quantity'
-      const step = picker.querySelector('button[aria-label="'+direction+'"]')
+      const direction = Number(input.value) < qty ? 'Increase quantity' : 'Decrease quantity'
+      const step = picker.querySelector('button[aria-label="' + direction + '"]')
       if (step && !step.disabled) {
-        if (pointer) return point(step,'quantity')
+        if (pointer) return point(step, 'quantity')
         step.click()
         return 'quantity-change'
       }
-      Object.getOwnPropertyDescriptor(input.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value').set.call(input, String(qty))
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    input.dispatchEvent(new Event('change', { bubbles: true }))
-    input.blur()
+      Object.getOwnPropertyDescriptor(
+        input.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype,
+        'value',
+      ).set.call(input, String(qty))
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      input.blur()
       if (+input.value !== qty) return 'quantity'
       if (pointer) return 'waiting'
     }
   }
-  function point(button,control) {
+  function point(button, control) {
     button.scrollIntoView({ block: 'center', behavior: 'instant' })
     const rect = button.getBoundingClientRect(),
       x = rect.left + rect.width / 2,
@@ -478,13 +602,13 @@ export function pageAction(input) {
     if (!button.contains(document.elementFromPoint(x, y))) return 'waiting'
     return { x, y, control }
   }
-  if (pointer) return point(button,'add')
+  if (pointer) return point(button, 'add')
   button.click()
   return 'clicked'
 }
 async function httpCart(id, spec, items, signal, progress) {
   const access = async (url, qty, variant) => {
-    const args = JSON.stringify({path:new URL(url).pathname,qty,variant})
+    const args = JSON.stringify({ path: new URL(url).pathname, qty, variant })
     const result = await interact(
       id,
       [
@@ -501,16 +625,29 @@ async function httpCart(id, spec, items, signal, progress) {
     progress('Checking ' + spec.name + ' item ' + (i + 1) + ' of ' + items.length)
     const state = await access(item.url, item.qty, item.variantId)
     let last = state
-    for (let n=0; last==='quantity-change' && n<item.qty+1; n++) {
-      const args = JSON.stringify({path:new URL(item.url).pathname,qty:item.qty,variant:item.variantId})
-      last = await interact(id,[{type:'wait',milliseconds:250},{type:'evaluate',function:'() => ('+pageAction.toString()+')('+args+')'}],signal)
+    for (let n = 0; last === 'quantity-change' && n < item.qty + 1; n++) {
+      const args = JSON.stringify({
+        path: new URL(item.url).pathname,
+        qty: item.qty,
+        variant: item.variantId,
+      })
+      last = await interact(
+        id,
+        [
+          { type: 'wait', milliseconds: 250 },
+          { type: 'evaluate', function: '() => (' + pageAction.toString() + ')(' + args + ')' },
+        ],
+        signal,
+      )
     }
     if (last === 'blocked') throw new CartError('The retailer requires verification. Automation stopped.')
     if (last !== 'clicked') item.reason = 'No available exact item or quantity control.'
   }
   progress('Checking bag contents and prices')
   if ((await access(spec.cart, 0)) !== 'cart') throw new CartError('Cart could not be opened.')
-  const itemsJSON = JSON.stringify(items.map(({ url, sku, variantId, requestedSize }) => ({ url, sku, variantId, requestedSize })))
+  const itemsJSON = JSON.stringify(
+    items.map(({ url, sku, variantId, requestedSize }) => ({ url, sku, variantId, requestedSize })),
+  )
   const rows = await interact(
     id,
     [
@@ -521,6 +658,44 @@ async function httpCart(id, spec, items, signal, progress) {
   )
   verifyRows(items, rows)
   return null
+}
+
+function useBrowserDriver() {
+  const transport = process.env.PLUMB_CART_TRANSPORT
+  return (
+    hasDriver() &&
+    (transport === 'browser-use' ||
+      (!transport && (process.env.NETLIFY || process.env.SITE_ID || globalThis.Netlify?.context)))
+  )
+}
+
+async function readShopifyBag(session, url, signal, progress) {
+  let started = false
+  if (useBrowserDriver()) {
+    const result = await driveCart(
+      {
+        endpoint: signedURL(session.cdpUrl, 'wss:'),
+        cart_type: 'shopify',
+        cart: url,
+        rows: shopifyRows.toString(),
+      },
+      signal,
+      () => {
+        started = true
+        progress('Browser Use is checking the Nathan James basket')
+      },
+    ).catch(() => null)
+    if (started) return result?.rows
+  }
+  return interact(
+    session.id,
+    [
+      { type: 'navigate', url },
+      { type: 'wait', milliseconds: 1200 },
+      { type: 'evaluate', function: '() => (' + shopifyRows.toString() + ')()' },
+    ],
+    signal,
+  )
 }
 
 export async function prepareCart(input, { signal, onProgress = () => {}, onWatch } = {}) {
@@ -547,7 +722,7 @@ export async function prepareCart(input, { signal, onProgress = () => {}, onWatc
         input,
         budget,
         onProgress,
-        interact,
+        readShopifyBag,
         () =>
           sessionRequest(
             '',
@@ -565,14 +740,19 @@ export async function prepareCart(input, { signal, onProgress = () => {}, onWatc
       )
     items = normalizeCart(input || {})
     const spec = STORES[store]
-    if (items.some(i=>i.kind)) {
+    if (items.some((i) => i.kind)) {
       onProgress('Rechecking item numbers, sizes and prices at ' + spec.name)
       for (const item of items) {
         if (!item.kind) throw new CartError('Refresh these products before preparing a cart.')
-        const fresh = await readListing(item.url,item.kind,{signal:budget})
-        if (!fresh || fresh.sku !== item.sku || fresh.price !== item.price ||
-            (item.variantId && item.variantId !== fresh.variantId) || !fitsSize(fresh,item.requestedSize) ||
-            (item.dims && ['w','d','h'].some(axis=>item.dims[axis] !== fresh.dims[axis]))) {
+        const fresh = await readListing(item.url, item.kind, { signal: budget })
+        if (
+          !fresh ||
+          fresh.sku !== item.sku ||
+          fresh.price !== item.price ||
+          (item.variantId && item.variantId !== fresh.variantId) ||
+          !fitsSize(fresh, item.requestedSize) ||
+          (item.dims && ['w', 'd', 'h'].some((axis) => item.dims[axis] !== fresh.dims[axis]))
+        ) {
           throw new CartError('The selected product, size, dimensions or price changed. Refresh this piece.')
         }
       }
@@ -598,11 +778,7 @@ export async function prepareCart(input, { signal, onProgress = () => {}, onWatc
     let deliveryQuote
     const transport = process.env.PLUMB_CART_TRANSPORT
     let started = false
-    if (
-      hasDriver() &&
-      (transport === 'browser-use' ||
-        (!transport && (process.env.NETLIFY || process.env.SITE_ID || globalThis.Netlify?.context)))
-    ) {
+    if (useBrowserDriver()) {
       const result = await driveCart(
         {
           endpoint: signedURL(session.cdpUrl, 'wss:'),
@@ -675,7 +851,7 @@ export async function prepareCart(input, { signal, onProgress = () => {}, onWatc
       items,
       deliveryQuote,
       handoff: 'string',
-      status: verified.length === items.length && verified.every(i => i.priceMatched) ? 'ready' : 'partial',
+      status: verified.length === items.length && verified.every((i) => i.priceMatched) ? 'ready' : 'partial',
       warnings,
       url,
       expiresAt,

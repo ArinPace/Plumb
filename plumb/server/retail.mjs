@@ -5,7 +5,29 @@ import { fetchWeb } from './string.mjs'
 
 import { cartLink } from '../src/lib/permalink.js'
 
-export async function retailCart({ lines }, signal, progress, interact, open, close) {
+// Runs in the retailer browser after loading its public cart permalink.
+export async function shopifyRows() {
+  if (
+    location.origin !== 'https://nathanjames.com' ||
+    location.pathname !== '/cart' ||
+    /access denied|verify (?:that )?you are human|complete the captcha|request blocked|rate limit exceeded/i.test(
+      document.body.innerText.slice(0, 1200),
+    )
+  )
+    return null
+  const response = await fetch('/cart.js', { redirect: 'error', cache: 'no-store' })
+  if (!response.ok) return null
+  const cart = await response.json()
+  if (cart.currency !== 'USD' || !Array.isArray(cart.items)) return null
+  return cart.items.map((item) => ({
+    id: String(item.variant_id),
+    sku: String(item.sku),
+    qty: item.quantity,
+    price: item.final_price ?? item.price,
+  }))
+}
+
+export async function retailCart({ lines }, signal, progress, readBag, open, close) {
   const warnings = []
   if (!Array.isArray(lines) || !lines.length || lines.length > 16) throw Error('Bad cart')
   const inputs = lines.map(({ product: p, qty = 1, requestedSize }) => {
@@ -33,7 +55,13 @@ export async function retailCart({ lines }, signal, progress, interact, open, cl
   const merged = new Map()
   for (const item of inputs) {
     const prev = merged.get(item.variantId)
-    if (prev && (prev.price !== item.price || prev.sku !== item.sku || prev.url !== item.url))
+    if (
+      prev &&
+      (prev.price !== item.price ||
+        prev.sku !== item.sku ||
+        prev.url !== item.url ||
+        prev.requestedSize !== item.requestedSize)
+    )
       throw Error('Conflicting items')
     if (prev) prev.qty += item.qty
     else merged.set(item.variantId, item)
@@ -43,17 +71,23 @@ export async function retailCart({ lines }, signal, progress, interact, open, cl
   const checks = await Promise.all(
     items.map(async (item) => {
       const path = item.url + '.js'
-      const raw = await fetchWeb(path, { signal, format:'raw', validateFinal:final => final === path })
+      const raw = await fetchWeb(path, { signal, format: 'raw', validateFinal: (final) => final === path })
       const data = JSON.parse(raw)
       if (item.requestedSize && item.requestedSize !== 'any') {
-        const fresh = parseListing(item.url,raw,item.kind)
-        if (!fresh || !fitsSize(fresh,item.requestedSize) || fresh.variantId !== item.variantId ||
-            (item.dims && ['w','d','h'].some(k=>item.dims[k] !== fresh.dims[k]))) {
+        const fresh = parseListing(item.url, raw, item.kind)
+        if (
+          !fresh ||
+          !fitsSize(fresh, item.requestedSize) ||
+          fresh.variantId !== item.variantId ||
+          (item.dims && ['w', 'd', 'h'].some((k) => item.dims[k] !== fresh.dims[k]))
+        ) {
           item.reason = 'The selected size or dimensions changed.'
           return false
         }
       }
-      const variant = data.variants?.find((v) => String(v.id) === item.variantId && String(v.sku) === item.sku)
+      const variant = data.variants?.find(
+        (v) => String(v.id) === item.variantId && String(v.sku) === item.sku,
+      )
       if (!variant?.available || variant.price !== Math.round(item.price * 100)) {
         item.reason = 'Price or availability changed. Refresh this piece.'
         return false
@@ -82,28 +116,15 @@ export async function retailCart({ lines }, signal, progress, interact, open, cl
     progress('Opening the retailer bag in String Browser')
     session = await open()
     if (!session?.id) return linkOnly()
-    const result = await interact(
-      session.id,
-      [
-        { type: 'navigate', url },
-        { type: 'wait', milliseconds: 1200 },
-        {
-          type: 'evaluate',
-          function: `async () => {
-      if(location.hostname!=='nathanjames.com'||location.pathname!=='/cart'||/access denied|verify (?:that )?you are human|please (?:solve|complete) (?:the )?captcha|request blocked|rate limit exceeded/i.test(document.body.innerText.slice(0,1200)))return null
-      const r=await fetch('/cart.js',{redirect:'error'})
-      if(!r.ok)return null
-      const cart=await r.json()
-      return cart.items.map(i=>({id:String(i.variant_id),qty:i.quantity,price:i.price}))
-    }`,
-        },
-      ],
-      signal,
-    )
+    const result = await readBag(session, url, signal, progress)
     if (!Array.isArray(result)) return linkOnly()
     for (const item of items)
       item.verified = result.some(
-        (row) => row.id === item.variantId && row.qty === item.qty && row.price === Math.round(item.price * 100),
+        (row) =>
+          row.id === item.variantId &&
+          row.sku === item.sku &&
+          row.qty === item.qty &&
+          row.price === Math.round(item.price * 100),
       )
     if (result.length !== items.length || items.some((i) => !i.verified)) return linkOnly()
     warnings.push(

@@ -132,9 +132,11 @@ async function browserFixture(t, scenario) {
           '<script>for(const k of Object.keys(localStorage)){const row=document.createElement("section"); row.dataset.variantId="wf42"; row.innerHTML=\'<a href="\'+k+\'">Product</a><input type="number" value="\'+localStorage[k]+\'"><span>$49.99</span><button>Remove</button>\'; rows.appendChild(row)}</script>',
       })
     }
-    if (url.hostname === 'www.wayfair.com') return route.fulfill({
-      contentType:'text/html',body:'<div data-testing-id="Features_quantityStepper"></div><button data-testing-id="atc-button" data-variant-id="wf42" onclick="localStorage[location.pathname]=1">Add to cart</button>'
-    })
+    if (url.hostname === 'www.wayfair.com')
+      return route.fulfill({
+        contentType: 'text/html',
+        body: '<div data-testing-id="Features_quantityStepper"></div><button data-testing-id="atc-button" data-variant-id="wf42" onclick="localStorage[location.pathname]=1">Add to cart</button>',
+      })
     if (url.pathname.includes('armchair')) return route.fulfill({ status: 404, body: 'sold out' })
     const action = scenario === 'wrong quantity' ? '1' : 'qty.value'
     return route.fulfill({
@@ -273,7 +275,9 @@ test('Wayfair verifies an exact product in the basket', options, async (t) => {
 
 test(
   'Browser Use drives a real browser over local CDP and preserves the cart',
-  { skip: options.skip || (!existsSync('server/browser-runtime.tar.gz') && !process.env.PLUMB_BROWSER_PYTHON) },
+  {
+    skip: options.skip || (!existsSync('server/browser-runtime.tar.gz') && !process.env.PLUMB_BROWSER_PYTHON),
+  },
   async (t) => {
     const { driveCart } = await import('../server/driver.mjs')
     const local = await chromium.launchPersistentContext('', {
@@ -308,22 +312,122 @@ test(
   },
 )
 
-test('IKEA switches its primary button label after stepping to two and the basket must confirm Twin', options, async (t) => {
-  const { pageAction,readCartRows,verifyRows }=await import('../server/cart.mjs')
-  const b=await chromium.launch({executablePath})
-  t.after(()=>b.close())
-  const page=await b.newPage()
-  const item={sku:'00395252',kind:'bed',requestedSize:'Twin',qty:2,price:59,url:'https://www.ikea.com/us/en/p/neiden-bed-frame-pine-00395252/'}
-  const path=new URL(item.url).pathname
-  await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:
-    '<aside><button>Add to bag</button></aside><div class="js-add-to-cart-section"><div class="quantity-picker"><input id="qty" inputmode="numeric" value="1"><button aria-label="Increase quantity" onclick="qty.value=2;add.textContent=\'Add 2 items to cart\'">+</button></div><button id="add" onclick="document.body.dataset.qty=qty.value">Add to bag</button></div>'}))
-  await page.goto(item.url)
-  for(const control of ['quantity','add']) {
-    const action=await page.evaluate(pageAction,{path,qty:2,pointer:true})
-    assert.equal(action.control,control);await page.mouse.click(action.x,action.y)
-  }
-  assert.equal(await page.locator('body').getAttribute('data-qty'),'2')
-  await page.setContent('<main><section><a href="'+item.url+'">NEIDEN Twin</a><input type="number" value="2"><p>$118.00</p></section></main>')
-  const rows=await page.evaluate(readCartRows,[item]);verifyRows([item],rows)
-  assert.equal(item.verified,true);assert.equal(item.priceMatched,true)
-})
+test(
+  'IKEA switches its primary button label after stepping to two and the basket must confirm Twin',
+  options,
+  async (t) => {
+    const { pageAction, readCartRows, verifyRows } = await import('../server/cart.mjs')
+    const b = await chromium.launch({ executablePath })
+    t.after(() => b.close())
+    const page = await b.newPage()
+    const item = {
+      sku: '00395252',
+      kind: 'bed',
+      requestedSize: 'Twin',
+      qty: 2,
+      price: 59,
+      url: 'https://www.ikea.com/us/en/p/neiden-bed-frame-pine-00395252/',
+    }
+    const path = new URL(item.url).pathname
+    await page.route('**/*', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<aside><button>Add to bag</button></aside><div class="js-add-to-cart-section"><div class="quantity-picker"><input id="qty" inputmode="numeric" value="1"><button aria-label="Increase quantity" onclick="qty.value=2;add.textContent=\'Add 2 items to cart\'">+</button></div><button id="add" onclick="document.body.dataset.qty=qty.value">Add to bag</button></div>',
+      }),
+    )
+    await page.goto(item.url)
+    for (const control of ['quantity', 'add']) {
+      const action = await page.evaluate(pageAction, { path, qty: 2, pointer: true })
+      assert.equal(action.control, control)
+      await page.mouse.click(action.x, action.y)
+    }
+    assert.equal(await page.locator('body').getAttribute('data-qty'), '2')
+    await page.setContent(
+      '<main><section><a href="' +
+        item.url +
+        '">NEIDEN Twin</a><input type="number" value="2"><p>$118.00</p></section></main>',
+    )
+    const rows = await page.evaluate(readCartRows, [item])
+    verifyRows([item], rows)
+    assert.equal(item.verified, true)
+    assert.equal(item.priceMatched, true)
+  },
+)
+
+test(
+  'IKEA can set the exact quantity in the basket when the product page only offers Add',
+  options,
+  async (t) => {
+    const { pageAction, readCartRows, verifyRows } = await import('../server/cart.mjs')
+    const browser = await chromium.launch({ executablePath })
+    t.after(() => browser.close())
+    const page = await browser.newPage()
+    const item = {
+      sku: '00395252',
+      kind: 'bed',
+      name: 'NEIDEN Twin',
+      price: 59,
+      requestedSize: 'Twin',
+      qty: 2,
+      url: 'https://www.ikea.com/us/en/p/neiden-bed-frame-pine-00395252/',
+    }
+    const basket = 'https://www.ikea.com/us/en/shoppingcart/'
+    await page.route('**/*', (route) => {
+      const html =
+        route.request().url() === item.url
+          ? '<button onclick="sessionStorage.qty=1">Add to cart</button>'
+          : '<main><section><a href="' +
+            item.url +
+            '">NEIDEN Twin</a><span>$59</span><input id="qty" type="number" aria-label="Enter quantity of NEIDEN, pine, Twin"><button aria-label="Increase quantity of NEIDEN, pine, Twin" onclick="sessionStorage.qty=++qty.value">+</button></section></main><script>qty.value=sessionStorage.qty</script>'
+      return route.fulfill({ contentType: 'text/html', body: html })
+    })
+    await page.goto(item.url)
+    const add = await page.evaluate(pageAction, { path: new URL(item.url).pathname, qty: 2, pointer: true })
+    assert.equal(add.control, 'add')
+    await page.mouse.click(add.x, add.y)
+    await page.goto(basket)
+    const opts = { items: [item], adjust: true, attempted: {} }
+    const step = await page.evaluate(readCartRows, opts)
+    assert.equal(step.sku, item.sku)
+    assert.equal(await page.evaluate(readCartRows, { ...opts, attempted: { [item.sku]: step.from } }), null)
+    await page.mouse.click(step.x, step.y)
+    await page.reload()
+    verifyRows([item], await page.evaluate(readCartRows, [item]))
+    assert.equal(item.verified, true)
+    assert.equal(item.priceMatched, true)
+    await page.evaluate(() => (document.querySelector('section span').innerHTML = '<del>$59</del> $49'))
+    const sale = { ...item, verified: false, priceMatched: false }
+    verifyRows([sale], await page.evaluate(readCartRows, [sale]))
+    assert.equal(sale.priceMatched, false)
+  },
+)
+
+test(
+  'Nathan James verifies the SKU, variant, final unit price and currency inside the basket',
+  options,
+  async (t) => {
+    const { shopifyRows } = await import('../server/retail.mjs')
+    const browser = await chromium.launch({ executablePath })
+    t.after(() => browser.close())
+    const page = await browser.newPage()
+    let currency = 'USD'
+    await page.route('https://nathanjames.com/**', (route) =>
+      route.request().url().endsWith('/cart.js')
+        ? route.fulfill({
+            json: {
+              currency,
+              items: [
+                { sku: '54001', variant_id: 40110879014998, quantity: 2, price: 13000, final_price: 11999 },
+              ],
+            },
+          })
+        : route.fulfill({ contentType: 'text/html', body: '<main>Shopping cart</main>' }),
+    )
+    await page.goto('https://nathanjames.com/cart')
+    assert.deepEqual(await page.evaluate(shopifyRows), [
+      { sku: '54001', id: '40110879014998', qty: 2, price: 11999 },
+    ])
+    currency = 'CAD'
+    assert.equal(await page.evaluate(shopifyRows), null)
+  },
+)
