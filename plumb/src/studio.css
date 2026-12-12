@@ -712,3 +712,12 @@
 }
 
 .room-context { margin: 0; padding: 10px 16px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+.checkout-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.regular-checkout { display: grid; gap: 5px; text-align: center; }
+.regular-checkout small { font-size: 11px; }
+.checkout-options .btn { white-space: normal; height: auto; min-height: 48px; }
+.retailer-checkout-links { display: grid; gap: 16px; }
+.retailer-checkout-links > div { display: grid; gap: 8px; }
+.retailer-checkout-links a { overflow-wrap: anywhere; }
+@media (max-width: 540px) { .checkout-options { grid-template-columns: 1fr; } }

@@ -121,6 +121,7 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
   const sum = orderSummary(lines, brief.zip)
   const automated = sum.orders.filter(order => CART_STORES.includes(order.store))
   const [states, setStates] = useState({})
+  const [retailerCheckout, showRetailerCheckout] = useState(false)
   const pending = Object.values(states).some((s) => s.pending)
   const ref = useRef(null)
   const dialog = useRef(null)
@@ -215,7 +216,30 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
         <b>Estimated total</b>
         <b>{money(sum.total, true)}</b>
       </div>
-      <BiltCheckout user={user} status={status} lines={lines} />
+      <div className="checkout-options">
+        <div className="regular-checkout">
+          <button className="btn btn-primary btn-block btn-lg" aria-expanded={retailerCheckout}
+            aria-controls="retailer-checkout-links" onClick={() => showRetailerCheckout(!retailerCheckout)}>
+            Checkout with retailers
+          </button>
+          <small className="muted">Pay directly at each store</small>
+        </div>
+        <BiltCheckout user={user} status={status} lines={lines} />
+      </div>
+      {retailerCheckout && <section id="retailer-checkout-links" className="retailer-checkout-links" aria-label="Retailer checkout">
+        <p className="small muted">Open your furniture at each store to review delivery and complete checkout. Product links do not add items automatically.</p>
+        {sum.orders.map(({ store, lines: storeLines }) => {
+          const direct = store === 'nathan' && storeLines.length <= 16 &&
+            storeLines.every(({ product }) => /^\d{8,18}$/.test(product.variantId))
+            ? cartLink(storeLines.map(({ product }) => product)) : null
+          return <div key={store}>
+            <h3 className="h-md">{storeById[store].name}</h3>
+            {direct ? <a className="btn" href={direct} target="_blank" rel="noreferrer">Open retailer cart ↗</a>
+              : [...new Map(storeLines.map(({ product }) => [product.url, product])).values()].map(product =>
+                <a key={product.url} href={product.url} target="_blank" rel="noreferrer">{product.name} <ArrowUpRight size={13} /></a>)}
+          </div>
+        })}
+      </section>}
       <p className="small muted">
         {live
           ? 'String checks private carts. Remote views expire in five minutes and may be recorded. Never sign in or pay in remote views. Complete purchases only on retailer sites.'
