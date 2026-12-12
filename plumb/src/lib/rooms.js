@@ -39,3 +39,20 @@ export function roomBasis(room) {
   if (room.sample) return 'Example room'
   return ({ listed:'Listed floor dimensions', 'image-estimate':'Plan image estimate', estimate:'Estimated dimensions', measured:'Entered measurements' })[room.provenance] || (room.manual ? 'Entered measurements' : 'Photo reconstruction')
 }
+
+export function floorPlanAttachment(kind, measure) {
+  if (kind === 'unscaled') return { kind }
+  if (!['listed', 'image-estimate'].includes(kind) ||
+      ![measure?.width, measure?.depth].every(n => Number.isFinite(n) && n >= 1.5 && n <= 20)) return null
+  return { kind, width: measure.width, depth: measure.depth }
+}
+export function floorPlanLabel(plan) {
+  if (!plan) return ''
+  if (plan.kind === 'unscaled') return 'Unscaled floor plan attached'
+  const label = plan.kind === 'listed' ? 'Listed floor dimensions' : 'Plan image estimate'
+  return label + ' · ' + plan.width.toFixed(2) + ' × ' + plan.depth.toFixed(2) + ' m'
+}
+export function roomFromFloorPlan(plan, roomType) {
+  const room = plan?.width ? planRoom(plan, plan.kind) : estimatedRoom(roomType)
+  return plan ? { ...room, floorPlan: plan } : room
+}

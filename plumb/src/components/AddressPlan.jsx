@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowRight, MapPin } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { api } from '../lib/string.js'
-import { estimatedRoom, planRoom, profile } from '../lib/rooms.js'
+import { floorPlanAttachment, floorPlanLabel, profile } from '../lib/rooms.js'
 
-export default function AddressPlan({ roomType, user, onBuild }) {
+function AddressPlan({ roomType, user, onAttach, onEstimate }) {
   const [address, setAddress] = useState('')
   const [detail, setDetail] = useState('')
   const [result, setResult] = useState(null)
@@ -30,7 +30,7 @@ export default function AddressPlan({ roomType, user, onBuild }) {
     try {
       const plan = await api('plans', { address, detail: unit, room: roomType }, request.signal)
       if (request.signal.aborted) return
-      if (plan.status === 'listed') onBuild(planRoom(plan.measure, 'listed'))
+      if (plan.status === 'listed') onAttach(floorPlanAttachment('listed', plan.measure), plan)
       else setResult(plan)
     } catch (e) {
       if (!request.signal.aborted) {
@@ -43,64 +43,67 @@ export default function AddressPlan({ roomType, user, onBuild }) {
   }
   return (
     <section className="address-plan" aria-label="Find a floor plan">
-      <div className="address-title">
-        <MapPin size={19} />
-        <h3>Find my floor plan</h3>
-      </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          lookup(detail)
-        }}
-      >
-        <label>
-          Street address and city
-          <input
-            required
-            minLength={6}
-            maxLength={160}
-            autoComplete="off"
-            placeholder="5 University Place, New York, NY"
-            value={address}
-            onChange={(e) => {
-              clear()
-              setAddress(e.target.value)
-            }}
-          />
-        </label>
-        <label>
-          Unit, floor or room <span className="muted">optional</span>
-          <input
-            maxLength={52}
-            autoComplete="off"
-            placeholder="e.g. East 2 or Apt 4B"
-            value={detail}
-            onChange={(e) => {
-              clear()
-              setDetail(e.target.value)
-            }}
-          />
-        </label>
-        <p className="small muted">
-          Public listing searches send this address to String. Plumb keeps the address out of saved rooms.
-        </p>
-        <div className="plan-actions">
-          <button className="btn btn-primary" disabled={busy}>
-            {busy ? 'Finding your floor plan…' : user ? 'Find my plan' : 'Sign in to find my plan'}{' '}
-            <ArrowRight size={15} />
-          </button>
-          {busy && (
-            <button className="link-btn" type="button" onClick={stop}>
-              Cancel lookup
+      {(!result || result.status === 'address' || result.status === 'unit') && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            lookup(detail)
+          }}
+        >
+          <label>
+            Street address and city
+            <input
+              required
+              minLength={6}
+              maxLength={160}
+              autoComplete="off"
+              placeholder="5 University Place, New York, NY"
+              value={address}
+              onChange={(e) => {
+                clear()
+                setAddress(e.target.value)
+              }}
+            />
+          </label>
+          <label>
+            Unit, floor or room <span className="muted">optional</span>
+            <input
+              maxLength={52}
+              autoComplete="off"
+              placeholder="e.g. East 2 or Apt 4B"
+              value={detail}
+              onChange={(e) => {
+                clear()
+                setDetail(e.target.value)
+              }}
+            />
+          </label>
+          <p className="small muted">
+            Public listing searches send this address to String. Plumb keeps the address out of saved rooms.
+          </p>
+          <div className="plan-actions">
+            <button className="btn btn-primary" disabled={busy}>
+              {busy ? 'Finding your floor plan…' : user ? 'Find my plan' : 'Sign in to find my plan'}{' '}
+              <ArrowRight size={15} />
             </button>
-          )}
-        </div>
-      </form>
+            {busy && (
+              <button className="link-btn" type="button" onClick={stop}>
+                Cancel lookup
+              </button>
+            )}
+          </div>
+        </form>
+      )}
       {busy && <p role="status">Checking public floor plans for your room.</p>}
       {error && <p role="alert">{error}</p>}
       {result && (
         <div className="plan-result" aria-live="polite">
           {result.building && <h4>{result.building}</h4>}
+          {result.status !== 'address' && result.status !== 'unit' && (
+            <button className="link-btn" onClick={clear}>
+              Change address or floor
+            </button>
+          )}
           <p>{result.message}</p>
           {result.status === 'choose' && (
             <label>
@@ -115,7 +118,7 @@ export default function AddressPlan({ roomType, user, onBuild }) {
                     ...selected,
                     status: 'diagram',
                     message:
-                      'NYU publishes this diagram without a reliable scale. Choose an estimated room or add photos below.',
+                      'NYU publishes this diagram without a reliable scale. Attach it as a reference for your room photos.',
                   })
                 }}
               >
@@ -136,7 +139,7 @@ export default function AddressPlan({ roomType, user, onBuild }) {
                 <button
                   className="piece-add"
                   key={label}
-                  onClick={() => onBuild(planRoom(measure, 'listed'))}
+                  onClick={() => onAttach(floorPlanAttachment('listed', measure), result)}
                 >
                   {label} · {measure.quote}
                 </button>
@@ -178,18 +181,85 @@ export default function AddressPlan({ roomType, user, onBuild }) {
               {result.retrievedWith === 'String' ? ' via String' : ''}
             </a>
           )}
-          {['diagram', 'estimate', 'image-estimate', 'unit', 'choose'].includes(result.status) && (
+          {['diagram', 'image-estimate'].includes(result.status) && (
             <button
-              className="btn"
+              className="btn btn-primary"
               onClick={() =>
-                onBuild(result.measure ? planRoom(result.measure, 'image-estimate') : estimatedRoom(roomType))
+                onAttach(
+                  result.measure
+                    ? floorPlanAttachment('image-estimate', result.measure)
+                    : floorPlanAttachment('unscaled'),
+                  result,
+                )
               }
             >
-              {result.measure ? 'Use image estimate' : 'Design with estimated dimensions'}
+              Attach floor plan
+            </button>
+          )}
+          {result.status === 'estimate' && onEstimate && (
+            <button className="btn" onClick={onEstimate}>
+              Design with estimated dimensions
             </button>
           )}
         </div>
       )}
     </section>
+  )
+}
+
+export default function FloorPlanSheet({
+  plan,
+  reference,
+  roomType,
+  user,
+  onAttach,
+  onRemove,
+  onClose,
+  onEstimate,
+}) {
+  const dialog = useRef(null)
+  const [searching, setSearching] = useState(!plan)
+  useEffect(() => {
+    dialog.current.showModal()
+  }, [])
+  return (
+    <dialog ref={dialog} className="plan-sheet" aria-labelledby="floor-plan-heading" onCancel={onClose}>
+      <div className="row">
+        <h2 id="floor-plan-heading">{searching ? 'Find my floor plan' : 'Floor plan'}</h2>
+        <button className="btn" onClick={onClose} aria-label="Close floor plan">
+          Close
+        </button>
+      </div>
+      {plan && !searching ? (
+        <>
+          <p>{floorPlanLabel(plan)}</p>
+          <p>
+            {plan.kind === 'unscaled'
+              ? 'Your photos determine the room shape. This diagram is a visual reference.'
+              : 'Your photos supply the surfaces, openings and furniture within these floor dimensions.'}
+          </p>
+          {reference?.image && (
+            <figure>
+              <img
+                src={reference.image}
+                alt={reference.label || 'Attached floor plan'}
+                referrerPolicy="no-referrer"
+              />
+              <figcaption>{reference.label || reference.source}</figcaption>
+            </figure>
+          )}
+          <div className="plan-actions">
+            <button className="btn" onClick={() => setSearching(true)}>
+              Find another plan
+            </button>
+            <button className="link-btn" onClick={onRemove}>
+              Remove floor plan
+            </button>
+          </div>
+        </>
+      ) : (
+        <AddressPlan roomType={roomType} user={user} onAttach={onAttach} onEstimate={onEstimate} />
+      )}
+    </dialog>
   )
 }

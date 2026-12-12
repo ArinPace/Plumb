@@ -628,7 +628,7 @@ export function snapYaw(yaw) {
 // so each camera gets its own position; photo 1's is the origin. Every wall distance a photo
 // measured is one equation: wall coordinate = camera coordinate ± distance.
 const WALL_AXIS = { left: [0, -1], right: [1, 1], front: [2, -1], back: [3, 1] } // index into x0 x1 z0 z1, sign
-function solveBox(obs, n) {
+function solveBox(obs, n, plan) {
   // unknowns: x0 x1 z0 z1, then cx, cz per shot 1..n-1
   const U = 4 + 2 * (n - 1)
   const cam = (shot, axis) => (shot === 0 ? null : 4 + 2 * (shot - 1) + (axis === 'x' ? 0 : 1))
@@ -650,6 +650,11 @@ function solveBox(obs, n) {
         B[i] += w * a * rhs
         for (const [j, b] of coef) A[i][j] += w * a * b
       }
+    }
+    if (plan) {
+      // Keep the two published wall-to-wall distances while fitting camera positions to the photos.
+      add([[0, -1], [1, 1]], plan.width, 1e7)
+      add([[2, -1], [3, 1]], plan.depth, 1e7)
     }
     rows.forEach((r, i) => add(r.coef, r.rhs, r.w * scale[i]))
     // Cameras stay near each other unless the walls insist (people take a step, not five).
@@ -691,7 +696,7 @@ function solveBox(obs, n) {
   return { x0: X[0], x1: X[1], z0: X[2], z1: X[3], cams, seen }
 }
 
-export function fuseRoom(shots, analyses) {
+export function fuseRoom(shots, analyses, floorPlan = null) {
   const obs = []
   const ceilings = [], ceilingMins = []
   const wallColors = [], floorColors = []
@@ -707,7 +712,18 @@ export function fuseRoom(shots, analyses) {
     if (a.wallColor) wallColors.push(a.wallColor)
     if (a.floorColor) floorColors.push(a.floorColor)
   })
-  const box = solveBox(obs, shots.length)
+  let box = solveBox(obs, shots.length)
+  if (floorPlan?.width && floorPlan?.depth) {
+    // Listings seldom identify which numbered photo faces the long wall. Retain the orientation
+    // whose aspect ratio best matches the unconstrained photo fit.
+    const ratio = Math.max(1, box.x1 - box.x0) / Math.max(1, box.z1 - box.z0)
+    const direct = Math.abs(Math.log(ratio * floorPlan.depth / floorPlan.width))
+    const turned = Math.abs(Math.log(ratio * floorPlan.width / floorPlan.depth))
+    const dims = turned < direct ? { width: floorPlan.depth, depth: floorPlan.width } : floorPlan
+    box = solveBox(obs, shots.length, dims)
+    const cx = (box.x1 + box.x0) / 2, cz = (box.z1 + box.z0) / 2
+    Object.assign(box, { x0: cx - dims.width / 2, x1: cx + dims.width / 2, z0: cz - dims.depth / 2, z1: cz + dims.depth / 2 })
+  }
   const assumed = {}
   ;['left', 'right', 'front', 'back'].forEach((k) => { if (!box.seen[WALL_AXIS[k][0]]) assumed[k] = true })
   const room = {
@@ -720,6 +736,10 @@ export function fuseRoom(shots, analyses) {
     wallColor: tone(blendHex(wallColors) || '#EDEAE4', 0.86, 0.94, 0.16),
     floorColor: tone(blendHex(floorColors) || '#C8B79E', 0.5, 0.78, 0.4),
     cameras: box.cams.map(([x, z], i) => ({ x, z, yaw: snapYaw(shots[i].yaw) + ((analyses[i] && analyses[i].yawOffset) || 0) })),
+  }
+  if (floorPlan) {
+    room.floorPlan = floorPlan
+    room.provenance = floorPlan.kind === 'unscaled' ? 'photo' : floorPlan.kind
   }
   room.width = room.x1 - room.x0
   room.depth = room.z1 - room.z0

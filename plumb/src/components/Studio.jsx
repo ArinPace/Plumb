@@ -14,7 +14,6 @@ import {
   ArrowUpRight,
 } from 'lucide-react'
 import { STYLES, money, KINDS } from '../lib/catalog.js'
-import AddressPlan from './AddressPlan.jsx'
 import { boxRoom, profile } from '../lib/rooms.js'
 
 const photos = {
@@ -45,6 +44,8 @@ export function Start({
   user,
   live,
   roomType,
+  planAddon,
+  planOnly,
 }) {
   const [dialog, show] = useState('')
   const [sizes, set] = useState([5, 4, 2.7])
@@ -120,7 +121,7 @@ export function Start({
                 ))}
               </div>
               <h2>
-                {['', 'Choose your room.', 'What do you need?', 'Set the mood.', 'Size your space.'][step]}
+                {['', 'Choose your room.', 'What do you need?', 'Set the mood.', 'Show us your room.'][step]}
               </h2>
               <p>
                 {
@@ -130,7 +131,7 @@ export function Start({
                     'Set your budget, pieces and delivery preferences.',
                     'Choose up to two styles and any colors you love.',
                     auth
-                      ? 'Start with your address or add photos of the room.'
+                      ? 'Upload room photos or scan the walls. An optional floor plan can help fit the room.'
                       : 'Upload photos or enter your measurements.',
                   ][step]
                 }
@@ -146,7 +147,6 @@ export function Start({
                 />
               ) : (
                 <div className="methods">
-                  {auth && <AddressPlan roomType={roomType} user={user} onBuild={manual}/>}
                   <button className="btn btn-primary btn-lg" onClick={onUpload} disabled={busy}>
                     <Upload size={17} />
                     {busy ? 'Reading photos…' : 'Upload photos'}
@@ -155,6 +155,8 @@ export function Start({
                     <Camera size={17} />
                     Scan room
                   </button>
+                  {planAddon}
+                  {planOnly && <button className="link-btn" onClick={planOnly}>Design with floor plan only</button>}
                   <button className="btn btn-lg" onClick={() => show('measure')}>
                     <Ruler size={17} />
                     Enter dimensions

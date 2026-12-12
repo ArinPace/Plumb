@@ -18,11 +18,12 @@ import { reconstruct, clampToRoom } from './lib/reconstruct.js'
 import { analyzeScan, fuseRoom, photoPixels, roomBounds, scaleRoom } from './lib/scan.js'
 import { lineSegments } from './lib/vp.js'
 import { PIECE_MIME } from './lib/dnd.js'
+import FloorPlanSheet from './components/AddressPlan.jsx'
 import { Start, Concepts } from './components/Studio.jsx'
 import Account from './components/Account.jsx'
 import Watch from './components/Watch.jsx'
 import { generateDesigns, parseRevision, validatePlacement } from './lib/designs.js'
-import { exampleRoom, profile, today, roomBasis } from './lib/rooms.js'
+import { exampleRoom, profile, today, roomBasis, floorPlanLabel, roomFromFloorPlan } from './lib/rooms.js'
 import { RoomDiagram, Capture, UploadReview, askMotionPermission, fovFor } from './components/Scan.jsx'
 
 const STORAGE_KEY = 'plumb.studio.v1'
@@ -64,6 +65,16 @@ export default function App() {
   const [scan, setScan] = useState(saved.scan || null) // { shots, camHeight, sample }
   const [room, setRoom] = useState(saved.room || null)
   const [read, setRead] = useState(saved.read || null)
+  const photoPalette = useRef(saved.read || null)
+  const [floorPlan, setFloorPlan] = useState(saved.floorPlan || saved.room?.floorPlan || null)
+  const planRef = useRef(floorPlan)
+  const [planSource, setPlanSource] = useState(null)
+  const [planOpen, setPlanOpen] = useState(false)
+  function rememberPlan(plan, source = null) {
+    planRef.current = plan
+    setFloorPlan(plan)
+    setPlanSource(source ? { image: source.image, label: source.label, source: source.source } : null)
+  }
   const [shotIdx, setShotIdx] = useState(0)
   const [capturing, setCapturing] = useState(false)
   const [pending, setPending] = useState(null) // uploaded photos awaiting a wall check
@@ -78,6 +89,8 @@ export default function App() {
   const [step, setStep] = useState(0)
   const [user, setUser] = useState(null)
   const [status, setStatus] = useState({})
+  const liveAccess = useRef(false)
+  liveAccess.current = Boolean(user && status.live)
   const [design, setDesign] = useState(saved.design || 0)
   const [editing, setEditing] = useState(false)
   useEffect(() => {
@@ -124,10 +137,11 @@ export default function App() {
     setCheckoutOpen(false)
     setSelected(null)
     if (lines.length) setLines([])
+    if (next.room !== brief.room && !room) rememberPlan(null)
     setBrief(next)
   }
   function project() {
-    const data = { version: 1, scan, room, read, brief, lines, results, run, design }
+    const data = { version: 1, scan, room, floorPlan, read, brief, lines, results, run, design }
     if (new Blob([JSON.stringify(data)]).size > 3500000) {
       if (!room) return null
       return { ...data, scan: null }
@@ -138,11 +152,13 @@ export default function App() {
     if (data?.version !== 1 || !data.room || !roomById[data.brief?.room] || !Array.isArray(data.lines))
       throw Error('This project is incomplete.')
     startOver()
+    rememberPlan(data.floorPlan || data.room.floorPlan || null)
     setBrief({ ...DEFAULT_BRIEF, ...data.brief })
     setRun(data.run || {})
     setRoom(data.room)
     setLines(data.lines)
     setRead(data.read)
+    photoPalette.current = data.read
     setResults(data.results)
     setDesign(data.design || 0)
     setScan(data.scan)
@@ -157,7 +173,7 @@ export default function App() {
     } catch {
       sessionStorage.removeItem(STORAGE_KEY)
     }
-  }, [scan, room, read, brief, lines, results, run, design])
+  }, [scan, room, floorPlan, read, brief, lines, results, run, design])
 
   // ---- the scan: models per photo, then the box fit ----
   const shots = scan ? scan.shots : []
@@ -201,7 +217,7 @@ export default function App() {
     const solved = results.find((a) => a && a.camHeight)
     return {
       results,
-      room: results.some((a) => a && a.ok) ? fuseRoom(list, results) : null,
+      room: results.some((a) => a && a.ok) ? fuseRoom(list, results, planRef.current) : null,
       height: solved ? solved.camHeight : h,
     }
   }
@@ -209,17 +225,65 @@ export default function App() {
   // A re-fitted room keeps an emptied room empty (the background re-read after a reload included).
   const applyFit = (fitted) => setRoom((prev) => (prev && prev.cleared && fitted ? emptied(fitted) : fitted))
 
-  const runBuild = async (list, h, { quiet = false, auto = true } = {}) => {
+  function updatePhotoFit(fitted) {
+    const next = room?.cleared ? emptied(fitted) : fitted
+    setRoom(next)
+    if (searching) {
+      runSearch(!!(user && status.live), brief, next, lines, '', photoPalette.current)
+      return
+    }
+    if (!results) return
+    const designs = generateDesigns({ products: results.ranked.map(r => r.product), brief, room: next, read, lines })
+    setResults({ ...results, designs })
+    const valid = lines.every(line => !line.placed || validatePlacement(line.product, line.placed, next, lines.filter(l => l.uid !== line.uid)))
+    if (!valid) {
+      setLines(designs[0]?.lines || [])
+      setSelected(null)
+    }
+    setDesign(0)
+  }
+  function attachPlan(plan, source) {
+    rememberPlan(plan, source)
+    setToast(null)
+    setPlanOpen(false)
+    if (build.state === 'running') return
+    if (build.state === 'error' && scan?.shots.length && plan?.width) {
+      runBuild(scan.shots, scan.camHeight, { auto: scan.heightAuto !== false })
+      return
+    }
+    if (!room) return
+    if (scan?.shots.length) {
+      if (analyses?.some(a => a?.ok)) updatePhotoFit(fuseRoom(scan.shots, analyses, plan))
+      else runBuild(scan.shots, scan.camHeight, { quiet: true, auto: scan.heightAuto !== false, refit: true })
+    } else if (plan?.width || room.floorPlan?.width) {
+      updatePhotoFit(roomFromFloorPlan(plan, brief.room))
+    } else {
+      setRoom({ ...room, floorPlan: plan })
+    }
+  }
+
+  const runBuild = async (list, h, { quiet = false, auto = true, refit = false } = {}) => {
     const id = ++buildId.current
-    const status = list.map(() => 'waiting')
-    const push = (step) => !quiet && setBuild({ state: 'running', step, shots: [...status] })
+    const shotStatus = list.map(() => 'waiting')
+    const push = (step) => !quiet && setBuild({ state: 'running', step, shots: [...shotStatus] })
+    function usePlanEnvelope() {
+      if (!planRef.current?.width || (quiet && !refit)) return false
+      const palette = photoPalette.current
+      const envelope = { ...roomFromFloorPlan(planRef.current, brief.room), photoFitFailed: true }
+      if (palette) Object.assign(envelope, { wallColor: palette.wall, floorColor: palette.floor, floorWood: palette.floorIsWood })
+      setRoom(envelope)
+      setBuild({ state: 'idle' })
+      if (!quiet) runSearch(liveAccess.current, brief, envelope, [], '', palette)
+      return true
+    }
+
     try {
       for (let i = 0; i < list.length; i++) {
-        status[i] = 'depth'
+        shotStatus[i] = 'depth'
         push(`Reading wall ${i + 1} of ${list.length}`)
         await readShot(list[i], (stage) => {
           if (buildId.current !== id) return
-          status[i] = /seg/.test(stage) ? 'surfaces' : 'depth'
+          shotStatus[i] = /seg/.test(stage) ? 'surfaces' : 'depth'
           push(
             stage.startsWith('loading')
               ? 'Loading the vision models (first time only)'
@@ -227,10 +291,10 @@ export default function App() {
           )
         })
         if (buildId.current !== id) return
-        status[i] = 'done'
+        shotStatus[i] = 'done'
         push(`Reading wall ${i + 1} of ${list.length}`)
       }
-      push('Fitting the box')
+      push(planRef.current?.width ? 'Fitting photos to floor-plan dimensions' : 'Fitting the room')
       const { results, room: fitted, height } = solve(list, h, auto)
       if (buildId.current !== id) return
       // A desk in view sets the scale; show the phone height that implies.
@@ -238,6 +302,7 @@ export default function App() {
       setAnalyses(results)
       setRawTick((t) => t + 1)
       if (!fitted) {
+        if (usePlanEnvelope()) return
         if (!quiet)
           setBuild({
             state: 'error',
@@ -246,11 +311,12 @@ export default function App() {
           })
         return
       }
-      if (!quiet) applyFit(fitted)
+      if (refit) updatePhotoFit(fitted)
+      else if (!quiet) applyFit(fitted)
       if (!quiet) {
         setBuild({ state: 'idle' })
         setView('model')
-        if (step === 4) runSearch(!!(user && status.live), brief, fitted, [])
+        runSearch(liveAccess.current, brief, fitted, [], '', photoPalette.current)
         const failed = results.filter((a) => !a || !a.ok).length
         say(
           failed
@@ -259,7 +325,8 @@ export default function App() {
         )
       }
     } catch (e) {
-      if (buildId.current === id && !quiet) setBuild({ state: 'error', message: e.message })
+      if (buildId.current !== id || usePlanEnvelope()) return
+      if (!quiet) setBuild({ state: 'error', message: e.message })
       if (quiet) setRawTick((t) => t + 1)
     }
   }
@@ -268,7 +335,7 @@ export default function App() {
   // the photo views get occlusion and fitted tilts again.
   useEffect(() => {
     if (scan && scan.shots.length && !raw.current.size)
-      runBuild(scan.shots, scan.camHeight, { quiet: true, auto: scan.heightAuto !== false })
+      runBuild(scan.shots, scan.camHeight, { quiet: !!saved.room, auto: scan.heightAuto !== false })
   }, [])
 
   // A re-fitted room keeps an emptied room empty.
@@ -283,7 +350,7 @@ export default function App() {
       const { results, room: fitted } = solve(scan.shots, h, false)
       setAnalyses(results)
       if (fitted) applyFit(fitted)
-    } else if (room) {
+    } else if (room && !planRef.current?.width) {
       // Photos not read yet (just after a reload): everything scales with the phone height.
       setRoom(scaleRoom(room, k))
     }
@@ -294,7 +361,10 @@ export default function App() {
     analyses && analyses.find((a) => a && a.scale) ? analyses.find((a) => a && a.scale).scale : null
   // Photos carry no absolute size: without a known length the scale is an estimate, and we say how good.
   const exactScale = !!(scan && scan.scaleFrom === 'length')
-  const scaleNote = exactScale
+  const scaleNote = room?.photoFitFailed ? 'Floor plan dimensions. Photos retained for reference.'
+    : floorPlan?.width ? roomBasis(room) + ' · photo reconstruction.'
+    : floorPlan?.kind === 'unscaled' ? 'Photo-estimated dimensions · unscaled plan attached.'
+    : exactScale
     ? 'Scale calibrated with your measurement.'
     : scan && scan.heightAuto === false
       ? 'Scale from the phone height you typed.'
@@ -356,8 +426,14 @@ export default function App() {
     setMeasureMode(false)
     setCapturing(false)
     setPhotoError(null)
+    photoPalette.current = null
+    const version = buildId.current + 1
     loadImage(sc.shots[0].src)
-      .then((img) => setRead(analyzePhoto(img)))
+      .then((img) => {
+        if (buildId.current !== version) return
+        photoPalette.current = analyzePhoto(img)
+        setRead(photoPalette.current)
+      })
       .catch(() => {})
     runBuild(sc.shots, sc.camHeight)
   }
@@ -450,7 +526,15 @@ export default function App() {
   const onFiles = async (fileList) => {
     const all = [...(fileList || [])].filter(Boolean)
     if (!all.length) return
-    const slots = 8 - (pending ? pending.length : 0)
+    const previous = pending || (scan?.shots || []).map(s => ({
+      ...s, key: s.id, wall: ((Math.round(-s.yaw / 90) % 4) + 4) % 4,
+    }))
+    const slots = 8 - previous.length
+    if (slots <= 0) {
+      setPending(previous)
+      setPhotoError('Remove a photo to make room for another.')
+      return
+    }
     const files = all
       .filter((f) => f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|avif)$/i.test(f.name))
       .slice(0, slots)
@@ -488,7 +572,7 @@ export default function App() {
       setPhotoError(`Plumb uses up to 8 photos; the first ${files.length} were added.`)
     if (!added.length) return
     setPending((prev) => {
-      const base = prev || []
+      const base = prev || previous
       return [...base, ...added.map((p, i) => ({ ...p, wall: (base.length + i) % 4 }))]
     })
   }
@@ -496,12 +580,13 @@ export default function App() {
   const buildFromPending = () => {
     if (!pending || !pending.length) return
     const list = pending.map((p) => ({
+      id: p.id || p.key,
       src: p.src,
       w: p.w,
       h: p.h,
       yaw: -90 * p.wall,
-      calib: { h: 1.35, tilt: -8, fov: fovFor(p.w, p.h) },
-      tiltFromSensor: false,
+      calib: p.calib || { h: 1.35, tilt: -8, fov: fovFor(p.w, p.h) },
+      tiltFromSensor: !!p.tiltFromSensor,
     }))
     setPending(null)
     // Photos from a camera roll are usually taken at eye level, not chest height.
@@ -531,6 +616,7 @@ export default function App() {
     raw.current.clear()
     setAnalyses(null)
     setRead(null)
+    photoPalette.current = null
     setRoom(next)
     setShotIdx(0)
     setScan(null)
@@ -552,7 +638,7 @@ export default function App() {
     setSwap(null)
     setView('model')
   }
-  const runSearch = async (live = false, b = brief, model = room, previous = lines, note = '') => {
+  const runSearch = async (live = false, b = brief, model = room, previous = lines, note = '', designRead = read) => {
     if (live && !user) {
       profile()
       return false
@@ -576,7 +662,7 @@ export default function App() {
     try {
       const res = await search(
         b,
-        read,
+        designRead,
         (ev) => {
           if (!ctrl.signal.aborted) setRun((r) => ({ ...r, [ev.store]: ev }))
         },
@@ -588,7 +674,7 @@ export default function App() {
         products: res.ranked.map((r) => r.product),
         brief: b,
         room: space,
-        read,
+        read: designRead,
         lines: previous,
       })
       res.note = note
@@ -664,6 +750,7 @@ export default function App() {
     }
   }
   const tryExample = (office = false) => {
+    rememberPlan(null)
     const space = exampleRoom()
     freshRoom(space)
     const stores = brief.stores.filter((s) => !['article', 'wayfair'].includes(s))
@@ -819,6 +906,8 @@ export default function App() {
 
   const startOver = () => {
     setStep(user ? 1 : 0)
+    rememberPlan(null)
+    setPlanOpen(false)
     setConfirmReset(false)
     searchAbort.current && searchAbort.current.abort()
     buildId.current++
@@ -829,6 +918,7 @@ export default function App() {
     setBuild({ state: 'idle' })
     setShotIdx(0)
     setRead(null)
+    photoPalette.current = null
     setBrief(DEFAULT_BRIEF)
     setLines([])
     setResults(null)
@@ -846,6 +936,19 @@ export default function App() {
     setPhotoError(null)
     setSnapshot(null)
     setCapturing(false)
+  }
+
+  const planAddon = status.auth && (
+    <div className="plan-addon">
+      <button className="btn" onClick={() => setPlanOpen(true)}>{floorPlan ? 'View floor plan' : 'Add a floor plan'}</button>
+      <small>{floorPlan ? floorPlanLabel(floorPlan) : 'Optional'}</small>
+    </div>
+  )
+  function designFromPlan() {
+    const space = roomFromFloorPlan(planRef.current, brief.room)
+    setPlanOpen(false)
+    freshRoom(space)
+    runSearch(!!(user && status.live), brief, space, [])
   }
 
   const counts = { finds: results ? results.ranked.length : 0, schedule: lines.length }
@@ -944,6 +1047,8 @@ export default function App() {
           {pending ? (
             <UploadReview
               photos={pending}
+              planAddon={planAddon}
+              plan={floorPlan}
               onChange={(next) => setPending(next.length ? next : null)}
               onBuild={buildFromPending}
               onAddMore={() => fileRef.current && fileRef.current.click()}
@@ -956,6 +1061,8 @@ export default function App() {
           ) : build.state === 'running' || build.state === 'error' ? (
             <BuildPanel
               build={build}
+              planAddon={planAddon}
+              plan={floorPlan}
               shots={shots}
               onRetry={() => runBuild(shots, camHeight, { auto: !scan || scan.heightAuto !== false })}
               onRescan={() => {
@@ -1008,7 +1115,7 @@ export default function App() {
                 >
                   Measure
                 </button>
-                {scan && !exactScale && !measureMode && (
+                {scan && !floorPlan?.width && !exactScale && !measureMode && (
                   <button
                     className="tool tool-accent"
                     onClick={() => {
@@ -1057,6 +1164,7 @@ export default function App() {
                 <button className="tool" onClick={() => fileRef.current && fileRef.current.click()}>
                   Upload photos
                 </button>
+                {status.auth && <button className="tool" onClick={() => setPlanOpen(true)}>{floorPlan ? 'View floor plan' : 'Add a floor plan'}</button>}
                 <button className="tool" onClick={startCamera}>
                   Rescan
                 </button>
@@ -1081,8 +1189,8 @@ export default function App() {
                       Clear furniture
                     </button>
                   ))}
-                {measureMode && measured && !scan && <span>{measured.toFixed(2)} m</span>}
-                {measureMode && measured && scan && (
+                {measureMode && measured && (!scan || floorPlan?.width) && <span>{measured.toFixed(2)} m</span>}
+                {measureMode && measured && scan && !floorPlan?.width && (
                   <form className="scale-form" onSubmit={setScaleFromLength}>
                     <span className="num">{measured.toFixed(2)} m.</span>
                     <label>
@@ -1107,7 +1215,7 @@ export default function App() {
                 )}
                 <span className="tools-hint">
                   {measureMode
-                    ? !scan
+                    ? !scan || floorPlan?.width
                       ? 'Click two points to measure.'
                       : measured
                         ? 'Know how long that really is? Type it to set the room’s exact scale.'
@@ -1165,7 +1273,10 @@ export default function App() {
               brief={brief}
               setBrief={editBrief}
               auth={status.auth}
+              planAddon={planAddon}
+              planOnly={floorPlan ? designFromPlan : null}
               manual={(space) => {
+                rememberPlan(null)
                 freshRoom(space)
                 runSearch(!!(user && status.live), brief, space, [])
               }}
@@ -1346,6 +1457,12 @@ export default function App() {
         </div>
       )}
 
+      {planOpen && (
+        <FloorPlanSheet plan={floorPlan} reference={planSource} roomType={brief.room} user={user}
+          onAttach={attachPlan} onClose={() => setPlanOpen(false)} onRemove={() => attachPlan(null, null)}
+          onEstimate={!room && !scan && !pending ? designFromPlan : null} />
+      )}
+
       {checkoutOpen && (
         <Checkout
           status={status}
@@ -1367,7 +1484,7 @@ const STEP_TEXT = {
   done: 'Read',
 }
 
-function BuildPanel({ build, shots, onRetry, onRescan }) {
+function BuildPanel({ build, shots, onRetry, onRescan, planAddon, plan }) {
   const current = build.shots ? build.shots.findIndex((s) => s !== 'done' && s !== 'waiting') : -1
   const done = build.shots ? build.shots.map((s, i) => (s === 'done' ? i : -1)).filter((i) => i >= 0) : []
   return (
@@ -1405,11 +1522,12 @@ function BuildPanel({ build, shots, onRetry, onRescan }) {
               </li>
             ))}
           </ol>
+          {planAddon}
         </div>
         <figure className="scan-figure">
           <RoomDiagram active={current} done={done} />
           <figcaption className="muted">
-            Every room starts as this box. Each photo moves one wall to where it really is.
+            {plan?.width ? 'The floor plan sets the footprint. Your photos locate the visible walls and openings.' : 'Each photo helps place the walls and openings you can see.'}
           </figcaption>
         </figure>
       </div>

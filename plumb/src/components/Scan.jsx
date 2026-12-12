@@ -307,7 +307,7 @@ export async function askMotionPermission() {
 // ---------- review uploaded photos: which wall does each one face? ----------
 const WALL_LABEL = ['Wall 1, where you started', 'Wall 2, on your right', 'Wall 3, behind you', 'Wall 4, on your left']
 
-export function UploadReview({ photos, onChange, onBuild, onAddMore, onCancel, error }) {
+export function UploadReview({ photos, onChange, onBuild, onAddMore, onCancel, error, planAddon, plan }) {
   const move = (i, d) => {
     const j = i + d
     if (j < 0 || j >= photos.length) return
@@ -363,7 +363,8 @@ export function UploadReview({ photos, onChange, onBuild, onAddMore, onCancel, e
             <button className="btn btn-lg" onClick={onAddMore} disabled={photos.length >= 8}>Add photos</button>
             <button className="btn btn-quiet btn-lg" onClick={onCancel}>Cancel</button>
           </div>
-          {covered.size < 4 && photos.length > 0 && (
+          {planAddon}
+          {!plan?.width && covered.size < 4 && photos.length > 0 && (
             <p className="intro-drop muted">
               {4 - covered.size} wall{4 - covered.size > 1 ? 's' : ''} without a photo will be placed 1.2 m from where you stood and drawn faint.
             </p>

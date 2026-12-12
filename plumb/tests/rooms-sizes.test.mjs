@@ -237,3 +237,39 @@ test('String reads the official NYU index once without sending a shopper address
   await floorplans(addr, 'bedroom', signal())
   assert.equal(requests, 1)
 })
+
+test('the photo solver keeps camera poses and finishes while an optional plan sets its footprint', async () => {
+  const { fuseRoom } = await import('../src/lib/scan.js')
+  const { floorPlanAttachment, roomFromFloorPlan } = await import('../src/lib/rooms.js')
+  const shots = [{ yaw: 0 }]
+  const readings = [
+    {
+      ok: true,
+      front: 2.3,
+      frontConf: 1,
+      left: 1.4,
+      right: 1.7,
+      ceiling: 2.8,
+      wallColor: '#e8dbc8',
+      floorColor: '#aa8563',
+      objects: [],
+    },
+  ]
+  const photos = fuseRoom(shots, readings)
+  const unscaled = fuseRoom(shots, readings, floorPlanAttachment('unscaled'))
+  assert.equal(unscaled.width, photos.width)
+  assert.equal(unscaled.depth, photos.depth)
+  for (const kind of ['listed', 'image-estimate']) {
+    const plan = floorPlanAttachment(kind, { width: 4.2, depth: 3.3, quote: 'private listing text' })
+    const room = fuseRoom(shots, readings, plan)
+    assert.deepEqual([room.width, room.depth].map((n) => +n.toFixed(3)).sort(), [3.3, 4.2])
+    assert.equal(room.height, photos.height)
+    assert.equal(room.floorColor, photos.floorColor)
+    assert.equal(room.wallColor, photos.wallColor)
+    assert.equal(room.cameras.length, shots.length)
+    assert.equal(room.provenance, kind)
+    assert.deepEqual(Object.keys(room.floorPlan).sort(), ['depth', 'kind', 'width'])
+    assert.equal(roomFromFloorPlan(plan, 'bedroom').width, 4.2)
+  }
+  assert.equal(floorPlanAttachment('listed', { width: NaN, depth: 4 }), null)
+})
