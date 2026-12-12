@@ -227,3 +227,5 @@
 .piece-stepper button:focus-visible { outline: 2px solid var(--chalk); outline-offset: -2px; }
 .piece-stepper button:disabled { opacity: .35; }
 .piece-stepper output { min-width: 20px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.delivery-fields .field-zip { grid-column: 1 / -1; }

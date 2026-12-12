@@ -151,58 +151,56 @@ export default function Brief({
 
       {(!step || step === 2) && (
         <>
-          <div className="field-row">
-            <label className="field">
-              <span className="label">Budget for the room</span>
-              <span className="input-affix">
-                <span className="affix">$</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="100"
-                  step="any"
-                  max="1000000"
-                  value={brief.budget || ''}
-                  onChange={(e) =>
-                    setBrief({ ...brief, budget: Math.max(0, Math.round(Number(e.target.value) || 0)) })
-                  }
-                  aria-invalid={!budgetOk}
-                />
-              </span>
-              <span className="quick">
-                {[1500, 3000, 6000, 10000].map((b) => (
-                  <button
-                    type="button"
-                    key={b}
-                    className={'link-btn' + (brief.budget === b ? ' on' : '')}
-                    onClick={() => setBrief({ ...brief, budget: b })}
-                  >
-                    {money(b)}
-                  </button>
-                ))}
-              </span>
-            </label>
-            <label className="field field-zip">
-              <span className="label">Deliver to ZIP</span>
+          <label className="field">
+            <span className="label">Budget for the room</span>
+            <span className="input-affix">
+              <span className="affix">$</span>
               <input
-                type="text"
+                type="number"
                 inputMode="numeric"
-                maxLength={5}
-                placeholder="10003"
-                value={brief.zip}
-                onChange={(e) => setBrief({ ...brief, zip: e.target.value.replace(/\D/g, '').slice(0, 5) })}
-                aria-invalid={!zipOk}
+                min="100"
+                step="any"
+                max="1000000"
+                value={brief.budget || ''}
+                onChange={(e) =>
+                  setBrief({ ...brief, budget: Math.max(0, Math.round(Number(e.target.value) || 0)) })
+                }
+                aria-invalid={!budgetOk}
               />
-              {!zipOk && <span className="field-error">5 digits</span>}
-            </label>
-          </div>
+            </span>
+            <span className="quick">
+              {[1500, 3000, 6000, 10000].map((b) => (
+                <button
+                  type="button"
+                  key={b}
+                  className={'link-btn' + (brief.budget === b ? ' on' : '')}
+                  onClick={() => setBrief({ ...brief, budget: b })}
+                >
+                  {money(b)}
+                </button>
+              ))}
+            </span>
+          </label>
 
           <PiecePicker brief={brief} setBrief={setBrief} />
           <fieldset className="field">
             <legend>
               Delivery <span className="legend-note">optional</span>
             </legend>
-            <div className="size-grid dates">
+            <div className="size-grid dates delivery-fields">
+              <label className="field field-zip">
+                <span className="label">Deliver to ZIP</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={5}
+                  placeholder="10003"
+                  value={brief.zip}
+                  onChange={(e) => setBrief({ ...brief, zip: e.target.value.replace(/\D/g, '').slice(0, 5) })}
+                  aria-invalid={!zipOk}
+                />
+                {!zipOk && <span className="field-error">5 digits</span>}
+              </label>
               {[
                 ['deliveryFrom', 'Earliest'],
                 ['deliveryBy', 'Latest'],
