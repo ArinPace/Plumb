@@ -573,12 +573,13 @@ export default function App() {
     if (!added.length) return
     setPending((prev) => {
       const base = prev || previous
-      return [...base, ...added.map((p, i) => ({ ...p, wall: (base.length + i) % 4 }))]
+      const available = [0, 1, 2, 3].filter(wall => !base.some(photo => photo.wall === wall))
+      return [...base, ...added.slice(0, 8 - base.length).map((p, i) => ({ ...p, wall: available[i] ?? ((base.length + i) % 4) }))]
     })
   }
 
   const buildFromPending = () => {
-    if (!pending || !pending.length) return
+    if (!pending || new Set(pending.map(p => p.wall)).size !== 4) return
     const list = pending.map((p) => ({
       id: p.id || p.key,
       src: p.src,
@@ -1048,7 +1049,6 @@ export default function App() {
             <UploadReview
               photos={pending}
               planAddon={planAddon}
-              plan={floorPlan}
               onChange={(next) => setPending(next.length ? next : null)}
               onBuild={buildFromPending}
               onAddMore={() => fileRef.current && fileRef.current.click()}

@@ -224,6 +224,7 @@ export function Capture({ onDone, onCancel, onUpload }) {
   }
 
   const finish = () => {
+    if (!finished || retake != null) return
     // Yaw from the compass when every shot has one, else by order: turning right each time.
     const haveHeading = shots.every((s) => s.heading != null)
     const out = shots.map((s, i) => ({
@@ -287,8 +288,8 @@ export function Capture({ onDone, onCancel, onUpload }) {
           ) : (
             <span className="shutter-spacer" />
           )}
-          <button className={'btn ' + (finished ? 'btn-primary' : 'btn-ghost-light')} onClick={finish} disabled={!shots.filter(Boolean).length || retake != null || shots.length !== shots.filter(Boolean).length}>
-            {finished ? 'Build room' : 'Finish'}
+          <button className={'btn ' + (finished ? 'btn-primary' : 'btn-ghost-light')} onClick={finish} disabled={!finished || retake != null}>
+            {finished ? 'Build room' : shots.filter(Boolean).length + ' of 4 walls'}
           </button>
         </div>
       </div>
@@ -307,7 +308,7 @@ export async function askMotionPermission() {
 // ---------- review uploaded photos: which wall does each one face? ----------
 const WALL_LABEL = ['Wall 1, where you started', 'Wall 2, on your right', 'Wall 3, behind you', 'Wall 4, on your left']
 
-export function UploadReview({ photos, onChange, onBuild, onAddMore, onCancel, error, planAddon, plan }) {
+export function UploadReview({ photos, onChange, onBuild, onAddMore, onCancel, error, planAddon }) {
   const move = (i, d) => {
     const j = i + d
     if (j < 0 || j >= photos.length) return
@@ -325,8 +326,7 @@ export function UploadReview({ photos, onChange, onBuild, onAddMore, onCancel, e
         <div>
           <h1 className="h-xl">Which wall is in each photo?</h1>
           <p className="intro-lede">
-            Plumb guessed from the order you picked them, turning right from the first. Change any that are wrong. One photo per wall is ideal; a
-            second photo of the same wall makes it more accurate.
+            Use one photo of each of the four walls, turning right from your first view. Check the wall assigned to each photo.
           </p>
           <ol className="upload-list">
             {photos.map((p, i) => (
@@ -355,20 +355,16 @@ export function UploadReview({ photos, onChange, onBuild, onAddMore, onCancel, e
               </li>
             ))}
           </ol>
+          <p className="wall-coverage" role="status">{covered.size} of {SHOTS} walls ready{covered.size < SHOTS ? ' · Add ' + WALL_LABEL.filter((_, i) => !covered.has(i)).join(', ') : ''}</p>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="intro-actions">
-            <button className="btn btn-primary btn-lg" onClick={onBuild} disabled={!photos.length}>
+            <button className="btn btn-primary btn-lg" onClick={onBuild} disabled={covered.size < SHOTS}>
               Build room from {photos.length} photo{photos.length === 1 ? '' : 's'}
             </button>
             <button className="btn btn-lg" onClick={onAddMore} disabled={photos.length >= 8}>Add photos</button>
             <button className="btn btn-quiet btn-lg" onClick={onCancel}>Cancel</button>
           </div>
           {planAddon}
-          {!plan?.width && covered.size < 4 && photos.length > 0 && (
-            <p className="intro-drop muted">
-              {4 - covered.size} wall{4 - covered.size > 1 ? 's' : ''} without a photo will be placed 1.2 m from where you stood and drawn faint.
-            </p>
-          )}
         </div>
         <figure className="scan-figure">
           <RoomDiagram done={[...covered]} />

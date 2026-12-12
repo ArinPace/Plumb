@@ -56,11 +56,21 @@ async function signedRoom(browser) {
   await click('Continue')
   await click('Japandi')
   await click('Continue')
-  await page
-    .locator('input[type=file]')
-    .setInputFiles(fileURLToPath(new URL('../public/bedroom.jpg', import.meta.url)))
+  // Four perspective views, turning clockwise from one spot in the repository's small_empty_room_3 panorama.
+  const photos = [1, 2, 3, 4].map((i) =>
+    fileURLToPath(new URL('../tests/fixtures/four-walls/wall-' + i + '.jpg', import.meta.url)),
+  )
+  const input = page.locator('input[type=file]')
+  await input.setInputFiles(photos.slice(0, 1))
   await page.getByText('Which wall is in each photo?').waitFor()
-  const photoBefore = await page.locator('.upload-row img').getAttribute('src')
+  assert.ok(await page.getByRole('button', { name: 'Build room from 1 photo' }).isDisabled())
+  await input.setInputFiles(photos.slice(1))
+  await page.getByText('4 of 4 walls ready').waitFor()
+  const photoBefore = await page.locator('.upload-row img').evaluateAll((imgs) => imgs.map((img) => img.src))
+  assert.equal(new Set(photoBefore).size, 4)
+  await page.getByLabel('Wall in photo 4').selectOption('0')
+  assert.ok(await page.getByRole('button', { name: 'Build room from 4 photos' }).isDisabled())
+  await page.getByLabel('Wall in photo 4').selectOption('3')
   await click('Add a floor plan')
   await page.getByLabel('Street address and city').fill('5 University Place, New York, NY 10003')
   await click('Find my plan')
@@ -69,18 +79,24 @@ async function signedRoom(browser) {
   await page.waitForFunction(() => document.querySelector('.plan-result img')?.naturalWidth > 0)
   await shot(page, 'nyu-mobile')
   await click('Attach floor plan')
-  assert.equal(await page.locator('.upload-row img').getAttribute('src'), photoBefore)
-  await click('Build room from 1 photo')
+  assert.deepEqual(
+    await page.locator('.upload-row img').evaluateAll((imgs) => imgs.map((img) => img.src)),
+    photoBefore,
+  )
+  await click('Build room from 4 photos')
   await page.waitForSelector('.stage-canvas[data-renderer="software"], .build-panel .form-error', {
-    timeout: 180000,
+    timeout: 360000,
   })
   const scanError = page.locator('.build-panel .form-error')
   if (await scanError.isVisible()) throw Error('Photo reconstruction: ' + (await scanError.innerText()))
   const first = await project(page)
   assert.equal(first.floorPlan.kind, 'unscaled')
   assert.equal(first.room.provenance, 'photo')
-  assert.equal(first.scan.shots[0].src, photoBefore)
-  assert.ok(first.room.cameras.length)
+  assert.deepEqual(
+    first.scan.shots.map((s) => s.src),
+    photoBefore,
+  )
+  assert.equal(first.room.cameras.length, 4)
   assert.doesNotMatch(JSON.stringify(first), /University Place|Weinstein|FloorPlans/)
   // The public NYU image has no scale. A labeled listing fixture exercises a measured attachment
   // to the same real photo reconstruction without depending on a currently available apartment.
@@ -101,7 +117,10 @@ async function signedRoom(browser) {
     () => JSON.parse(sessionStorage.getItem('plumb.studio.v1')).room.provenance === 'listed',
   )
   const room = await project(page)
-  assert.equal(room.scan.shots[0].src, photoBefore)
+  assert.deepEqual(
+    room.scan.shots.map((s) => s.src),
+    photoBefore,
+  )
   assert.deepEqual([room.room.width, room.room.depth].sort(), [4, 5])
   assert.deepEqual(room.read, first.read)
   await shot(page, 'photo-with-floor-plan')
@@ -115,10 +134,15 @@ async function signedRoom(browser) {
   const restored = await project(page)
   assert.equal(restored.brief.sizes.bed, 'Twin')
   assert.equal(restored.brief.quantities.bed, 2)
-  assert.equal(restored.scan.shots[0].src, photoBefore)
+  assert.deepEqual(
+    restored.scan.shots.map((s) => s.src),
+    photoBefore,
+  )
   assert.deepEqual([restored.room.width, restored.room.depth].sort(), [4, 5])
   await page.close()
-  console.log('Real photo inference, NYU plan attachment, calibrated listing fixture, save and reopen passed')
+  console.log(
+    'Four-wall photo inference, NYU plan attachment, calibrated listing fixture, save and reopen passed',
+  )
 }
 async function run(software) {
   const browser = await chromium.launch({

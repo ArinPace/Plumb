@@ -131,7 +131,7 @@ export function Start({
                     'Set your budget, pieces and delivery preferences.',
                     'Choose up to two styles and any colors you love.',
                     auth
-                      ? 'Upload room photos or scan the walls. An optional floor plan can help fit the room.'
+                      ? 'Add four room photos, one per wall, or use your camera. You can attach a floor plan to the same scan.'
                       : 'Upload photos or enter your measurements.',
                   ][step]
                 }
