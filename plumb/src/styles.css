@@ -110,7 +110,6 @@ p { margin: 0; }
 }
 .logo { display: inline-flex; align-items: center; gap: var(--s2); color: var(--ink); }
 .wordmark { font-size: var(--t20); font-weight: 700; letter-spacing: -0.03em; }
-.topbar-room { color: var(--muted); padding-left: var(--s4); border-left: 1px solid var(--rule); }
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: var(--s5); }
 .string-status { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--t12); color: var(--muted); }
 .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brass); }
@@ -445,7 +444,6 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   .panel-scroll { overflow: visible; }
   .panel-foot { position: sticky; bottom: 0; box-shadow: 0 -4px 16px rgba(0,0,0,.06); border-top: 0; }
   .topbar { padding: 0 var(--s4); }
-  .topbar-room { display: none; }
   .fit-panel { left: var(--s2); right: var(--s2); width: auto; top: auto; bottom: var(--s2); padding: var(--s3); gap: var(--s2); }
   .fit-help { display: none; }
   .sel-bar { flex-direction: column; align-items: stretch; gap: var(--s2); padding: var(--s2); width: calc(100% - 16px); }

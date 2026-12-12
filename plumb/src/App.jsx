@@ -846,7 +846,6 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <Logo />
-        <span className="topbar-room">{room || step ? roomById[brief.room].name : 'Room planner'}</span>
         <div className="topbar-right">
           <span className={'string-status ' + (status.live ? 'live' : '')}>
             <span className="status-dot" />
