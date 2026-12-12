@@ -1,4 +1,5 @@
-import { KINDS, STYLES } from '../src/lib/catalog.js'
+import { chooseFurniture, applyFurnitureChoice } from '../src/lib/furnishing.js'
+import { KINDS, STYLES, storeById } from '../src/lib/catalog.js'
 import { sizeOptions } from '../src/lib/sizes.js'
 import { parseRevision } from '../src/lib/designs.js'
 
@@ -74,4 +75,19 @@ export async function revise({ text, brief, lines, today }, signal) {
   } catch {
     return { brief: rules, engine: 'local' }
   }
+}
+
+export async function furnish({ brief, room }, signal) {
+  if (brief.kinds.length && !brief.autoFurniture) return { brief, engine: 'manual' }
+  const fallback = chooseFurniture(brief, room)
+  const theme = brief.inspiration?.text || brief.inspiration?.direction?.summary || brief.styles.join(', ')
+  const text = ('Choose a practical furniture list for this ' + brief.room + ' within $' + brief.budget + ' total, using ' + brief.stores.map(s => storeById[s]?.name || s).join(', ') + '. ' +
+    (room ? 'Room size is ' + room.width + ' by ' + room.depth + ' meters. ' : '') +
+    'Choose up to six furniture types to suit this theme: ' + theme).slice(0, 400)
+  const result = await revise({ text, brief: fallback, lines: [], today: new Date().toISOString().slice(0, 10) }, signal)
+  // Keep explicit counts and sizes inferred from the shopper's own idea.
+  const locked = [...new Set([...Object.keys(fallback.furnitureConstraints.sizes), ...Object.keys(fallback.furnitureConstraints.quantities)])]
+  const proposed = { ...result.brief, kinds: [...new Set([...locked, ...(result.brief.kinds || [])])].slice(0, 6),
+    quantities: { ...fallback.quantities, ...result.brief.quantities, ...fallback.furnitureConstraints.quantities }, sizes: { ...result.brief.sizes, ...fallback.furnitureConstraints.sizes }, furnitureConstraints: fallback.furnitureConstraints }
+  return { brief: applyFurnitureChoice(brief, proposed), engine: result.engine }
 }

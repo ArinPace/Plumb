@@ -5,7 +5,7 @@ import { biltHostedConfigured, hostedSession, hostedWebhook } from './hosted.mjs
 import { account, requireUser, authMode } from './account.mjs'
 import { prepareCart } from './cart.mjs'
 import { inspiration } from './inspiration.mjs'
-import { floorplans, revise } from './planner.mjs'
+import { floorplans, revise, furnish } from './planner.mjs'
 import { constraintsValid } from '../src/lib/sizes.js'
 import { SHOPPING_STORES, KINDS, roomById, styleName } from '../src/lib/catalog.js'
 
@@ -33,7 +33,7 @@ async function limit(user, action, max) {
   }
   throw reply({ error: 'Server busy, try again.' }, 429)
 }
-function checkBrief(b) {
+function checkBrief(b, allowEmpty = false) {
   const arr = (xs, check, n = 10) =>
     Array.isArray(xs) && xs.length <= n && xs.every((v) => typeof v === 'string' && check(v))
   ensure(
@@ -44,13 +44,19 @@ function checkBrief(b) {
       b.budget > 0 &&
       b.budget <= 1000000 &&
       arr(b.kinds, (x) => Object.hasOwn(KINDS, x), Object.keys(KINDS).length) &&
+      (b.autoFurniture === undefined || typeof b.autoFurniture === 'boolean') &&
       constraintsValid(b) &&
+      (!b.furnitureConstraints || (typeof b.furnitureConstraints === 'object' &&
+        !Array.isArray(b.furnitureConstraints) && constraintsValid({
+          kinds: Object.keys(KINDS), sizes: b.furnitureConstraints.sizes,
+          quantities: b.furnitureConstraints.quantities,
+        }))) &&
       (!b.inspiration?.direction || (
         arr(b.inspiration.direction.terms, x => /^[a-z0-9][a-z0-9 -]{1,31}$/i.test(x), 8) &&
         arr(b.inspiration.direction.styles, x => Object.hasOwn(styleName, x), 2) &&
         arr(b.inspiration.direction.colors, x => /^#[a-f0-9]{6}$/i.test(x), 5)
       )) &&
-      b.kinds.length &&
+      (allowEmpty || b.kinds.length) &&
       arr(b.styles, (x) => Object.hasOwn(styleName, x), 6) &&
       arr(b.colors, (x) => /^#[a-f0-9]{6}$/i.test(x)) &&
       arr(b.stores, (x) => SHOPPING_STORES.includes(x), SHOPPING_STORES.length) &&
@@ -117,7 +123,7 @@ export async function handle(request) {
       return await pinterest(request, user)
     }
     if (path === 'watch') return await (await import('./watch.mjs')).watch(request, user)
-    if (!['search', 'cart', 'plans', 'revise', 'inspiration', 'bilt', 'hosted'].includes(path))
+    if (!['search', 'cart', 'plans', 'revise', 'furnish', 'inspiration', 'bilt', 'hosted'].includes(path))
       return reply({ error: 'Not found.' }, 404)
     if (request.method !== 'POST' || request.headers.get('content-type')?.split(';')[0] !== 'application/json')
       return reply({ error: 'Send a JSON POST.' }, 405)
@@ -127,7 +133,7 @@ export async function handle(request) {
     ensure(raw.length < 64000, 'Request too large.')
     const b = JSON.parse(raw)
     ensure(b && typeof b === 'object', 'Invalid input.')
-    await limit(user, path, { cart: 10, search: 48, plans: 8, revise: 40, inspiration: 48, bilt: 8, hosted: 8 }[path])
+    await limit(user, path, { cart: 10, search: 48, plans: 8, revise: 40, furnish: 24, inspiration: 48, bilt: 8, hosted: 8 }[path])
     const signal = AbortSignal.any([
       request.signal,
       AbortSignal.timeout(path === 'cart' && !onNetlify() ? 150000 : 50000),
@@ -158,6 +164,12 @@ export async function handle(request) {
         'Enter a street address and city.',
       )
       return reply(await floorplans(b.address, b.room, signal, b.detail))
+    }
+    if (path === 'furnish') {
+      checkBrief(b.brief, true)
+      ensure(!b.room || (Number.isFinite(b.room.width) && Number.isFinite(b.room.depth) &&
+        b.room.width > 0 && b.room.width <= 50 && b.room.depth > 0 && b.room.depth <= 50), 'Check the room dimensions.')
+      return reply(await furnish(b, signal))
     }
     checkBrief(b.brief)
     if (path === 'revise') {

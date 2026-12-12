@@ -10,6 +10,7 @@ import { KINDS, STORES, SHOPPING_STORES, roomById, money } from './lib/catalog.j
 import { analyzePhoto, downscale, loadImage } from './lib/analyze.js'
 import { matchesBrief, rank } from './lib/suggest.js'
 import { search, api, savedStores } from './lib/string.js'
+import { chooseFurniture } from './lib/furnishing.js'
 import { freeSpot } from './lib/layout.js'
 import { orderSummary } from './lib/orders.js'
 import { estimateDepth, segment } from './lib/depth.js'
@@ -568,8 +569,8 @@ export default function App() {
       profile()
       return false
     }
-    if (!b.kinds?.length || !b.stores.length || b.budget < 1) {
-      setSearchError('Choose pieces, a store and a positive budget.')
+    if (!b.stores.length || b.budget < 1) {
+      setSearchError('Choose a store and a positive budget.')
       return false
     }
     searchAbort.current?.abort()
@@ -585,6 +586,15 @@ export default function App() {
     setTab('finds')
     setRun(Object.fromEntries(b.stores.map((store) => [store, { status: 'running', message: 'Starting' }])))
     try {
+      const automatic = b.autoFurniture === true || !b.kinds?.length
+      if (automatic) {
+        const fallback = chooseFurniture(b, space)
+        const chosen = user ? await api('furnish', { brief: b, room: { width: space.width, depth: space.depth } }, ctrl.signal).catch(() => null) : null
+        if (ctrl.signal.aborted) return false
+        b = chosen?.brief?.kinds?.length ? chosen.brief : fallback
+        setBrief(b)
+        note = [note, 'Plumb selected furniture for your room and theme.'].filter(Boolean).join(' ')
+      }
       const res = await search(
         b,
         designRead,
@@ -631,6 +641,11 @@ export default function App() {
         next = changes.brief
         engine = changes.engine
       } else next = parseRevision(text, brief, lines)
+      if (JSON.stringify(next.kinds) !== JSON.stringify(brief.kinds) ||
+          JSON.stringify(next.quantities) !== JSON.stringify(brief.quantities) ||
+          JSON.stringify(next.sizes) !== JSON.stringify(brief.sizes)) {
+        next = { ...next, autoFurniture: false, furnitureConstraints: undefined }
+      }
       if (version !== buildId.current || draftVersion !== briefVersion.current) return false
       if (JSON.stringify(next) === JSON.stringify(brief))
         throw Error('Try “Keep the sofa and spend $200 less” or “Use Japandi style”.')

@@ -5,6 +5,7 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { preview } from 'vite'
+import { exampleRoom } from '../src/lib/rooms.js'
 
 const target = process.env.PLUMB_TEST_URL
 if (!target) process.env.PLUMB_LOCAL_AUTH ??= '1' // Only the loopback preview accepts local test codes.
@@ -167,6 +168,60 @@ async function signedRoom(browser) {
   console.log(
     'Four-wall photo inference, NYU plan attachment, save and reopen passed',
   )
+}
+async function automaticRoom(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const click = name => page.getByRole('button', { name, exact: true }).first().click()
+  await page.goto(base)
+  await click('Explore with saved prices')
+  await page.getByRole('radio', { name: 'Bedroom', exact: true }).click()
+  await click('Continue')
+  assert.deepEqual((await project(page)).brief.kinds, [])
+  assert.equal(await page.getByRole('button', { name: 'Continue', exact: true }).isEnabled(), true)
+  await page.getByText('Leave this empty and Plumb will choose furniture to fit your room, theme and budget.').waitFor()
+  await click('Continue')
+  await click('Talk to Plumb')
+  await page.getByLabel('Message the design agent').fill('A space-themed bedroom')
+  await click('Send message')
+  await page.getByText('Your design direction', { exact: true }).waitFor()
+  await click('Continue')
+  await page.evaluate(room => {
+    const data = JSON.parse(sessionStorage.getItem('plumb.studio.v1'))
+    data.room = room
+    sessionStorage.setItem('plumb.studio.v1', JSON.stringify(data))
+  }, exampleRoom())
+  await page.reload()
+  await page.getByRole('tab', { name: 'Brief', exact: true }).click()
+  await click('Generate designs')
+  await page.locator('.concept-grid button').first().waitFor()
+  const saved = await project(page)
+  assert.ok(saved.brief.kinds.includes('bed'))
+  assert.ok(saved.brief.kinds.includes('floorlamp'))
+  assert.ok(saved.lines.length > 0)
+  assert.ok(saved.results.designs.every(d => d.total <= saved.brief.budget))
+  await shot(page, 'automatic-themed-bedroom')
+  await page.reload()
+  assert.deepEqual((await project(page)).brief.kinds, saved.brief.kinds)
+  await page.getByRole('tab', { name: 'Brief', exact: true }).click()
+  await page.getByLabel('Search room inspiration').fill('A botanical jungle bedroom')
+  await click('Search inspiration')
+  await click('Generate designs')
+  await page.locator('.concept-grid button').first().waitFor()
+  const botanical = await project(page)
+  assert.equal(botanical.brief.autoFurniture, true)
+  assert.ok(botanical.brief.kinds.includes('plant'))
+  assert.ok(!botanical.brief.kinds.includes('floorlamp'))
+  await page.getByRole('tab', { name: 'Brief', exact: true }).click()
+  await page.getByLabel('Bed size', { exact: true }).selectOption('Twin')
+  await page.getByLabel('Bed quantity', { exact: true }).selectOption('2')
+  assert.equal((await project(page)).brief.autoFurniture, false)
+  await click('Generate designs')
+  await page.locator('.concept-grid button').first().waitFor()
+  const manual = await project(page)
+  assert.equal(manual.lines.filter(l => l.product.kind === 'bed').length, 2)
+  assert.ok(manual.lines.filter(l => l.product.kind === 'bed').every(l => l.product.name.endsWith('Twin')))
+  await page.close()
+  console.log('Optional furniture picks generate a themed room within budget and survive reload')
 }
 async function run(software) {
   const browser = await chromium.launch({
@@ -383,6 +438,7 @@ async function run(software) {
     assert.equal((await project(page)).lines.length, 0)
     assert.equal(await page.locator('.panel-foot button').count(), 0)
     assert.deepEqual(errors, [])
+    if (software) await automaticRoom(browser)
     if (
       software &&
       features.auth === 'local' &&

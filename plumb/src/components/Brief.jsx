@@ -64,9 +64,7 @@ export default function Brief({
   const zipOk = brief.zip === '' || /^\d{5}$/.test(brief.zip)
   const budgetOk = brief.budget >= 100
   const storesOk = brief.stores.length > 0
-  const problem = !brief.kinds.length
-    ? 'Choose at least one piece.'
-    : !storesOk
+  const problem = !storesOk
       ? 'Pick at least one store.'
       : !budgetOk
         ? 'Set a budget of at least $100.'

@@ -19,7 +19,7 @@ test('API advertises only available capabilities and gates private actions', asy
   assert.equal(s.auth, 'local')
   assert.equal(s.live, true)
   assert.ok(!JSON.stringify(s).includes('test-secret'))
-  for (const name of ['cart', 'plans', 'search', 'revise', 'watch', 'bilt', 'hosted']) {
+  for (const name of ['cart', 'plans', 'search', 'revise', 'furnish', 'watch', 'bilt', 'hosted']) {
     assert.equal((await handle(new Request('http://localhost/api/' + name))).status, 401)
   }
   assert.equal(

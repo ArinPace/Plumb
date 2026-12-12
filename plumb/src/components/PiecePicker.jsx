@@ -79,6 +79,8 @@ export default function PiecePicker({ brief, setBrief }) {
     }
     setBrief({
       ...brief,
+      autoFurniture: false,
+      furnitureConstraints: undefined,
       sizes,
       quantities,
       kinds: removing ? brief.kinds.filter((x) => x !== k) : [...brief.kinds, k],
@@ -96,8 +98,11 @@ export default function PiecePicker({ brief, setBrief }) {
   return (
     <fieldset className="field furniture-field">
       <legend>
-        Furniture <span className="legend-note">{brief.kinds.length} selected</span>
+        Furniture <span className="legend-note">{brief.autoFurniture ? 'Plumb’s picks' : brief.kinds.length ? brief.kinds.length + ' selected' : 'optional'}</span>
       </legend>
+      {!brief.kinds.length && <p className="field-help furniture-auto-note">
+        Leave this empty and Plumb will choose furniture to fit your room, theme and budget.
+      </p>}
       {!!brief.kinds.length && <div className="piece-list">
         {brief.kinds.map((k) => {
           const options = sizeOptions(k)
@@ -112,6 +117,8 @@ export default function PiecePicker({ brief, setBrief }) {
                     onChange={(e) =>
                       setBrief({
                         ...brief,
+                        autoFurniture: false,
+                        furnitureConstraints: undefined,
                         sizes: { ...brief.sizes, [k]: e.target.value },
                         keep: brief.keep?.filter((v) => v !== k),
                       })
@@ -133,6 +140,8 @@ export default function PiecePicker({ brief, setBrief }) {
                   onChange={(e) =>
                     setBrief({
                       ...brief,
+                      autoFurniture: false,
+                      furnitureConstraints: undefined,
                       quantities: { ...brief.quantities, [k]: Number(e.target.value) },
                       keep: brief.keep?.filter((v) => v !== k),
                     })
