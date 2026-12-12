@@ -64,7 +64,7 @@ async function modelDirection(text, references, room, signal) {
       response_format: { type: 'json_object' }, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: input }] }),
   })
   try {
-    let res = await call(content)
+    let res = await call(content.length === 1 ? content[0].text : content)
     if (content.length > 1 && [400, 422].includes(res.status)) {
       await res.body?.cancel()
       res = await call(content[0].text)
