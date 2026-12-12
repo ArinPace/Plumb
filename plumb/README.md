@@ -37,6 +37,18 @@ The model is low-poly and architectural:
 - simple parametric stand-ins for sofas, armchairs, tables, plants and lamps;
 - scan-derived wall and floor materials where enough uncovered surface is visible.
 
+### Realism in the browser view
+
+- **Glass** is physically based (`MeshPhysicalMaterial` with transmission, IOR 1.52 and a faint green body tint). Each light is a glass unit with its dark spacer bar visible inside the frame.
+- **Outside the window** (`src/lib/exterior.js`) is a street one storey down: pavements and curbs, lane markings, street trees and lamps. Across the road are building fronts in brick, stone or render, with recessed windows, sills, string courses, cornices, shop fronts and rooftop tanks. A hazier skyline and a sky dome sit behind them. It draws only through window panes (stencil), so the cutaway model stays a clean object, and it casts no shadow into the room. It is deterministic per room. Study 01 keeps its photographed view.
+- **Architectural detail:**
+  - frames and sills have softened edges that catch light;
+  - windows have a sash, glazing beads, a lever handle, an interior sill board and a sloped outer sill;
+  - steel glazing uses T-section bars on both faces of the glass, and its door leaf has a bar pull on standoffs and a threshold;
+  - doors have recessed panels, an architrave, reveal linings, hinges and a lever on a rose;
+  - walls get a profiled skirting, sockets every 2.4 m and a light switch beside each door.
+- **Light:** the Room view renders through ambient occlusion (GTAO) with soft shadows. While you drag it renders without AO, and it settles to full quality when you let go.
+
 ### Photo textures
 
 After a scan, use **Room → Clear furniture** to inspect the shell. Toggle **Photo textures** to compare the finishes with the original shading. Hover over that button to see which photos supplied samples. It appears when at least one surface can be sampled.

@@ -2,6 +2,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import React, { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { buildModel, disposeModel } from '../lib/models.js'
 import { KINDS, dimsText } from '../lib/catalog.js'
 import { buildRoom, disposeRoom, genericBox } from '../lib/roommodel.js'
@@ -88,7 +92,7 @@ const Stage = forwardRef(function Stage(
     const canvas = canvasRef.current
     let renderer
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true })
     } catch {
       setGlError(true)
       return
@@ -98,7 +102,7 @@ const Stage = forwardRef(function Stage(
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.0
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFShadowMap
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.setClearColor(0x000000, 0)
 
     const scene = new THREE.Scene()
@@ -150,13 +154,59 @@ const Stage = forwardRef(function Stage(
       drag: null, outline: null, frameReq: 0,
     })
 
+    // Room view goes through ambient occlusion: contact shadows in corners, under sills and
+    // around frames. The street behind the glass and the glass itself stay out of it.
+    let composer = null, gtao = null
+    const MODEL_BG = new THREE.Color('#E9E6E0')
+    const makeComposer = () => {
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2())
+      const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, stencilBuffer: true, samples: 4 })
+      composer = new EffectComposer(renderer, target)
+      composer.addPass(new RenderPass(scene, orbit))
+      gtao = new GTAOPass(scene, orbit, size.x, size.y)
+      gtao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.4, thickness: 1, scale: 1, samples: 16 })
+      gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 })
+      gtao.blendIntensity = 0.85
+      const hide = gtao._overrideVisibility.bind(gtao)
+      gtao._overrideVisibility = () => {
+        hide()
+        scene.traverse((o) => {
+          if (o.visible && (o.userData.noAO || (o.isMesh && o.material && o.material.transparent) || o.material?.isShadowMaterial)) {
+            o.visible = false
+            gtao._visibilityCache.push(o)
+          }
+        })
+      }
+      composer.addPass(gtao)
+      composer.addPass(new OutputPass())
+    }
+    st.draw = () => {
+      if (st.view !== 'model') {
+        scene.background = null
+        renderer.render(scene, camera)
+        return
+      }
+      scene.background = MODEL_BG
+      if (!composer) makeComposer()
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2())
+      if (composer._w !== size.x || composer._h !== size.y) {
+        composer.setPixelRatio(1)
+        composer.setSize(size.x, size.y)
+        composer._w = size.x; composer._h = size.y
+      }
+      gtao.enabled = !st.moving // full quality once the view comes to rest
+      composer.render()
+    }
+    st.disposeComposer = () => { if (composer) { composer.dispose(); gtao.dispose() } }
+
     st.active = () => (st.view === 'model' ? orbit : camera)
+    if (import.meta.env.DEV) window.__stage = st // dev only: camera control for render checks
     st.invalidate = () => {
       if (st.frameReq) return
       st.frameReq = requestAnimationFrame(() => {
         st.frameReq = 0
         if (st.view === 'model') cutaway()
-        renderer.render(scene, st.active())
+        st.draw()
         positionTags()
       })
     }
@@ -346,6 +396,9 @@ const Stage = forwardRef(function Stage(
     controls.enabled = false
     controls.screenSpacePanning = true
     controls.rotateSpeed = 0.6
+    let settle = 0
+    controls.addEventListener('start', () => { st.moving = true; clearTimeout(settle) })
+    controls.addEventListener('end', () => { settle = setTimeout(() => { st.moving = false; st.invalidate() }, 120) })
     controls.maxPolarAngle = Math.PI * 0.495
     controls.minDistance = 0.5
     controls.maxDistance = 20
@@ -369,6 +422,7 @@ const Stage = forwardRef(function Stage(
       grid.children.forEach((l) => l.geometry.dispose())
       ground.geometry.dispose()
       reflections.dispose()
+      st.disposeComposer && st.disposeComposer()
       renderer.dispose()
       t.current = {}
     }
@@ -499,6 +553,8 @@ const Stage = forwardRef(function Stage(
       st.sun.position.set(-3, 6, 1)
       st.sun.target.position.set(0, 0, -3)
     }
+    const ext = st.houseModel && st.houseModel.getObjectByName('exterior')
+    if (ext && ext.userData.sky) ext.userData.sky.uniforms.sun.value.copy(st.sun.position).sub(st.sun.target.position).normalize()
     st.house.visible = isModel
     st.ground.visible = !isModel
     st.controls.enabled = isModel

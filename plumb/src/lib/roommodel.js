@@ -3,6 +3,8 @@
 import { installStudy } from './study.js'
 import * as THREE from 'three'
 import { mix } from './color.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { buildExterior, paneMask } from './exterior.js'
 
 const T = 0.08 // wall thickness, built outside the room
 const mats = new Map()
@@ -11,8 +13,48 @@ function mat(color, opts = {}) {
   if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, flatShading: true, ...opts }))
   return mats.get(key)
 }
-const GLASS = () => mat('#BFD6E2', { transparent: true, opacity: 0.34, roughness: 0.075, metalness: 0.18, depthWrite: false })
-const FRAME = () => mat('#F4F3EF', { roughness: 0.6 })
+// Float glass: light passes through (the street behind shows), with Fresnel reflections and a
+// faint green body tint, strongest where you look along the pane.
+let glassMat = null
+const GLASS = () => glassMat || (glassMat = new THREE.MeshPhysicalMaterial({
+  color: '#f4faf7', roughness: 0.03, metalness: 0, transmission: 1, thickness: 0.012, ior: 1.52,
+  attenuationColor: '#cfe3da', attenuationDistance: 0.35, specularIntensity: 1, envMapIntensity: 1.4,
+  side: THREE.DoubleSide,
+}))
+const FRAME = () => mat('#F4F3EF', { roughness: 0.55, flatShading: false })
+
+// A softened edge catches light the way a real frame or sill does.
+function rbox(w, h, d, m, x = 0, y = 0, z = 0, r = 0.004) {
+  const rr = Math.min(r, w / 2.2, h / 2.2, d / 2.2)
+  const mesh = new THREE.Mesh(new RoundedBoxGeometry(Math.max(w, 0.002), Math.max(h, 0.002), Math.max(d, 0.002), 2, rr), m)
+  mesh.position.set(x, y, z)
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  return mesh
+}
+
+// An insulated glass unit: one transmissive pane, the stencil mask that lets the street show
+// through it, and the dark spacer bar visible just inside the frame on both faces.
+function glassUnit(w, h, z) {
+  const g = new THREE.Group()
+  if (w < 0.02 || h < 0.02) return g
+  const geo = new THREE.PlaneGeometry(w, h)
+  const pane = new THREE.Mesh(geo, GLASS())
+  pane.renderOrder = 3
+  pane.userData.noAO = true
+  pane.castShadow = false
+  g.add(pane, paneMask(geo))
+  const sp = mat('#5b5f61', { roughness: 0.5, metalness: 0.4 })
+  const s = 0.008
+  for (const side of [-1, 1]) {
+    g.add(box(w, s, 0.003, sp, 0, h / 2 - s / 2, side * 0.007))
+    g.add(box(w, s, 0.003, sp, 0, -h / 2 + s / 2, side * 0.007))
+    g.add(box(s, h, 0.003, sp, w / 2 - s / 2, 0, side * 0.007))
+    g.add(box(s, h, 0.003, sp, -w / 2 + s / 2, 0, side * 0.007))
+  }
+  g.position.z = z
+  return g
+}
 
 function box(w, h, d, m, x = 0, y = 0, z = 0) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, 0.001), Math.max(h, 0.001), Math.max(d, 0.001)), m)
@@ -121,13 +163,40 @@ function buildWall(room, name, items, paint) {
   // Dark cap on top, the cut line of a section model.
   g.add(box(W.len + T * 2, 0.012, T, capMat, W.len / 2, H + 0.006, -T / 2))
   // Baseboard, broken at doors.
-  const base = mat(lighter(room.wallColor, 0.35))
+  // Skirting: a 90 mm board with a softened top edge, broken at doors.
+  const base = mat(lighter(room.wallColor, 0.35), { flatShading: false, roughness: 0.45 })
+  const runs = []
   let bu = 0
   for (const hl of holes.filter((h) => h.v0 < 0.05)) {
-    if (hl.u0 - bu > 0.02) g.add(box(hl.u0 - bu, 0.09, 0.015, base, (bu + hl.u0) / 2, 0.045, 0.0075))
+    if (hl.u0 - bu > 0.02) runs.push([bu, hl.u0])
     bu = hl.u1
   }
-  if (W.len - bu > 0.02) g.add(box(W.len - bu, 0.09, 0.015, base, (bu + W.len) / 2, 0.045, 0.0075))
+  if (W.len - bu > 0.02) runs.push([bu, W.len])
+  for (const [a, b] of runs) g.add(rbox(b - a, 0.09, 0.016, base, (a + b) / 2, 0.045, 0.008, 0.005))
+
+  // Sockets every couple of metres along the skirting and a switch by each door, on measured walls.
+  if (!guessed) {
+    const plate = mat('#F3F2EE', { roughness: 0.35, flatShading: false })
+    const slot = mat('#2a2b2c')
+    const socket = (x, y) => {
+      g.add(rbox(0.075, 0.12, 0.007, plate, x, y, 0.0035, 0.004))
+      for (const dy of [-0.025, 0.025]) {
+        g.add(box(0.004, 0.012, 0.002, slot, x - 0.008, y + dy, 0.0075), box(0.004, 0.012, 0.002, slot, x + 0.008, y + dy, 0.0075))
+      }
+    }
+    for (const [a, b] of runs) {
+      const n = Math.floor((b - a - 0.6) / 2.4)
+      for (let i = 0; i <= n && b - a > 1.2; i++) socket(a + 0.6 + i * 2.4, 0.3)
+    }
+    for (const it of items.filter((i) => i.kind === 'door' || (i.kind === 'glazing' && i.door))) {
+      const a = toLocal(it.u0), b = toLocal(it.u1)
+      const x = Math.max(a, b) + 0.16
+      if (x < W.len - 0.1 && !holes.some((h) => x > h.u0 - 0.05 && x < h.u1 + 0.05)) {
+        g.add(rbox(0.085, 0.085, 0.008, plate, x, 1.1, 0.004, 0.004))
+        g.add(rbox(0.03, 0.045, 0.006, plate, x, 1.1, 0.011, 0.003))
+      }
+    }
+  }
 
   // A narrow contact shadow belongs to the wall, so it vanishes with the cutaway.
   const strip = new THREE.PlaneGeometry(W.len, .16)
@@ -229,57 +298,107 @@ const WALL_ITEM = {
   // A glazed wall or window with its measured bars: steel partition, curtain wall, shop front.
   glazing(w, h, it, room, local) {
     const g = new THREE.Group()
-    const f = mat(it.color || '#2B2D2C', { metalness: 0.68, roughness: 0.31 })
-    const t = 0.05
-    g.add(box(w, t, T + 0.02, f, 0, t / 2, -T / 2))
-    g.add(box(w, t, T + 0.02, f, 0, h - t / 2, -T / 2))
-    g.add(box(t, h, T + 0.02, f, -w / 2 + t / 2, h / 2, -T / 2))
-    g.add(box(t, h, T + 0.02, f, w / 2 - t / 2, h / 2, -T / 2))
-    for (const u of it.mullions || []) g.add(box(0.03, h - t * 2, 0.045, f, local(u), h / 2, -T / 2))
-    for (const v of it.transoms || []) g.add(box(w - t * 2, 0.03, 0.045, f, 0, v - it.v0, -T / 2))
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w - t * 2, h - t * 2), GLASS())
-    glass.position.set(0, h / 2, -T / 2)
-    glass.renderOrder = 2
-    g.add(glass)
+    const f = mat(it.color || '#2B2D2C', { metalness: 0.68, roughness: 0.31, flatShading: false })
+    const t = 0.05, D = T + 0.02, z = -T / 2
+    // Perimeter frame in a slightly deeper section than the bars.
+    g.add(rbox(w, t, D, f, 0, t / 2, z), rbox(w, t, D, f, 0, h - t / 2, z))
+    g.add(rbox(t, h, D, f, -w / 2 + t / 2, h / 2, z), rbox(t, h, D, f, w / 2 - t / 2, h / 2, z))
+    // T-section bars: a 30 mm face on each side of the glass, with a narrow web between.
+    const xs = (it.mullions || []).map(local).sort((a, b) => a - b)
+    const ys = (it.transoms || []).map((v) => v - it.v0).filter((v) => v > t && v < h - t).sort((a, b) => a - b)
+    for (const x of xs) for (const side of [-1, 1]) g.add(rbox(0.03, h - t * 2, 0.018, f, x, h / 2, z + side * 0.016, 0.003))
+    for (const y of ys) for (const side of [-1, 1]) g.add(rbox(w - t * 2, 0.03, 0.018, f, 0, y, z + side * 0.016, 0.003))
+    // One glass unit per bay, so the spacer bars outline every light like real glazing.
+    const cx = [-w / 2 + t, ...xs, w / 2 - t], cy = [t, ...ys, h - t]
+    for (let i = 0; i + 1 < cx.length; i++) for (let j = 0; j + 1 < cy.length; j++) {
+      const a = cx[i] + (i ? 0.015 : 0), b = cx[i + 1] - (i + 2 < cx.length ? 0.015 : 0)
+      const c = cy[j] + (j ? 0.015 : 0), d = cy[j + 1] - (j + 2 < cy.length ? 0.015 : 0)
+      const u = glassUnit(b - a, d - c, z)
+      u.position.set((a + b) / 2, (c + d) / 2, z)
+      g.add(u)
+    }
     if (it.door) {
-      // The door leaf: a heavier frame and a long pull.
+      // The door leaf: heavier stiles, a threshold and a long bar pull on standoffs.
       const a = local(it.door[0]), b = local(it.door[1])
-      g.add(box(0.045, Math.min(h, 2.3), 0.06, f, a, Math.min(h, 2.3) / 2, -T / 2))
-      g.add(box(0.045, Math.min(h, 2.3), 0.06, f, b, Math.min(h, 2.3) / 2, -T / 2))
-      g.add(box(0.025, 0.9, 0.025, f, b - 0.12, 1.05, 0.02))
+      const dh = Math.min(h, 2.3)
+      g.add(rbox(0.05, dh, 0.065, f, a, dh / 2, z), rbox(0.05, dh, 0.065, f, b, dh / 2, z))
+      g.add(rbox(Math.abs(b - a), 0.012, 0.12, mat('#7d7f80', { metalness: 0.7, roughness: 0.35 }), (a + b) / 2, 0.006, z))
+      const pull = mat('#1d1e1f', { metalness: 0.8, roughness: 0.25, flatShading: false })
+      const px = b - Math.sign(b - a) * 0.11
+      g.add(cyl(0.013, 0.013, 0.95, pull, px, 1.05, 0.06, 14))
+      for (const y of [0.66, 1.44]) g.add(cyl(0.008, 0.008, 0.05, pull, px, y, 0.03, 8).rotateX(Math.PI / 2))
     }
     return g
   },
   window(w, h) {
     const g = new THREE.Group()
     const f = FRAME()
-    const t = 0.05
-    g.add(box(w, t, T + 0.02, f, 0, t / 2, -T / 2))
-    g.add(box(w, t, T + 0.02, f, 0, h - t / 2, -T / 2))
-    g.add(box(t, h, T + 0.02, f, -w / 2 + t / 2, h / 2, -T / 2))
-    g.add(box(t, h, T + 0.02, f, w / 2 - t / 2, h / 2, -T / 2))
-    // Mullions: one per ~0.9 m of width, one transom at two thirds up.
+    const t = 0.06, z = -T / 2, D = 0.07
+    // Outer frame, then a sash set 8 mm inside it, then glazing beads holding each glass unit.
+    g.add(rbox(w, t, D, f, 0, t / 2, z), rbox(w, t, D, f, 0, h - t / 2, z))
+    g.add(rbox(t, h, D, f, -w / 2 + t / 2, h / 2, z), rbox(t, h, D, f, w / 2 - t / 2, h / 2, z))
     const n = Math.max(1, Math.round(w / 0.9))
-    for (let i = 1; i < n; i++) g.add(box(0.035, h - t * 2, 0.04, f, -w / 2 + (w * i) / n, h / 2, -T / 2))
-    if (h > 1.1) g.add(box(w - t * 2, 0.035, 0.04, f, 0, h * 0.66, -T / 2))
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w - t * 2, h - t * 2), GLASS())
-    glass.position.set(0, h / 2, -T / 2)
-    glass.renderOrder = 2
-    g.add(glass)
-    g.add(box(w + 0.1, 0.03, 0.12, f, 0, -0.015, 0.04)) // sill
+    const sw = (w - t * 2) / n, sh = h - t * 2, s = 0.045
+    const hasTransom = h > 1.4
+    for (let i = 0; i < n; i++) {
+      const x0 = -w / 2 + t + i * sw
+      const cx = x0 + sw / 2
+      // Sash stiles and rails.
+      g.add(rbox(sw - 0.008, s, 0.05, f, cx, t + s / 2, z + 0.006), rbox(sw - 0.008, s, 0.05, f, cx, h - t - s / 2, z + 0.006))
+      g.add(rbox(s, sh, 0.05, f, x0 + s / 2 + 0.004, h / 2, z + 0.006), rbox(s, sh, 0.05, f, x0 + sw - s / 2 - 0.004, h / 2, z + 0.006))
+      const ty = hasTransom ? h * 0.72 : null
+      if (ty) g.add(rbox(sw - s * 2, 0.04, 0.05, f, cx, ty, z + 0.006))
+      const gw = sw - s * 2 - 0.012
+      const parts = ty ? [[t + s, ty - 0.02], [ty + 0.02, h - t - s]] : [[t + s, h - t - s]]
+      for (const [y0, y1] of parts) {
+        const u = glassUnit(gw, y1 - y0, z)
+        u.position.set(cx, (y0 + y1) / 2, z)
+        g.add(u)
+        // Glazing beads on the room side.
+        const b = 0.012
+        g.add(box(gw, b, 0.014, f, cx, y0 + b / 2, z + 0.017), box(gw, b, 0.014, f, cx, y1 - b / 2, z + 0.017))
+        g.add(box(b, y1 - y0, 0.014, f, cx - gw / 2 + b / 2, (y0 + y1) / 2, z + 0.017), box(b, y1 - y0, 0.014, f, cx + gw / 2 - b / 2, (y0 + y1) / 2, z + 0.017))
+      }
+      // A lever handle on alternate sashes.
+      if (i % 2 === 0) {
+        const hm = mat('#c9c8c3', { metalness: 0.85, roughness: 0.3, flatShading: false })
+        const hx = x0 + sw - s / 2 - 0.004
+        g.add(rbox(0.03, 0.07, 0.012, hm, hx, h * 0.45, z + 0.038, 0.004))
+        g.add(rbox(0.014, 0.11, 0.014, hm, hx, h * 0.45 - 0.05, z + 0.05, 0.005))
+      }
+    }
+    // Interior sill board with a rounded nosing, and the sloped stone sill outside with a drip.
+    g.add(rbox(w + 0.1, 0.025, 0.11 + T / 2, mat('#EFEDE7', { roughness: 0.4, flatShading: false }), 0, -0.0125, 0.055 - T / 4, 0.008))
+    const out = rbox(w + 0.08, 0.04, 0.09, mat('#C9C5BC', { roughness: 0.75, flatShading: false }), 0, -0.03, -T - 0.035, 0.006)
+    out.rotation.x = -0.12
+    g.add(out)
     return g
   },
   door(w, h, it, room) {
     const g = new THREE.Group()
     const f = FRAME()
-    const panel = mat(mix(room.wallColor, '#D9D3C8', 0.6))
-    g.add(box(w - 0.08, h - 0.04, 0.04, panel, 0, (h - 0.04) / 2, -T + 0.03))
-    g.add(box(0.05, h, 0.03, f, -w / 2 + 0.025, h / 2, 0.012))
-    g.add(box(0.05, h, 0.03, f, w / 2 - 0.025, h / 2, 0.012))
-    g.add(box(w, 0.05, 0.03, f, 0, h - 0.025, 0.012))
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), mat('#8E8A84', { metalness: 0.5, roughness: 0.4 }))
-    knob.position.set(w / 2 - 0.12, 1.0, -T + 0.07)
-    g.add(knob)
+    const panel = mat(mix(room.wallColor, '#D9D3C8', 0.6), { flatShading: false, roughness: 0.5 })
+    const inset = mat(darker(mix(room.wallColor, '#D9D3C8', 0.6), 0.06), { flatShading: false, roughness: 0.5 })
+    // Leaf with two recessed panels.
+    const lw = w - 0.08, lh = h - 0.04, lz = -T + 0.03
+    g.add(rbox(lw, lh, 0.04, panel, 0, lh / 2, lz, 0.003))
+    const pw = lw - 0.24
+    g.add(rbox(pw, lh * 0.36, 0.008, inset, 0, lh * 0.25, lz + 0.022, 0.006))
+    g.add(rbox(pw, lh * 0.4, 0.008, inset, 0, lh * 0.7, lz + 0.022, 0.006))
+    // Architrave around the opening, proud of the wall with softened edges.
+    const a = 0.07
+    g.add(rbox(a, h + a, 0.018, f, -w / 2 - a / 2 + 0.01, (h + a) / 2, 0.009, 0.005))
+    g.add(rbox(a, h + a, 0.018, f, w / 2 + a / 2 - 0.01, (h + a) / 2, 0.009, 0.005))
+    g.add(rbox(w + a * 2 - 0.02, a, 0.018, f, 0, h + a / 2, 0.009, 0.005))
+    // Lining inside the reveal.
+    g.add(box(0.012, h, T, f, -w / 2 + 0.006, h / 2, -T / 2), box(0.012, h, T, f, w / 2 - 0.006, h / 2, -T / 2), box(w, 0.012, T, f, 0, h - 0.006, -T / 2))
+    // Lever on a round rose, and three hinges on the other stile.
+    const steel = mat('#B9B7B1', { metalness: 0.85, roughness: 0.28, flatShading: false })
+    const hx = w / 2 - 0.1
+    g.add(cyl(0.026, 0.026, 0.01, steel, hx, 1.0, lz + 0.025, 16).rotateX(Math.PI / 2))
+    const lever = rbox(0.13, 0.018, 0.018, steel, hx - 0.055, 1.0, lz + 0.06, 0.008)
+    g.add(lever, cyl(0.009, 0.009, 0.04, steel, hx, 1.0, lz + 0.04, 10).rotateX(Math.PI / 2))
+    for (const y of [0.25, h / 2 + 0.15, h - 0.25]) g.add(cyl(0.008, 0.008, 0.1, steel, -lw / 2 - 0.004, y, lz + 0.02, 10))
     return g
   },
   art(w, h, it) {
@@ -544,6 +663,8 @@ export function buildRoom(room, surfaces = null, study = null) {
     furniture.add(m)
   }
   g.add(furniture)
+  // The street outside the glass. The calibrated study brings its own photographed view.
+  if (!study && room.wallItems.some((i) => ['window', 'glazing'].includes(i.kind))) g.add(buildExterior(room))
   if (study) installStudy(g,room,walls,study)
   g.userData.walls = walls
   return g
