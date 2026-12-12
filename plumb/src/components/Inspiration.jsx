@@ -123,7 +123,7 @@ export default function Inspiration({ brief, setBrief, user, live, interpret, in
   }
   async function connect() {
     if (!user) { profile(); return }
-    if (!connection.configured) {
+    if (connection.configured === false) {
       setMessage('Account sign-in will be available after Pinterest approves Plumb’s app. You can import a public board below.')
       return
     }
@@ -225,7 +225,7 @@ export default function Inspiration({ brief, setBrief, user, live, interpret, in
         </select>
       </> : <>
         <button type="button" className="btn pinterest-connect" onClick={connect}>Connect Pinterest account <ArrowUpRight size={15}/></button>
-        {!connection.configured && <small>Account connection is awaiting Pinterest app setup. Public boards work below.</small>}
+        {!user ? <small>Sign in to connect your Pinterest account.</small> : connection.configured === false && <small>Account connection is awaiting Pinterest app setup. Public boards work below.</small>}
       </>}
       <label htmlFor="public-pinterest-board">Or import a public board</label>
       <div className="mood-board-input">
