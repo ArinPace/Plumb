@@ -175,6 +175,7 @@ export default function AddressPlan({ roomType, user, onBuild }) {
           {result.sourceUrl && (
             <a className="link-btn" href={result.sourceUrl} target="_blank" rel="noreferrer">
               Source · {result.source}
+              {result.retrievedWith === 'String' ? ' via String' : ''}
             </a>
           )}
           {['diagram', 'estimate', 'image-estimate', 'unit', 'choose'].includes(result.status) && (

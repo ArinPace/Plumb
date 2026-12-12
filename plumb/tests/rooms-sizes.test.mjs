@@ -214,3 +214,26 @@ test('only allowlisted listings are inspected and cancellation never constructs 
     /abort/i,
   )
 })
+
+test('String reads the official NYU index once without sending a shopper address or room number', async (t) => {
+  const old = process.env.STRING_API_KEY
+  process.env.STRING_API_KEY = 'local-test-only'
+  t.after(() => {
+    if (old === undefined) delete process.env.STRING_API_KEY
+    else process.env.STRING_API_KEY = old
+  })
+  let requests = 0
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests++
+    assert.equal(url, 'https://request.usestring.ai/v1/fetch')
+    const data = JSON.parse(options.body)
+    assert.equal(data.url, 'https://aws.housing.nyu.edu/api/roomlocation/residencehalls')
+    assert.doesNotMatch(options.body, /University Place|WE-204/)
+    return Response.json(await directory(), { headers: { 'x-final-url': data.url } })
+  })
+  const first = await floorplans(addr, 'bedroom', signal(), 'WE-204')
+  assert.equal(first.status, 'diagram')
+  assert.equal(first.retrievedWith, 'String')
+  await floorplans(addr, 'bedroom', signal())
+  assert.equal(requests, 1)
+})

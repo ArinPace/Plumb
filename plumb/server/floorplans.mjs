@@ -150,9 +150,34 @@ async function bounded(url, signal, max, types) {
   }
   return { data: Buffer.concat(chunks), type }
 }
+let hallDirectory
 async function loadDirectory(signal) {
+  signal.throwIfAborted()
+  if (hallDirectory?.expires > Date.now()) return hallDirectory
+  const remember = (raw, via) => {
+    if (Buffer.byteLength(raw) > 900000) throw Error('Directory too large')
+    const halls = JSON.parse(raw)
+    if (!Array.isArray(halls) || !halls.some((h) => h?.customString1 && Array.isArray(h.roomLocationSection)))
+      throw Error('Missing residence hall directory')
+    hallDirectory = { halls, via, expires: Date.now() + (via === 'String' ? 900000 : 120000) }
+    return hallDirectory
+  }
+  if ((process.env.STRING_API_KEY || process.env.STRING_KEY)?.trim()) {
+    try {
+      // Retrieve the same public index for every NYU lookup. The shopper's address stays out of the request.
+      const raw = await fetchWeb(directoryURL, {
+        signal,
+        format: 'raw',
+        validateFinal: (final) => final === directoryURL,
+      })
+      return remember(raw, 'String')
+    } catch (error) {
+      signal.throwIfAborted()
+      if (error.message.startsWith('Retailer') && [401, 403, 429].includes(error.status)) throw error
+    }
+  }
   const { data } = await bounded(directoryURL, signal, 900000, ['application/json', 'text/json'])
-  return JSON.parse(data.toString())
+  return remember(data, 'NYU Housing')
 }
 function nyuPlan(hall, detail) {
   let choices = (hall.roomLocationSection || []).flatMap((s) =>
@@ -309,14 +334,15 @@ export async function floorplans(address, room, signal, detail = '', providers =
     }
   if ((!a.state || a.state === 'NY') && (a.city === 'new york' || (!a.city && /^10\d{3}$/.test(a.zip)))) {
     try {
-      const halls = await (providers.directory || loadDirectory)(signal)
+      const result = await (providers.directory || loadDirectory)(signal)
+      const halls = Array.isArray(result) ? result : result.halls
       const hall = halls.find(
         (h) =>
           clean(h.customString1) === a.street &&
           (!a.city || clean(h.city) === a.city) &&
           (!a.zip || h.zipPostcode?.slice(0, 5) === a.zip),
       )
-      if (hall) return nyuPlan(hall, a.unit)
+      if (hall) return { ...nyuPlan(hall, a.unit), retrievedWith: result.via }
     } catch {
       signal.throwIfAborted()
     }
