@@ -101,7 +101,6 @@ export async function handle(request) {
     if (path === 'status') {
       const auth = authMode(request)
       return reply({
-        revision: process.env.COMMIT_REF || null,
         live: !!auth && live,
         ai: !!auth && !!process.env.OPENAI_API_KEY,
         auth,
