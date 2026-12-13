@@ -60,6 +60,11 @@ async function signedInspiration(context) {
   })
   await page.goto(base)
   const click = name => page.getByRole('button', { name, exact: true }).first().click()
+  if (await page.getByRole('button', { name: 'New room', exact: true }).isVisible()) {
+    await click('New room')
+    await click('Clear')
+    await click('Explore with saved prices')
+  }
   await page.getByRole('radio', { name: 'Bedroom' }).click()
   await click('Continue')
   if (await page.getByText('Choose furniture (optional)', { exact: true }).count()) await page.getByText('Choose furniture (optional)', { exact: true }).click()
@@ -90,6 +95,10 @@ async function signedRoom(browser) {
   const page = await context.newPage()
   const click = (name) => page.getByRole('button', { name, exact: true }).first().click()
   await page.goto(base)
+  if (await page.getByRole('button', { name: 'New room', exact: true }).isVisible()) {
+    await click('New room')
+    await click('Clear')
+  }
   await click('Sign in with email')
   const dialog = page.locator('dialog[open]')
   await page.getByLabel('Email address').fill('plumb-qa-' + Date.now() + '@example.test')
@@ -178,6 +187,10 @@ async function automaticRoom(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   const click = name => page.getByRole('button', { name, exact: true }).first().click()
   await page.goto(base)
+  if (await page.getByRole('button', { name: 'New room', exact: true }).isVisible()) {
+    await click('New room')
+    await click('Clear')
+  }
   await click('Explore with saved prices')
   await page.getByRole('radio', { name: 'Bedroom', exact: true }).click()
   await click('Continue')
