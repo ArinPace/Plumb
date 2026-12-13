@@ -259,6 +259,10 @@ async function run(software) {
       401,
     )
     await shot(page, 'welcome')
+    if (await page.getByRole('button', { name: 'New room', exact: true }).isVisible()) {
+      await click('New room')
+      await click('Clear')
+    }
     await click('Try a home office')
     await page.waitForSelector('.concept-grid button')
     assert.equal(await page.locator('.concept-grid button').count(), 3)
@@ -328,8 +332,8 @@ async function run(software) {
     assert.equal(await checkout.count(), 1)
     assert.equal(await page.getByText(/agent card|proposed pts|example sponsor|checkout limit/i).count(), 0)
     if (!features.hosted) {
-      assert.equal(await checkout.getByRole('button', { name: 'Checkout with Bilt' }).isEnabled(), true)
-      await checkout.getByText('No charge', { exact: true }).waitFor()
+      assert.equal(await checkout.getByRole('button', { name: 'Checkout with Bilt' }).isEnabled(), false)
+      await checkout.getByText('Bilt staging is not configured', { exact: true }).waitFor()
     }
     assert.equal(await direct.count(), 1)
     await shot(page, 'checkout')

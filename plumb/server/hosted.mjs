@@ -3,6 +3,8 @@
 // production URL, fulfillment action or persistent storage of launch codes.
 import { createHash, createPublicKey, verify } from 'node:crypto'
 import { getStore } from '@netlify/blobs'
+import { biltStore, digest } from './bilt-state.mjs'
+import { readQuote } from './checkout-quotes.mjs'
 import collection from '../src/lib/collection.json' with { type: 'json' }
 
 const PRODUCTS = new Map(collection.map((p) => [p.id, p]))
@@ -37,24 +39,26 @@ function checkoutKeys() {
 export function biltHostedConfigured() {
   return Boolean(
     process.env.BILT_CHECKOUT_CLIENT_ID?.trim() &&
-    process.env.BILT_CHECKOUT_CLIENT_SECRET?.trim() &&
-    checkoutKeys().length,
+    process.env.BILT_CHECKOUT_CLIENT_SECRET?.trim(),
   )
 }
 
-function orderLines(items) {
+function orderLines(items, user) {
   if (!Array.isArray(items) || items.length === 0 || items.length > 100000)
     throw fail(400, 'Select furniture from the Inlay collection.')
   const lines = new Map()
   for (const id of items) {
-    const product = PRODUCTS.get(id)
+    const product = typeof id === 'string' ? PRODUCTS.get(id) : readQuote(id?.quote, user)
     if (!product) throw fail(400, 'Bilt staging only supports items in the Inlay collection.')
-    const quantity = (lines.get(id)?.quantity || 0) + 1
+    const productId = product.id
+    const previous = lines.get(productId)
+    if (previous && previous.unitPriceCents !== Math.round(product.price * 100)) throw fail(400, 'Refresh the changed furniture price.')
+    const quantity = (previous?.quantity || 0) + 1
     const unitPriceCents = Math.round(product.price * 100)
     if (quantity > 1000 || !Number.isSafeInteger(unitPriceCents) || unitPriceCents <= 0)
       throw fail(400, 'Invalid quantity or unavailable price.')
-    lines.set(id, {
-      integratorSkuId: id,
+    lines.set(productId, {
+      integratorSkuId: productId,
       title: product.name.trim().slice(0, 100),
       lineItemType: 'PRODUCT',
       quantity,
@@ -78,7 +82,8 @@ async function post(url, headers, body, signal) {
       cache: 'no-store',
     })
     if (response.ok) return await response.json()
-    await response.body?.cancel()
+    const errorBody = await response.json().catch(() => null)
+    const code = typeof errorBody?.error?.code === 'string' && /^[A-Z_]{1,80}$/.test(errorBody.error.code) ? errorBody.error.code : ''
     if (response.status === 429) throw fail(429, 'Bilt staging is busy. Retry the same attempt later.')
     if (url === SESSIONS) {
       if (response.status === 401) token = undefined
@@ -86,23 +91,17 @@ async function post(url, headers, body, signal) {
       if (response.status === 409) throw fail(409, 'Start a new staging checkout attempt.')
       if (response.status === 404) throw fail(404, 'Bilt could not match this staging customer.')
     }
-    throw fail(502, 'Bilt staging rejected the checkout request.')
+    throw fail(502, 'Bilt staging rejected the checkout request (' + response.status + (code ? ' ' + code : '') + ').')
   } catch (err) {
     if (err instanceof Response) throw err
     throw fail(502, 'Bilt staging could not be reached. Retry the same attempt.')
   }
 }
 
-export async function hostedSession(user, body, signal) {
-  if (!user?.id) throw fail(401, 'Sign in before staging checkout.')
-  if (typeof body?.attemptId !== 'string' || !UUID.test(body.attemptId))
-    throw fail(400, 'Use a unique checkout attempt UUID.')
-  const lineItems = orderLines(body.items)
-  if (!biltHostedConfigured()) throw fail(503, 'Bilt hosted checkout is not configured.')
+async function checkoutToken(signal) {
   const { BILT_CHECKOUT_CLIENT_ID: client_id, BILT_CHECKOUT_CLIENT_SECRET: client_secret } = process.env
   const key = sha(JSON.stringify([client_id, client_secret]))
-  const timeout = AbortSignal.timeout(15000)
-  const abort = signal ? AbortSignal.any([signal, timeout]) : timeout
+  const abort = signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000)
   if (token?.key !== key || token.until <= Date.now()) {
     const auth = await post(
       AUTH,
@@ -115,15 +114,46 @@ export async function hostedSession(user, body, signal) {
     const ttl = Math.max(0, Math.min(Number(auth.expires_in) || 0, 900) - 60)
     token = { key, value: auth.access_token, until: Date.now() + ttl * 1000 }
   }
+  return token.value
+}
+
+export async function hostedSession(user, body, signal, options = {}) {
+  if (!user?.id) throw fail(401, 'Sign in before staging checkout.')
+  if (typeof body?.attemptId !== 'string' || !UUID.test(body.attemptId))
+    throw fail(400, 'Use a unique checkout attempt UUID.')
+  const lineItems = orderLines(body.items, user)
+  if (!biltHostedConfigured()) throw fail(503, 'Bilt hosted checkout is not configured.')
+  const accessToken = await checkoutToken(signal)
+  const abort = signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000)
   const orderId = 'plumb_' + body.attemptId
+  let redirects
+  if (options.origin) {
+    const origin = new URL(options.origin)
+    if (origin.protocol !== 'https:' && !(origin.protocol === 'http:' && ['localhost','127.0.0.1'].includes(origin.hostname))) throw fail(400, 'Invalid checkout return address.')
+    const base = origin.origin + '/?bilt_return='
+    redirects = Object.fromEntries([['paymentSuccess','success'],['sessionCancel','cancel'],['sessionExpired','expired']].map(([key, outcome]) => [key, base + outcome + '&attempt=' + body.attemptId]))
+  }
+  const store = options.store || biltStore()
+  const recordKey = 'checkout-' + digest(user.id + ':' + body.attemptId)
+  const fingerprint = digest(JSON.stringify(lineItems))
+  let existing = await store.get(recordKey, { type: 'json' })
+  if (existing && existing.fingerprint !== fingerprint) throw fail(409, 'Start a new staging checkout attempt for the changed list.')
+  const record = { orderId, fingerprint, lineItems, createdAt: existing?.createdAt || new Date().toISOString() }
+  if (!existing) {
+    const created = await store.setJSON(recordKey, record, { onlyIfNew: true })
+    if (created?.modified === false) {
+      existing = await store.get(recordKey, { type: 'json' })
+      if (existing?.fingerprint !== fingerprint) throw fail(409, 'Start a new staging checkout attempt for the changed list.')
+    }
+  }
   const result = await post(
     SESSIONS,
     {
       'Content-Type': 'application/json',
-      Authorization: 'Bearer ' + token.value,
+      Authorization: 'Bearer ' + accessToken,
       'Idempotency-Key': body.attemptId,
     },
-    JSON.stringify({ integratorCustomerId: sha('checkout:' + user.id), orderId, lineItems }),
+    JSON.stringify({ integratorCustomerId: sha('checkout:' + user.id), orderId, lineItems, ...(redirects ? { redirectOverrides: redirects } : {}) }),
     abort,
   )
   const data = result?.data
@@ -131,7 +161,7 @@ export async function hostedSession(user, body, signal) {
     typeof data?.sessionId !== 'string' ||
     !UUID.test(data.sessionId) ||
     typeof data.launchCode !== 'string' ||
-    !/^lc_[A-Za-z0-9_-]{43}$/.test(data.launchCode) ||
+    !/^lc_[A-Za-z0-9_-]{20,200}$/.test(data.launchCode) ||
     data.mode !== 'hosted' ||
     data.status !== 'OPEN' ||
     data.orderId !== orderId ||
@@ -141,10 +171,27 @@ export async function hostedSession(user, body, signal) {
     data.amounts?.subtotalCents !== lineItems.reduce((sum, line) => sum + line.amountCents, 0)
   )
     throw fail(502, 'Bilt staging returned an invalid or expired checkout.')
+  await store.setJSON(recordKey, { ...record, sessionId: data.sessionId, expiresAt: data.expiresAt })
   return {
     sessionId: data.sessionId,
     url: HOST + '/checkout/' + data.sessionId + '#launchCode=' + encodeURIComponent(data.launchCode),
   }
+}
+
+export async function hostedStatus(user, attemptId, signal, store = biltStore()) {
+  if (!UUID.test(attemptId || '')) throw fail(400, 'Invalid checkout reference.')
+  const record = await store.get('checkout-' + digest(user.id + ':' + attemptId), { type: 'json' })
+  if (!record?.sessionId) throw fail(404, 'This checkout does not belong to your account.')
+  const accessToken = await checkoutToken(signal)
+  const response = await fetch(SESSIONS + '/' + record.sessionId, { redirect: 'error', cache: 'no-store', signal,
+    headers: { Authorization: 'Bearer ' + accessToken } })
+  if (!response.ok) { await response.body?.cancel(); throw fail(502, 'Bilt checkout status is unavailable. Retry shortly.') }
+  const { data } = await response.json()
+  const subtotal = record.lineItems.reduce((sum, line) => sum + line.amountCents, 0)
+  if (data?.sessionId !== record.sessionId || data.orderId !== record.orderId || data.amounts?.currency !== 'USD' || data.amounts.subtotalCents !== subtotal ||
+      !['OPEN','COMPLETED','CANCELLED','EXPIRED','FAILED','REVERSED'].includes(data.status)) throw fail(502, 'Bilt returned an unmatched checkout.')
+  return { status: data.status, sessionId: record.sessionId, attemptId, staging: true, total: subtotal / 100,
+    lines: record.lineItems.map(line => ({ name: line.title, quantity: line.quantity, price: line.unitPriceCents / 100 })) }
 }
 
 export async function hostedWebhook(request, store) {

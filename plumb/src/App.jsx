@@ -10,6 +10,7 @@ import Finds from './components/Finds.jsx'
 import Schedule from './components/Schedule.jsx'
 import Checkout from './components/Checkout.jsx'
 import OrderConfirmation from './components/OrderConfirmation.jsx'
+import BiltReturn from './components/BiltReturn.jsx'
 import Tape from './components/Tape.jsx'
 import { KINDS, STORES, SHOPPING_STORES, roomById, money } from './lib/catalog.js'
 import { analyzePhoto, downscale, loadImage } from './lib/analyze.js'
@@ -952,6 +953,9 @@ export default function App() {
     window.scrollTo(0, 0)
     emailReceipt(receipt)
   }
+  if (new URLSearchParams(location.search).has('bilt_return')) return <>
+    <BiltReturn user={user} account={status.auth && <Account onUser={setUser} getProject={() => null} onOpen={() => {}} />} onBack={() => { history.replaceState(null, '', location.pathname); setCheckoutOpen(false); setConfirmation(null); setToast('Returned from Bilt staging. ' + new Date().toLocaleTimeString()) }} />
+  </>
   if (confirmation) return <OrderConfirmation receipt={confirmation} retryEmail={() => emailReceipt(confirmation)} onBack={() => {
     setConfirmation(null)
     history.replaceState(null, '', location.pathname + location.search)

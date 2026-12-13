@@ -98,6 +98,8 @@ test('invalid inputs and missing checkout-specific keys fail before contacting B
   }
   await assert.rejects(hostedSession(null, body), (e) => e.status === 401)
   delete process.env.BILT_CHECKOUT_WEBHOOK_PUBLIC_KEY
+  assert.equal(biltHostedConfigured(), true)
+  delete process.env.BILT_CHECKOUT_CLIENT_SECRET
   assert.equal(biltHostedConfigured(), false)
   await assert.rejects(hostedSession(user, body), (e) => e.status === 503)
   assert.equal(http.mock.callCount(), 0)
