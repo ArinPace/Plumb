@@ -28,7 +28,7 @@ test('confirmation goes only to the authenticated recipient and preserves duplic
   const email = JSON.parse(calls[0].options.body)
   assert.deepEqual(email.to, [user.email])
   assert.equal(email.text.match(/Twin bed/g).length, 2)
-  assert.match(email.subject, /simulated order confirmation/)
+  assert.match(email.subject, /checkout summary/)
   assert.match(email.text, /No payment was charged/)
   assert.match(email.text, /Illustrative points: 198/)
   assert.doesNotMatch(email.text, /attacker/)

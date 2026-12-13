@@ -38,7 +38,7 @@ export default function BiltCheckout({ status, lines, user, onDemo }) {
       disabled={pending || !lines.length || (status?.hosted && !supported)} onClick={status?.hosted ? openCheckout : onDemo}>
       {pending ? 'Opening checkout…' : 'Checkout with Bilt'}
     </button>
-    <small className="muted">{!status?.hosted ? 'Simulated checkout · no charge' : !supported ? 'Unavailable for these items' : 'Test checkout'}</small>
+    <small className="muted">{!status?.hosted ? 'No charge' : !supported ? 'Unavailable for these items' : 'Test checkout'}</small>
     {error && <p role="alert" className="form-error">{error}</p>}
   </section>
 }

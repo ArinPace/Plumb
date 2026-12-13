@@ -329,7 +329,7 @@ async function run(software) {
     assert.equal(await page.getByText(/agent card|proposed pts|example sponsor|checkout limit/i).count(), 0)
     if (!features.hosted) {
       assert.equal(await checkout.getByRole('button', { name: 'Checkout with Bilt' }).isEnabled(), true)
-      await checkout.getByText('Simulated checkout · no charge', { exact: true }).waitFor()
+      await checkout.getByText('No charge', { exact: true }).waitFor()
     }
     assert.equal(await direct.count(), 1)
     await shot(page, 'checkout')

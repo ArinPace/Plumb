@@ -20,10 +20,10 @@ export async function sendConfirmation(user, body, signal) {
   if (!confirmationEmailConfigured()) return { sent: false, reason: 'email_not_configured' }
   const summary = orderSummary(lines, body.zip)
   const text = [
-    'Your room.io simulated order confirmation',
-    'Reference: PREVIEW-' + body.id,
+    'Your room.io checkout summary',
+    'Reference: ROOM-' + body.id,
     'Checkout: ' + body.provider,
-    'This is a simulated purchase. No payment was charged, no retailer order was placed and no delivery is scheduled.',
+    'No payment was charged, no retailer order was placed and no delivery is scheduled.',
     '',
     ...summary.orders.flatMap(order => [storeById[order.store].name,
       ...order.lines.map(({ product }) => '  ' + product.name + ' · ' + product.sku + ' · ' + money(product.price, true)), '']),
@@ -37,7 +37,7 @@ export async function sendConfirmation(user, body, signal) {
     response = await fetch('https://api.resend.com/emails', {
       method: 'POST', redirect: 'error', signal: AbortSignal.any([signal || new AbortController().signal, AbortSignal.timeout(10000)]),
       headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json', 'Idempotency-Key': 'confirmation/' + key },
-      body: JSON.stringify({ from: process.env.PLUMB_EMAIL_FROM, to: [user.email], subject: 'Your room.io simulated order confirmation', text }),
+      body: JSON.stringify({ from: process.env.PLUMB_EMAIL_FROM, to: [user.email], subject: 'Your room.io checkout summary', text }),
     })
     if (!response.ok) { await response.body?.cancel(); return { sent: false, reason: 'email_provider_failed' } }
     const result = await response.json()
