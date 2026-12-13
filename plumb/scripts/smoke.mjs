@@ -62,6 +62,7 @@ async function signedInspiration(context) {
   const click = name => page.getByRole('button', { name, exact: true }).first().click()
   await page.getByRole('radio', { name: 'Bedroom' }).click()
   await click('Continue')
+  if (await page.getByText('Choose furniture (optional)', { exact: true }).count()) await page.getByText('Choose furniture (optional)', { exact: true }).click()
   await click('Add Bed')
   await click('Continue')
   const field = page.getByLabel('Search room inspiration')
@@ -100,6 +101,7 @@ async function signedRoom(browser) {
   await click('Continue')
   assert.deepEqual((await project(page)).brief.kinds, [])
   assert.equal(await page.locator('.piece-library button').count(), 44)
+  if (await page.getByText('Choose furniture (optional)', { exact: true }).count()) await page.getByText('Choose furniture (optional)', { exact: true }).click()
   await click('Add Bed')
   await page.getByLabel('Bed size', { exact: true }).selectOption('Twin')
   await click('Increase Bed quantity')
@@ -134,6 +136,9 @@ async function signedRoom(browser) {
     photoBefore,
   )
   await click('Build room from 4 photos')
+  await page.locator('.plumb-loader').waitFor()
+  assert.equal(await page.locator('.plumb-loader').getAttribute('src'), '/plumb-loading-animation.svg')
+  await shot(page, 'sofa-loading-animation')
   await page.waitForSelector('.stage-canvas[data-renderer="software"], .build-panel .form-error', {
     timeout: 360000,
   })
@@ -178,6 +183,7 @@ async function automaticRoom(browser) {
   await click('Continue')
   assert.deepEqual((await project(page)).brief.kinds, [])
   assert.equal(await page.getByRole('button', { name: 'Continue', exact: true }).isEnabled(), true)
+  await page.getByText('Choose furniture (optional)', { exact: true }).click()
   await page.getByText('Leave this empty and Inlay will choose furniture to fit your room, theme and budget.').waitFor()
   await click('Continue')
   await click('Talk to Inlay')
@@ -322,8 +328,8 @@ async function run(software) {
     assert.equal(await checkout.count(), 1)
     assert.equal(await page.getByText(/agent card|proposed pts|example sponsor|checkout limit/i).count(), 0)
     if (!features.hosted) {
-      assert.equal(await checkout.getByRole('button', { name: 'Checkout with Bilt' }).isDisabled(), true)
-      await checkout.getByText('Coming soon', { exact: true }).waitFor()
+      assert.equal(await checkout.getByRole('button', { name: 'Checkout with Bilt' }).isEnabled(), true)
+      await checkout.getByText('Simulated checkout · no charge', { exact: true }).waitFor()
     }
     assert.equal(await direct.count(), 1)
     await shot(page, 'checkout')
@@ -357,12 +363,13 @@ async function run(software) {
     await click('Continue')
     assert.deepEqual((await project(page)).brief.kinds, [])
     assert.equal(await page.locator('.piece-library button').count(), 44)
+    await page.getByText('Choose furniture (optional)', { exact: true }).click()
     await shot(page, 'furniture-empty-mobile')
     await click('Add Bed')
     await page.getByLabel('Bed size', { exact: true }).selectOption('Twin')
     await click('Increase Bed quantity')
     await click('Add Nightstand')
-    assert.equal(await page.getByLabel('Nightstand quantity').inputValue(), '1')
+    assert.equal(await page.getByLabel('Nightstand quantity', { exact: true }).inputValue(), '1')
     await click('Remove Nightstand')
     for (const name of ['Wardrobe', 'Desk']) {
       await page.getByRole('searchbox', { name: 'Search furniture' }).fill(name)

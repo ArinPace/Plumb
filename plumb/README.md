@@ -2,6 +2,8 @@
 
 Inlay helps someone furnishing a first apartment choose a room layout they can afford and take the exact pieces to a retailer. The browser handles the room scan and 3D workspace. Netlify Functions handle account access, optional AI edits, product discovery and supervised retailer carts.
 
+For local neural materials and GPU cutaway renders see [Ultra setup](ultra/README.md).
+
 ## Demo
 
 1. Use **Try a home office**. This starts with a 5.4 × 4.3 m example, a $900 cap, and three Nathan James items. Drag a piece or turn on **Snap** for a 10 cm floor grid. Arrow keys move the selected piece one increment, and Shift moves it five. Use **Compare** to see what changed.
@@ -35,6 +37,34 @@ The root `netlify.toml` builds from `plumb`, publishes `dist`, bundles the API a
 ## Bilt Checkout
 
 **Review carts** includes Bilt Checkout. The single **Checkout with Bilt** button shows **Coming soon** until hosted staging credentials are configured. Retailer cart preparation works independently.
+
+The model is low-poly and architectural:
+- shelving systems with their measured boards, rails, desks and drawers;
+- glazing with the bars where the photo has them; a plain door stays a door;
+- simple parametric stand-ins for sofas, armchairs, tables, plants and lamps;
+- scan-derived wall and floor materials where enough uncovered surface is visible.
+
+### Realism in the browser view
+
+- **Glass** is physically based (`MeshPhysicalMaterial` with transmission, IOR 1.52 and a faint green body tint). Each light is a glass unit with its dark spacer bar visible inside the frame.
+- **Outside the window** (`src/lib/exterior.js`) is a street one storey down: pavements and curbs, lane markings, street trees and lamps. Across the road are building fronts in brick, stone or render, with recessed windows, sills, string courses, cornices, shop fronts and rooftop tanks. A hazier skyline and a sky dome sit behind them. It draws only through window panes (stencil), so the cutaway model stays a clean object, and it casts no shadow into the room. It is deterministic per room. Study 01 keeps its photographed view.
+- **Architectural detail:**
+  - frames and sills have softened edges that catch light;
+  - windows have a sash, glazing beads, a lever handle, an interior sill board and a sloped outer sill;
+  - steel glazing uses T-section bars on both faces of the glass, and its door leaf has a bar pull on standoffs and a threshold;
+  - doors have recessed panels, an architrave, reveal linings, hinges and a lever on a rose;
+  - walls get a profiled skirting, sockets every 2.4 m and a light switch beside each door.
+- **Light:** the Room view renders through ambient occlusion (GTAO) with soft shadows. While you drag it renders without AO, and it settles to full quality when you let go.
+
+### Photo textures
+
+After a scan, use **Room → Clear furniture** to inspect the shell. Toggle **Photo textures** to compare the finishes with the original shading. Hover over that button to see which photos supplied samples. It appears when at least one surface can be sampled.
+
+The upload path keeps a temporary copy of up to 2560 pixels on its long side for texture sampling. Geometry inference still uses the smaller copy. Camera captures and rescans after a reload use the available smaller image. The local vision worker supplies class masks. `src/lib/surfaces.js` projects candidate squares onto those masks and rejects boundaries, large brightness changes and clipped pixels. It penalizes strong edges on walls. Each selected patch becomes a 256-pixel tile with approximate lighting removal. Three.js uses the tile for color and bump, with a roughness map estimated from local brightness. The renderer repeats one sample per surface type, uses nominal 15 cm boards on wood-like floors, and estimates daylight direction from a large window or glazed opening. Glass and metal use parameterized materials. No live String endpoint or external rendering service is needed for room generation.
+
+A missing sample falls back to the old material independently per surface. Mislabelled rugs, strong reflections, patterned walls and occlusion can still cause false repeats. The result is an editable estimate, with no guarantee of exact dimensions or physical material properties.
+
+Run `node scripts/test-surfaces.mjs` to exercise mask filtering, perspective projection, material application and GPU resource cleanup. For a production smoke test use `npm run build` followed by `npm run preview`. Serve the entire dist folder, including models and ort, over HTTP on localhost or HTTPS.
 
 To enable hosted test checkout for a signed-in shopper, configure a staging client with self-contained hosted checkout capability, `BILT_CHECKOUT_CLIENT_ID`, `BILT_CHECKOUT_CLIENT_SECRET` and `BILT_CHECKOUT_WEBHOOK_PUBLIC_KEY`. Register `/api/bilt/hosted-webhook` and the site as a return destination. The server builds the checkout from saved product IDs, quantities and matching merchandise prices. Bilt receives merchandise amounts only. Verified Ed25519 events are deduplicated. Plumb does not fulfill orders or submit a payment. [Bilt hosted Checkout SDK](https://developers.bilt.com/docs/#checkout-sdk)
 

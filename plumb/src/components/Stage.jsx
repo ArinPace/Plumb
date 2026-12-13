@@ -1,6 +1,11 @@
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import React, { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { buildModel, disposeModel } from '../lib/models.js'
 import { KINDS, dimsText, storeById, money } from '../lib/catalog.js'
 import { buildRoom, disposeRoom, genericBox } from '../lib/roommodel.js'
@@ -197,8 +202,13 @@ function fitModel(scene, { w, d, h }) {
   return model
 }
 
-function displayRoom(room) {
-  const model = buildRoom(room)
+function displayRoom(room, surfaces = null, study = null, software = false) {
+  const model = buildRoom(room, surfaces, study)
+  // Exterior portals depend on stencil buffers and transmissive glass. Keep the
+  // fallback cutaway readable on devices where those GPU features are absent.
+  if (software) model.traverse(object => {
+    if (object.name === 'exterior' || object.userData.noAO) object.visible = false
+  })
   // The dark top trim is a cut line, not a beam suspended over the furniture.
   for (const wall of model.userData.walls) {
     for (const child of wall.children) if (child.position.y >= room.height) child.castShadow = false
@@ -259,7 +269,7 @@ const Stage = forwardRef(function Stage(props,ref){
 })
 
 const Viewport = forwardRef(function Viewport(
-  { software, fallback, photo, calib = {h:1.4, tilt:-10, fov:55}, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, onClear, canClear, read, recon, view: requestedView = 'photo', occlusion = true, snapToGrid, setSnapToGrid, measureMode = false, room = null, bounds = null, onMeasure = null },
+  { software, fallback, photo, calib = {h:1.4, tilt:-10, fov:55}, onCalib, fitMode, setFitMode, lines, tags, selected, onSelect, onPlace, onUnplace, onSwap, onClear, canClear, read, recon, view: requestedView = 'photo', occlusion = true, snapToGrid, setSnapToGrid, measureMode = false, room = null, surfaces = null, study = null, bounds = null, onMeasure = null },
   ref
 ) {
   const view = photo ? requestedView : 'model'
@@ -305,7 +315,7 @@ const Viewport = forwardRef(function Viewport(
     try {
       if(software) renderer = new SoftwareRenderer(canvas)
       else {
-        const opts={antialias:true,alpha:true,preserveDrawingBuffer:true}
+        const opts={antialias:true,alpha:true,stencil:true,preserveDrawingBuffer:true}
         const context=canvas.getContext('webgl2',opts) || canvas.getContext('webgl2',{alpha:true})
         if(!context) return fallback()
         renderer=new THREE.WebGLRenderer({canvas, context, ...opts})
@@ -322,10 +332,20 @@ const Viewport = forwardRef(function Viewport(
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.0
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFShadowMap
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.setClearColor(0x000000, 0)
 
     const scene = new THREE.Scene()
+    let reflections = null
+    if (!software) {
+      const pmrem = new THREE.PMREMGenerator(renderer)
+      const studio = new RoomEnvironment()
+      reflections = pmrem.fromScene(studio, 0.04)
+      studio.dispose()
+      pmrem.dispose()
+      scene.environment = reflections.texture
+      scene.environmentIntensity = 0.26
+    }
     const camera = new THREE.PerspectiveCamera(55, 1.5, 0.05, 60)
     const hemi = new THREE.HemisphereLight('#ffffff', '#d6ccbf', 1.35)
     const sun = new THREE.DirectionalLight('#ffffff', 1.9)
@@ -376,13 +396,59 @@ const Viewport = forwardRef(function Viewport(
       grid.material.map = snapToGrid && !st.fitMode ? fineGrid : coarseGrid
       grid.visible = st.split == null && !measureMode && Boolean(st.fitMode || snapToGrid || st.drag)
     }
+    // Room view goes through ambient occlusion: contact shadows in corners, under sills and
+    // around frames. The street behind the glass and the glass itself stay out of it.
+    let composer = null, gtao = null
+    const MODEL_BG = new THREE.Color('#E9E6E0')
+    const makeComposer = () => {
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2())
+      const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, stencilBuffer: true, samples: 4 })
+      composer = new EffectComposer(renderer, target)
+      composer.addPass(new RenderPass(scene, orbit))
+      gtao = new GTAOPass(scene, orbit, size.x, size.y)
+      gtao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.4, thickness: 1, scale: 1, samples: 16 })
+      gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 })
+      gtao.blendIntensity = 0.85
+      const hide = gtao._overrideVisibility.bind(gtao)
+      gtao._overrideVisibility = () => {
+        hide()
+        scene.traverse((o) => {
+          if (o.visible && (o.userData.noAO || (o.isMesh && o.material && o.material.transparent) || o.material?.isShadowMaterial)) {
+            o.visible = false
+            gtao._visibilityCache.push(o)
+          }
+        })
+      }
+      composer.addPass(gtao)
+      composer.addPass(new OutputPass())
+    }
+    st.draw = () => {
+      if (software || st.split > 0 || st.view !== 'model') {
+        scene.background = null
+        renderer.render(scene, st.active())
+        return
+      }
+      scene.background = MODEL_BG
+      if (!composer) makeComposer()
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2())
+      if (composer._w !== size.x || composer._h !== size.y) {
+        composer.setPixelRatio(1)
+        composer.setSize(size.x, size.y)
+        composer._w = size.x; composer._h = size.y
+      }
+      gtao.enabled = !st.moving // full quality once the view comes to rest
+      composer.render()
+    }
+    st.disposeComposer = () => { if (composer) { composer.dispose(); gtao.dispose() } }
+
     st.active = () => (st.view === 'model' ? orbit : camera)
+    if (import.meta.env.DEV) window.__stage = st // dev only: camera control for render checks
     st.invalidate = () => {
       if (st.frameReq) return
       st.frameReq = requestAnimationFrame(() => {
         st.frameReq = 0
         if (st.view === 'model') cutaway()
-        renderer.render(scene, st.active())
+        st.draw()
         if (st.split > 0) {
           // Draw the left side through the exact same camera, retaining the
           // original scan when the user has cleared the existing furniture.
@@ -594,6 +660,9 @@ const Viewport = forwardRef(function Viewport(
     controls.enabled = false
     controls.screenSpacePanning = true
     controls.rotateSpeed = 0.6
+    let settle = 0
+    controls.addEventListener('start', () => { st.moving = true; clearTimeout(settle) })
+    controls.addEventListener('end', () => { settle = setTimeout(() => { st.moving = false; st.invalidate() }, 120) })
     controls.maxPolarAngle = Math.PI * 0.495
     controls.minDistance = 0.5
     controls.maxDistance = 20
@@ -634,6 +703,8 @@ const Viewport = forwardRef(function Viewport(
       fineGrid.dispose()
       ground.material.dispose()
       ground.geometry.dispose()
+      reflections?.dispose()
+      st.disposeComposer && st.disposeComposer()
       renderer.dispose()
       t.current = {}
     }
@@ -716,7 +787,7 @@ const Viewport = forwardRef(function Viewport(
     if (!room) { applyView(); return }
     st.grid.geometry.dispose()
     st.grid.geometry = gridGeometry(room)
-    const model = displayRoom(room)
+    const model = displayRoom(room, surfaces, study, software)
     st.house.add(model)
     st.houseModel = model
     st.roomCenter = { x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 }
@@ -747,7 +818,7 @@ const Viewport = forwardRef(function Viewport(
       st.anim = requestAnimationFrame(step)
     }
     applyView()
-  }, [room])
+  }, [room, surfaces, study])
 
   useEffect(() => {
     const st = t.current
@@ -759,7 +830,7 @@ const Viewport = forwardRef(function Viewport(
   useEffect(() => {
     const st = t.current
     if (!st.house || !comparing || view !== 'model' || !room?.cleared) return
-    const original = displayRoom(room.cleared)
+    const original = displayRoom(room.cleared, surfaces, study, software)
     original.visible = false
     st.house.add(original)
     st.original = original
@@ -780,6 +851,21 @@ const Viewport = forwardRef(function Viewport(
     const isModel = st.view === 'model'
     if (st.modelMesh) st.modelMesh.visible = false
     if (st.occMesh) st.occMesh.visible = !isModel && st.occlusion
+    // Use the largest likely exterior opening as a daylight cue in model mode.
+    const opening = isModel && room?.wallItems
+      .filter(i => i.kind === 'window' || (i.kind === 'glazing' && !i.door))
+      .sort((a, b) => (b.u1-b.u0)*(b.v1-b.v0) - (a.u1-a.u0)*(a.v1-a.v0))[0]
+    const wall = opening && st.houseModel?.userData.walls.find(w => w.userData.wall === opening.wall)
+    if (wall) {
+      const { x, z } = st.roomCenter
+      st.sun.target.position.set(x, 0, z)
+      st.sun.position.set(x+1.1, 5.8, z+.8).addScaledVector(wall.userData.outward, 5)
+    } else {
+      st.sun.position.set(-3, 6, 1)
+      st.sun.target.position.set(0, 0, -3)
+    }
+    const ext = st.houseModel && st.houseModel.getObjectByName('exterior')
+    if (ext && ext.userData.sky) ext.userData.sky.uniforms.sun.value.copy(st.sun.position).sub(st.sun.target.position).normalize()
     st.house.visible = isModel
     st.ground.visible = !isModel
     st.controls.enabled = isModel
@@ -980,6 +1066,11 @@ const Viewport = forwardRef(function Viewport(
 
   // ---- API for the app ----
   useImperativeHandle(ref, () => ({
+    direction: () => {
+      const st = t.current
+      const v = st.orbit.position.clone().sub(st.controls.target).normalize()
+      return [v.x, -v.z, v.y]
+    },
     // The floor point under a screen position (a drop), clamped to the room; null off the floor.
     floorPointAt(clientX, clientY) {
       const st = t.current

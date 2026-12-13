@@ -309,6 +309,8 @@ export async function askMotionPermission() {
 const WALL_LABEL = ['Wall 1, where you started', 'Wall 2, on your right', 'Wall 3, behind you', 'Wall 4, on your left']
 
 export function UploadReview({ photos, onChange, onBuild, onAddMore, onCancel, error, planAddon }) {
+  const [study, setStudy] = useState(false)
+  const eligible = photos.length === 4 && photos.every((p,i) => p.wall === i)
   const move = (i, d) => {
     const j = i + d
     if (j < 0 || j >= photos.length) return
@@ -355,10 +357,14 @@ export function UploadReview({ photos, onChange, onBuild, onAddMore, onCancel, e
               </li>
             ))}
           </ol>
+          {eligible && <label style={{display:'block',margin:'10px 0'}}>
+            <input type="checkbox" checked={study} onChange={e=>setStudy(e.target.checked)} /> Study 01 · calibrated furniture &amp; window
+            <small style={{display:'block'}}>Only for IMG_0670–0673 in order. Includes the photographed screen and exterior.</small>
+          </label>}
           <p className="wall-coverage" role="status">{covered.size} of {SHOTS} walls ready{covered.size < SHOTS ? ' · Add ' + WALL_LABEL.filter((_, i) => !covered.has(i)).join(', ') : ''}</p>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="intro-actions">
-            <button className="btn btn-primary btn-lg" onClick={onBuild} disabled={covered.size < SHOTS}>
+            <button className="btn btn-primary btn-lg" onClick={() => onBuild(eligible && study)} disabled={covered.size < SHOTS}>
               Build room from {photos.length} photo{photos.length === 1 ? '' : 's'}
             </button>
             <button className="btn btn-lg" onClick={onAddMore} disabled={photos.length >= 8}>Add photos</button>

@@ -1,0 +1,123 @@
+<svg class="plumb-anim" viewBox="0 150 900 540" role="img" aria-label="Plumb is getting your room ready: a cursor drags a sofa into place, adds a lamp, a plant and cushions, then switches the lamp on" xmlns="http://www.w3.org/2000/svg">
+<style>
+.plumb-anim{--plumb-bg:#ffffff;--plumb-sofa:#2e7d4f;--plumb-soft:#d4e6d8;--plumb-ink:#161616;--plumb-ghost:#c6c9c2;--plumb-muted:#5f665e}
+.plumb-anim *{transform-box:view-box;transform-origin:0 0;animation-duration:10s;animation-iteration-count:infinite;animation-fill-mode:both}
+.plb-floor{stroke:#e3e6de;stroke-width:5;stroke-linecap:round}
+.plb-scene{animation-name:plb-scene}
+.plb-ghost{opacity:0;animation-name:plb-ghost}
+.plb-ghost-p,.plb-ghost-leg{fill:none;stroke:var(--plumb-ghost);stroke-width:7;stroke-dasharray:22 14;stroke-linecap:round;animation:plb-march 1s linear infinite}
+.plb-sofa-p{fill:var(--plumb-sofa);stroke:var(--plumb-bg);stroke-width:9;paint-order:stroke}
+.plb-sofa-leg,.plb-ink{fill:var(--plumb-ink)}
+.plb-sofa{animation-name:plb-drag;animation-timing-function:cubic-bezier(.45,0,.2,1)}
+.plb-pop,.plb-lamp,.plb-plant{transform-box:fill-box;transform-origin:50% 100%}
+.plb-pop{animation-name:plb-pop}
+.plb-lamp{opacity:0;animation-name:plb-lamp}
+.plb-plant{opacity:0;animation-name:plb-plant}
+.plb-leaf{fill:var(--plumb-sofa);stroke:var(--plumb-bg);stroke-width:6;paint-order:stroke}
+.plb-cush{opacity:0;animation-name:plb-cush}
+.plb-cush rect{fill:var(--plumb-soft);stroke:var(--plumb-bg);stroke-width:8;paint-order:stroke}
+.plb-cush.b{animation-delay:.18s}
+.plb-shade{fill:var(--plumb-soft);animation-name:plb-shade}
+.plb-glow{opacity:0;animation-name:plb-glow}
+.plb-cursor{opacity:0;animation-name:plb-cursor;animation-timing-function:cubic-bezier(.45,0,.2,1)}
+.plb-cursor path{fill:var(--plumb-ink);stroke:var(--plumb-bg);stroke-width:10;stroke-linejoin:round;paint-order:stroke}
+.plb-cap{font:500 28px Inter,system-ui,sans-serif;fill:var(--plumb-muted);opacity:0}
+.plb-c1{animation-name:plb-c1}.plb-c2{animation-name:plb-c2}.plb-c3{animation-name:plb-c3}.plb-c4{animation-name:plb-c4}
+.plb-still{display:none}
+.plb-word{font:600 130px Inter,system-ui,sans-serif;letter-spacing:-5px;fill:var(--plumb-ink)}
+@keyframes plb-march{to{stroke-dashoffset:-36}}
+@keyframes plb-scene{0%,88%{opacity:1}95%,100%{opacity:0}}
+@keyframes plb-ghost{0%,2%{opacity:0}6%,34%{opacity:1}39%,100%{opacity:0}}
+@keyframes plb-pop{0%,5%{transform:scale(.7);opacity:0}9%{transform:scale(1.04);opacity:1}11%,36%{transform:scale(1)}38.5%{transform:scale(1.03,.93)}41.5%,100%{transform:scale(1);opacity:1}}
+@keyframes plb-drag{
+ 0%,15%{transform:translate(320px,170px) rotate(3deg)}
+ 18%{transform:translate(320px,152px) rotate(4deg)}
+ 34%{transform:translate(170px,282px) rotate(-1.5deg)}
+ 38%{transform:translate(170px,306px) rotate(0)}
+ 41%,100%{transform:translate(170px,300px) rotate(0)}}
+@keyframes plb-cursor{
+ 0%{opacity:0;transform:translate(990px,230px) scale(1)}
+ 6%{opacity:1}
+ 13%{opacity:1;transform:translate(700px,250px) scale(1)}
+ 15%{transform:translate(700px,250px) scale(.86)}
+ 18%{transform:translate(700px,232px) scale(.86)}
+ 34%{transform:translate(550px,362px) scale(.86)}
+ 38%{transform:translate(550px,386px) scale(.86)}
+ 41%{transform:translate(550px,380px) scale(1)}
+ 47%{transform:translate(112px,300px) scale(1)}
+ 49%{transform:translate(112px,300px) scale(.86)}
+ 51%{transform:translate(112px,300px) scale(1)}
+ 59%{transform:translate(812px,450px) scale(1)}
+ 61%{transform:translate(812px,450px) scale(.86)}
+ 63%{transform:translate(812px,450px) scale(1)}
+ 70%{transform:translate(452px,390px) scale(1)}
+ 72%{transform:translate(452px,390px) scale(.86)}
+ 74%{transform:translate(452px,390px) scale(1)}
+ 79%{transform:translate(122px,292px) scale(1)}
+ 80.5%{transform:translate(122px,292px) scale(.86)}
+ 82%{opacity:1;transform:translate(122px,292px) scale(1)}
+ 88%{opacity:1;transform:translate(800px,560px) scale(1)}
+ 92%,100%{opacity:0;transform:translate(940px,600px) scale(1)}}
+@keyframes plb-lamp{0%,49%{opacity:0;transform:scale(.6)}53%{opacity:1;transform:scale(1.06)}55%,100%{opacity:1;transform:scale(1)}}
+@keyframes plb-plant{0%,61%{opacity:0;transform:scale(.6)}65%{opacity:1;transform:scale(1.08)}67%,100%{opacity:1;transform:scale(1)}}
+@keyframes plb-cush{0%,72%{opacity:0;transform:translateY(-110px)}74%{opacity:1}75.5%{transform:translateY(10px)}77%,100%{opacity:1;transform:translateY(0)}}
+@keyframes plb-glow{0%,80.5%{opacity:0}81.2%{opacity:.7}81.8%{opacity:.15}83%,100%{opacity:1}}
+@keyframes plb-shade{0%,80.5%{fill:var(--plumb-soft)}81.2%{fill:#f5efc4}81.8%{fill:var(--plumb-soft)}83%,100%{fill:#f5efc4}}
+@keyframes plb-c1{0%{opacity:0}2%,15%{opacity:1}17%,100%{opacity:0}}
+@keyframes plb-c2{0%,17%{opacity:0}19%,41%{opacity:1}43%,100%{opacity:0}}
+@keyframes plb-c3{0%,43%{opacity:0}45%,76%{opacity:1}78%,100%{opacity:0}}
+@keyframes plb-c4{0%,78%{opacity:0}80%,92%{opacity:1}95%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+ .plumb-anim *{animation:none!important}
+ .plb-sofa{transform:translate(170px,300px)}
+ .plb-lamp,.plb-plant,.plb-cush,.plb-glow{opacity:1}.plb-shade{fill:#f5efc4}
+ .plb-cap{display:none}.plb-still{display:inline;opacity:1}}
+</style>
+<defs><linearGradient id="plb-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f0c8" stop-opacity=".95"/><stop offset="1" stop-color="#f6f0c8" stop-opacity="0"/></linearGradient></defs>
+
+<g transform="translate(0 0)">
+<line class="plb-floor" x1="40" y1="562" x2="860" y2="562"/>
+<g class="plb-scene">
+ <path class="plb-glow" d="M58 334 L156 334 L250 560 L-20 560 Z" fill="url(#plb-light)"/>
+ <g class="plb-ghost" transform="translate(170 300)">
+    <rect class="plb-ghost-leg" x="68" y="206" width="18" height="52" rx="7"/>
+    <rect class="plb-ghost-leg" x="474" y="206" width="18" height="52" rx="7"/>
+    <rect class="plb-ghost-p" x="62" y="4" width="216" height="134" rx="26"/>
+    <rect class="plb-ghost-p" x="282" y="4" width="216" height="134" rx="26"/>
+    <rect class="plb-ghost-p" x="40" y="150" width="480" height="76" rx="22"/>
+    <rect class="plb-ghost-p" x="84" y="122" width="196" height="62" rx="16"/>
+    <rect class="plb-ghost-p" x="280" y="122" width="196" height="62" rx="16"/>
+    <rect class="plb-ghost-p" x="0" y="58" width="98" height="172" rx="46"/>
+    <rect class="plb-ghost-p" x="462" y="58" width="98" height="172" rx="46"/></g>
+ <g class="plb-lamp">
+  <ellipse class="plb-ink" cx="107" cy="556" rx="38" ry="8"/>
+  <rect class="plb-ink" x="102" y="320" width="10" height="236" rx="5"/>
+  <path class="plb-shade" d="M80 258 L134 258 L158 334 L56 334 Z" stroke="var(--plumb-ink)" stroke-width="6" stroke-linejoin="round"/>
+ </g>
+ <g class="plb-sofa"><g class="plb-pop">
+    <rect class="plb-sofa-leg" x="68" y="206" width="18" height="52" rx="7"/>
+    <rect class="plb-sofa-leg" x="474" y="206" width="18" height="52" rx="7"/>
+    <rect class="plb-sofa-p" x="62" y="4" width="216" height="134" rx="26"/>
+    <rect class="plb-sofa-p" x="282" y="4" width="216" height="134" rx="26"/>
+    <rect class="plb-sofa-p" x="40" y="150" width="480" height="76" rx="22"/>
+    <rect class="plb-sofa-p" x="84" y="122" width="196" height="62" rx="16"/>
+    <rect class="plb-sofa-p" x="280" y="122" width="196" height="62" rx="16"/>
+    <rect class="plb-sofa-p" x="0" y="58" width="98" height="172" rx="46"/>
+    <rect class="plb-sofa-p" x="462" y="58" width="98" height="172" rx="46"/></g></g>
+ <g class="plb-cush a"><rect x="268" y="360" width="118" height="86" rx="24" transform="rotate(-8 327 403)"/></g>
+ <g class="plb-cush b"><rect x="514" y="360" width="118" height="86" rx="24" transform="rotate(8 573 403)"/></g>
+ <g class="plb-plant">
+  <ellipse class="plb-leaf" cx="790" cy="420" rx="22" ry="54" transform="rotate(-28 790 470)"/>
+  <ellipse class="plb-leaf" cx="836" cy="420" rx="22" ry="54" transform="rotate(28 836 470)"/>
+  <ellipse class="plb-leaf" cx="813" cy="398" rx="24" ry="66"/>
+  <path class="plb-ink" d="M776 470 L850 470 L840 558 L786 558 Z"/>
+ </g>
+ <g class="plb-cursor"><path d="M0 0 L0 196 L48 152 L82 232 L122 214 L88 136 L152 136 Z"/></g>
+</g>
+<text x="450" y="660" text-anchor="middle"><tspan class="plb-cap plb-c1">Measuring the room</tspan></text>
+<text x="450" y="660" text-anchor="middle"><tspan class="plb-cap plb-c2">Moving the sofa in</tspan></text>
+<text x="450" y="660" text-anchor="middle"><tspan class="plb-cap plb-c3">Adding the finishing touches</tspan></text>
+<text x="450" y="660" text-anchor="middle"><tspan class="plb-cap plb-c4">Turning on the lights</tspan></text>
+<text x="450" y="660" text-anchor="middle"><tspan class="plb-cap plb-still">Getting your room ready</tspan></text>
+</g>
+</svg>

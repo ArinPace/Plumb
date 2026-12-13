@@ -1,3 +1,5 @@
+import { studyPhotos } from './lib/studyPhotos.js'
+import { findPatch, samplePatch } from './lib/surfaces.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Logo from './components/Logo.jsx'
 import Stage from './components/Stage.jsx'
@@ -24,7 +26,7 @@ import Account from './components/Account.jsx'
 import Watch from './components/Watch.jsx'
 import { generateDesigns, parseRevision, validatePlacement } from './lib/designs.js'
 import { exampleRoom, profile, today, roomBasis, floorPlanLabel, roomFromFloorPlan } from './lib/rooms.js'
-import { RoomDiagram, Capture, UploadReview, askMotionPermission, fovFor } from './components/Scan.jsx'
+import { Capture, UploadReview, askMotionPermission, fovFor } from './components/Scan.jsx'
 
 const STORAGE_KEY = 'plumb.studio.v1'
 const PHOTO_CALIB = { h: 1.3, tilt: -15, fov: 55 }
@@ -79,6 +81,10 @@ export default function App() {
   const [pending, setPending] = useState(null) // uploaded photos awaiting a wall check
   const [build, setBuild] = useState({ state: 'idle' }) // running: { step, shots: [status] }
   const [analyses, setAnalyses] = useState(null)
+  const [study, setStudy] = useState(null)
+  const [ultraMaps,setUltraMaps] = useState(null)
+  const [surfaces, setSurfaces] = useState({})
+  const [useTextures, setUseTextures] = useState(true)
   const [rawTick, setRawTick] = useState(0)
   const raw = useRef(new Map()) // shot id -> { depth, seg, px }
   const [brief, setBrief] = useState({ ...DEFAULT_BRIEF, ...(saved.brief || {}) })
@@ -258,7 +264,7 @@ export default function App() {
     }
   }
 
-  const runBuild = async (list, h, { quiet = false, auto = true, refit = false } = {}) => {
+  const runBuild = async (list, h, { quiet = false, auto = true, refit = false, detail = [] } = {}) => {
     const id = ++buildId.current
     const shotStatus = list.map(() => 'waiting')
     const push = (step) => !quiet && setBuild({ state: 'running', step, shots: [...shotStatus] })
@@ -307,6 +313,26 @@ export default function App() {
           })
         return
       }
+      push('Sampling floor and wall finishes')
+      const finishes = {}
+      for (const kind of ['floor', 'wall']) {
+        try {
+          const patch = findPatch(list.map(s => raw.current.get(s.id)), results, kind)
+          if (!patch) continue
+          const src = detail[patch.index] || list[patch.index].src
+          const pixels = await photoPixels(src, detail[patch.index] ? 2560 : list[patch.index].w)
+          if (id !== buildId.current) return
+          finishes[kind] = samplePatch(patch, pixels, kind)
+          finishes[kind].crosswise = Math.abs(list[patch.index].yaw % 180) === 90
+        } catch (e) {
+          console.warn('Using the default finish for', kind, e)
+        }
+      }
+      if (id !== buildId.current) return
+      const details = list[0]?.calibrated ? await studyPhotos(list,detail) : null
+      if (id !== buildId.current) return
+      setStudy(details)
+      setSurfaces(finishes)
       if (refit) updatePhotoFit(fitted)
       else if (!quiet) applyFit(fitted)
       if (!quiet) {
@@ -362,6 +388,10 @@ export default function App() {
       heightAuto: true,
       sample: !!opts.sample,
     }
+    setStudy(null)
+    setUltraMaps(null)
+    setSurfaces({})
+    setUseTextures(true)
     raw.current.clear()
     setAnalyses(null)
     setScan(sc)
@@ -386,7 +416,7 @@ export default function App() {
         setRead(photoPalette.current)
       })
       .catch(() => {})
-    runBuild(sc.shots, sc.camHeight)
+    runBuild(sc.shots, sc.camHeight, { detail: opts.detail })
   }
 
   // Occlusion in the photo views comes from the depth of the photo you're looking through.
@@ -494,13 +524,7 @@ export default function App() {
       try {
         const img = await openPhoto(f)
         const small = downscale(img, 1280)
-        added.push({
-          key: Math.random().toString(36).slice(2, 9),
-          src: small.src,
-          w: small.w,
-          h: small.h,
-          name: f.name,
-        })
+        added.push({ detail: downscale(img, 2560, .95).src, key: Math.random().toString(36).slice(2, 9), src: small.src, w: small.w, h: small.h, name: f.name })
       } catch {
         failed.push(f)
       }
@@ -521,9 +545,10 @@ export default function App() {
     })
   }
 
-  const buildFromPending = () => {
+  const buildFromPending = (calibrated = false) => {
     if (!pending || new Set(pending.map(p => p.wall)).size !== 4) return
     const list = pending.map((p) => ({
+      calibrated,
       id: p.id || p.key,
       src: p.src,
       w: p.w,
@@ -534,7 +559,7 @@ export default function App() {
     }))
     setPending(null)
     // Photos from a camera roll are usually taken at eye level, not chest height.
-    startScan(list, { camHeight: 1.5 })
+    startScan(list, { camHeight: 1.5, detail: pending.map(p => p.detail) })
   }
 
   function showStage() {
@@ -817,6 +842,10 @@ export default function App() {
     setConfirmReset(false)
     searchAbort.current && searchAbort.current.abort()
     buildId.current++
+    setStudy(null)
+    setUltraMaps(null)
+    setSurfaces({})
+    setUseTextures(true)
     raw.current.clear()
     setScan(null)
     setRoom(null)
@@ -987,12 +1016,16 @@ export default function App() {
                 onPlace={onPlace}
                 onUnplace={onUnplace}
                 onSwap={startSwap}
+                canClear={!!room.items?.length || lines.some(line => line.placed)}
+                onClear={() => { setRoom(current => current?.cleared ? current : emptied(current)); setStudy(null); setLines([]); setSelected(null) }}
                 read={read}
                 recon={recon}
                 view="model"
                 snapToGrid={snapToGrid}
                 setSnapToGrid={setSnapToGrid}
                 room={room}
+                study={study}
+                surfaces={useTextures ? ultraMaps || surfaces : null}
                 bounds={bounds}
               />
               {toast && (
@@ -1195,8 +1228,6 @@ const STEP_TEXT = {
 }
 
 function BuildPanel({ build, shots, onRetry, onRescan, planAddon, plan }) {
-  const current = build.shots ? build.shots.findIndex((s) => s !== 'done' && s !== 'waiting') : -1
-  const done = build.shots ? build.shots.map((s, i) => (s === 'done' ? i : -1)).filter((i) => i >= 0) : []
   return (
     <div className="intro">
       <div className="intro-inner build-panel">
@@ -1235,10 +1266,8 @@ function BuildPanel({ build, shots, onRetry, onRescan, planAddon, plan }) {
           {planAddon}
         </div>
         <figure className="scan-figure">
-          <RoomDiagram active={current} done={done} />
-          <figcaption className="muted">
-            {plan?.width ? 'The floor plan sets the footprint. Your photos locate the visible walls and openings.' : 'Each photo helps place the walls and openings you can see.'}
-          </figcaption>
+          <img className="plumb-loader" src="/plumb-loading-animation.svg" alt="A sofa and room being arranged while the room loads" style={{ width: '100%', maxHeight: 360, objectFit: 'contain' }} />
+          <figcaption className="muted">The sofa, lamp, plant and cushions settle into place.</figcaption>
         </figure>
       </div>
     </div>
