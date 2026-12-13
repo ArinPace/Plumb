@@ -862,10 +862,6 @@ export default function App() {
       <header className="topbar">
         <Logo />
         <div className="topbar-right">
-          <span className={'string-status ' + (status.live ? 'live' : '')}>
-            <span className="status-dot" />
-            {status.live ? 'String enabled' : 'Catalog preview'}
-          </span>
           {status.auth && (
             <Account
               onUser={(next) => {

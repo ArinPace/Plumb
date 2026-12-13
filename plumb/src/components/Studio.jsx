@@ -51,7 +51,6 @@ export function Start({
           src={roomType === 'living' ? stylePhoto(style) : style === 'minimal' ? '/' + roomType + '.jpg' : '/styles/rooms/' + roomType + '-' + style + '.jpg'}
           alt={(STYLES.find(s => s.id === style)?.name || '') + ' ' + roomById[roomType].name.toLowerCase() + ' inspiration'}
         />
-        <span className="overline">Plumb &nbsp; / &nbsp; {roomById[roomType].name}</span>
         {!step && (
           <h1>
             Measure twice.
