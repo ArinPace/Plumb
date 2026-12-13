@@ -20,7 +20,7 @@ import { reconstruct, clampToRoom } from './lib/reconstruct.js'
 import { analyzeScan, fuseRoom, photoPixels, roomBounds, scaleRoom } from './lib/scan.js'
 import { lineSegments } from './lib/vp.js'
 import { PIECE_MIME } from './lib/dnd.js'
-import { ScanIntro, Capture, RoomDiagram, UploadReview, askMotionPermission, fovFor } from './components/Scan.jsx'
+import { ScanIntro, Capture, UploadReview, askMotionPermission, fovFor } from './components/Scan.jsx'
 
 const STORAGE_KEY = 'plumb.v2'
 const OLD_KEY = 'plumb.v1'
@@ -857,8 +857,8 @@ export default function App() {
 const STEP_TEXT = { waiting: 'Waiting', depth: 'Measuring depth', surfaces: 'Finding walls, windows and furniture', done: 'Read' }
 
 function BuildPanel({ build, shots, onRetry, onRescan }) {
-  const current = build.shots ? build.shots.findIndex((s) => s !== 'done' && s !== 'waiting') : -1
-  const done = build.shots ? build.shots.map((s, i) => (s === 'done' ? i : -1)).filter((i) => i >= 0) : []
+  
+  
   return (
     <div className="intro">
       <div className="intro-inner build-panel">
@@ -886,8 +886,8 @@ function BuildPanel({ build, shots, onRetry, onRescan }) {
           </ol>
         </div>
         <figure className="scan-figure">
-          <RoomDiagram active={current} done={done} />
-          <figcaption className="muted">Every room starts as this box. Each photo moves one wall to where it really is.</figcaption>
+          <img className="plumb-loader" src="/plumb-loading-animation.svg" alt="A sofa and room being arranged while the room loads" style={{ width: '100%', maxHeight: 360, objectFit: 'contain' }} />
+          <figcaption className="muted">The sofa, lamp, plant and cushions settle into place.</figcaption>
         </figure>
       </div>
     </div>
