@@ -27,12 +27,12 @@ function snapshot(room, samples, direction, study, lines, furniture) {
   }
   for (const wall of root.userData.walls) {
     wall.traverse(o => {
-      if (!o.isMesh || o.userData.noPick) return
+      if (!o.isMesh || o.userData.noPick || o.material.colorWrite === false) return
       for(let p=o;p;p=p.parent)if(p.userData.study)return
       const box = new THREE.Box3().setFromObject(o)
       const pos = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3())
       const m = o.material
-      const kind = m.map ? 'wall' : m.transparent && m.opacity === .34 ? 'glass'
+      const kind = m.map ? 'wall' : (m.transmission > 0 || (m.transparent && m.opacity === .34)) ? 'glass'
         : m.metalness > .3 ? 'frame' : size.y < .13 ? 'trim' : 'solid'
       walls.push(wall.userData.wall)
       parts.push([kind,[pos.x-cx,cz-pos.z,pos.y],[size.x,size.z,size.y].map(v=>Math.max(.006,v)),m.color.toArray()])
