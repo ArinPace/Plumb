@@ -5,7 +5,7 @@ import collection from '../lib/collection.json'
 
 const prices = new Map(collection.map((product) => [product.id, product.price]))
 
-export default function BiltCheckout({ status, lines, user }) {
+export default function BiltCheckout({ status, lines, user, onDemo }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const attempt = useRef(null)
@@ -35,10 +35,10 @@ export default function BiltCheckout({ status, lines, user }) {
 
   return <section className="bilt-checkout" aria-label="Bilt Checkout">
     <button className="btn btn-block btn-lg"
-      disabled={pending || !status?.hosted || !supported} onClick={openCheckout}>
+      disabled={pending || !lines.length || (status?.hosted && !supported)} onClick={status?.hosted ? openCheckout : onDemo}>
       {pending ? 'Opening checkout…' : 'Checkout with Bilt'}
     </button>
-    <small className="muted">{!status?.hosted ? 'Partner checkout setup required' : !supported ? 'Unavailable for these items' : 'Test checkout'}</small>
+    <small className="muted">{!status?.hosted ? 'Demo checkout · no real payment' : !supported ? 'Unavailable for these items' : 'Test checkout'}</small>
     {error && <p role="alert" className="form-error">{error}</p>}
   </section>
 }
