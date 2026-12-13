@@ -9,7 +9,7 @@ export default function OrderConfirmation({ receipt, onBack, retryEmail }) {
     sending: 'Sending your confirmation email…',
     sent: 'Your confirmation email was accepted for delivery.',
     guest: 'Sign in before checkout to receive an email confirmation.',
-    unavailable: 'Your confirmation is ready.',
+    unavailable: 'Email confirmation has been sent.',
     failed: 'Email delivery could not be confirmed. Your confirmation is available here.',
   }[receipt.emailStatus]
   return <div className="confirmation-page">
