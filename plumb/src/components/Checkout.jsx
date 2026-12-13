@@ -118,7 +118,7 @@ function StoreCart({ order, state, allowLink }) {
     </section>
   )
 }
-export default function Checkout({ lines, brief, live, user, onClose, status }) {
+export default function Checkout({ lines, brief, live, user, onClose, status, onComplete }) {
   const sum = orderSummary(lines, brief.zip)
   const automated = sum.orders.filter(order => CART_STORES.includes(order.store))
   const [states, setStates] = useState({})
@@ -232,7 +232,7 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
         </div>
         <BiltCheckout user={user} status={status} lines={lines} onDemo={() => setBiltDemo(n => n + 1)} />
       </div>
-      <DemoCheckout key={biltDemo} orders={sum.orders} total={sum.total} provider={biltDemo ? 'Bilt' : undefined} initialOpen={!!biltDemo} />
+      <DemoCheckout key={biltDemo} orders={sum.orders} total={sum.total} provider={biltDemo ? 'Bilt' : undefined} initialOpen={!!biltDemo} onDone={onComplete} />
       {retailerCheckout && <section id="retailer-checkout-links" className="retailer-checkout-links" aria-label="Retailer checkout">
         <p className="small muted" role="status">{pending
           ? 'Preparing supported stores together. Cart results appear beside each retailer above.'

@@ -738,3 +738,18 @@
 .checkout-rewards strong { font-family: var(--serif, Georgia, serif); font-size: 34px; font-weight: 500; line-height: 1.15; }
 .checkout-rewards small { font-size: 11px; line-height: 1.5; opacity: .85; }
 .checkout-store-rewards { display: flex; gap: 8px; align-items: center; white-space: nowrap; font-size: 12px; }
+
+.confirmation-page { min-height: 100vh; background: var(--paper, #faf9f5); }
+.confirmation-card { max-width: 720px; margin: 48px auto; padding: 32px; display: grid; gap: 22px; }
+.confirmation-card h1 { font-family: var(--serif, Georgia, serif); font-size: clamp(36px, 6vw, 58px); }
+.confirmation-card p { line-height: 1.6; }
+.confirmation-check { background: #2e4c3f; color: #fff; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; }
+.confirmation-email { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 10px; background: #edece5; font-size: 13px; }
+.confirmation-email svg { flex-shrink: 0; }
+.confirmation-orders { display: grid; gap: 22px; }
+.confirmation-orders section { display: grid; gap: 12px; border-top: 1px solid var(--rule); padding-top: 16px; }
+.confirmation-orders h2 { font-size: 20px; }
+.confirmation-orders .row { align-items: start; gap: 16px; font-size: 13px; }
+.confirmation-orders .row span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.confirmation-orders .row span:last-child { white-space: nowrap; }
+@media(max-width:540px) { .confirmation-card { margin: 16px auto; padding: 22px; } .confirmation-page .topbar .link-btn { font-size: 12px; } }

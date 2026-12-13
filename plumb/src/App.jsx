@@ -7,6 +7,7 @@ import Brief from './components/Brief.jsx'
 import Finds from './components/Finds.jsx'
 import Schedule from './components/Schedule.jsx'
 import Checkout from './components/Checkout.jsx'
+import OrderConfirmation from './components/OrderConfirmation.jsx'
 import Tape from './components/Tape.jsx'
 import { KINDS, STORES, SHOPPING_STORES, roomById, money } from './lib/catalog.js'
 import { analyzePhoto, downscale, loadImage } from './lib/analyze.js'
@@ -62,6 +63,16 @@ const emptied = (r) => ({
   cleared: r,
 })
 
+function readConfirmation() {
+  try {
+    if (location.hash !== '#order-confirmation') return null
+    const saved = JSON.parse(sessionStorage.getItem('plumb.confirmation.v1'))
+    if (!saved || typeof saved.id !== 'string' || !['Bilt', 'Retailers'].includes(saved.provider) ||
+        !Array.isArray(saved.lines) || !saved.lines.length || !Number.isFinite(saved.total) || !Number.isFinite(saved.points)) return null
+    return { ...saved, emailStatus: saved.emailStatus === 'sending' ? 'failed' : saved.emailStatus }
+  } catch { return null }
+}
+
 export default function App() {
   const saved = useMemo(load, [])
   const [scan, setScan] = useState(saved.scan || null) // { shots, camHeight, sample }
@@ -112,6 +123,15 @@ export default function App() {
   const [searchError, setSearchError] = useState(null)
   const [swap, setSwap] = useState(null)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [confirmation, setConfirmation] = useState(readConfirmation)
+  useEffect(() => {
+    if (confirmation) { try { sessionStorage.setItem('plumb.confirmation.v1', JSON.stringify(confirmation)) } catch {} }
+  }, [confirmation])
+  useEffect(() => {
+    const onHash = () => setConfirmation(readConfirmation())
+    addEventListener('hashchange', onHash)
+    return () => removeEventListener('hashchange', onHash)
+  }, [])
   const [toast, setToast] = useState(null)
   const [photoError, setPhotoError] = useState(null)
   const [loadingPhoto, setLoadingPhoto] = useState(false)
@@ -886,6 +906,34 @@ export default function App() {
   const counts = { finds: results ? results.ranked.length : 0, schedule: lines.length }
 
 
+  const emailReceipt = async receipt => {
+    if (!user) return
+    setConfirmation(current => current?.id === receipt.id ? { ...current, emailStatus: 'sending' } : current)
+    try {
+      const result = await api('confirmation', { id: receipt.id, provider: receipt.provider, zip: receipt.zip, lines: receipt.lines })
+      const emailStatus = result.sent ? 'sent' : result.reason === 'email_not_configured' ? 'unavailable' : 'failed'
+      setConfirmation(current => current?.id === receipt.id ? { ...current, emailStatus } : current)
+    } catch {
+      setConfirmation(current => current?.id === receipt.id ? { ...current, emailStatus: 'failed' } : current)
+    }
+  }
+  const completeCheckout = ({ provider, points }) => {
+    const summary = orderSummary(openLines, brief.zip)
+    const receipt = { id: crypto.randomUUID(), provider, points, total: summary.total, zip: brief.zip || '',
+      lines: openLines.map(({ product }) => ({ store: product.store, name: product.name, sku: String(product.sku || ''), price: product.price })),
+      emailStatus: user ? 'sending' : 'guest' }
+    try { sessionStorage.setItem('plumb.confirmation.v1', JSON.stringify(receipt)) } catch {}
+    setCheckoutOpen(false)
+    setConfirmation(receipt)
+    history.pushState(null, '', '#order-confirmation')
+    window.scrollTo(0, 0)
+    emailReceipt(receipt)
+  }
+  if (confirmation) return <OrderConfirmation receipt={confirmation} retryEmail={() => emailReceipt(confirmation)} onBack={() => {
+    setConfirmation(null)
+    history.replaceState(null, '', location.pathname + location.search)
+  }} />
+
   return (
     <div className="app">
       <header className="topbar">
@@ -1209,6 +1257,7 @@ export default function App() {
       {checkoutOpen && (
         <Checkout
           status={status}
+          onComplete={completeCheckout}
           lines={openLines}
           brief={brief}
           live={status.live}

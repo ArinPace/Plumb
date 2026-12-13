@@ -6,6 +6,7 @@ import { account, requireUser, authMode } from './account.mjs'
 import { prepareCart } from './cart.mjs'
 import { inspiration } from './inspiration.mjs'
 import { floorplans, revise, furnish } from './planner.mjs'
+import { sendConfirmation, confirmationEmailConfigured } from './confirmation.mjs'
 import { model } from './models.mjs'
 import { constraintsValid } from '../src/lib/sizes.js'
 import { SHOPPING_STORES, KINDS, roomById, styleName } from '../src/lib/catalog.js'
@@ -116,6 +117,7 @@ export async function handle(request) {
         auth,
         bilt: !!auth && biltConfigured(),
         hosted: !!auth && biltHostedConfigured(),
+        confirmationEmail: !!auth && confirmationEmailConfigured(),
       })
     }
     // Retailer 3D files are public and belong to no account.
@@ -127,7 +129,7 @@ export async function handle(request) {
       return await pinterest(request, user)
     }
     if (path === 'watch') return await (await import('./watch.mjs')).watch(request, user)
-    if (!['search', 'cart', 'plans', 'revise', 'furnish', 'inspiration', 'bilt', 'hosted'].includes(path))
+    if (!['search', 'cart', 'plans', 'revise', 'furnish', 'inspiration', 'bilt', 'hosted', 'confirmation'].includes(path))
       return reply({ error: 'Not found.' }, 404)
     if (request.method !== 'POST' || request.headers.get('content-type')?.split(';')[0] !== 'application/json')
       return reply({ error: 'Send a JSON POST.' }, 405)
@@ -137,11 +139,12 @@ export async function handle(request) {
     ensure(raw.length < 64000, 'Request too large.')
     const b = JSON.parse(raw)
     ensure(b && typeof b === 'object', 'Invalid input.')
-    await limit(user, path, { cart: 10, search: 48, plans: 8, revise: 40, furnish: 24, inspiration: 48, bilt: 8, hosted: 8 }[path])
+    await limit(user, path, { cart: 10, search: 48, plans: 8, revise: 40, furnish: 24, inspiration: 48, bilt: 8, hosted: 8, confirmation: 6 }[path])
     const signal = AbortSignal.any([
       request.signal,
       AbortSignal.timeout(path === 'cart' && !onNetlify() ? 150000 : 50000),
     ])
+    if (path === 'confirmation') return reply(await sendConfirmation(user, b, signal))
     if (path === 'inspiration') {
       if (!['interpret', 'chat'].includes(b.action) && !live) return reply({ error: 'Live inspiration search requires a String connection.' }, 503)
       return reply(await inspiration(b, signal))

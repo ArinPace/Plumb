@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { money, storeById } from '../lib/catalog.js'
 
-export default function DemoCheckout({ orders, total, provider, initialOpen = false }) {
+export default function DemoCheckout({ orders, total, provider, initialOpen = false, onDone }) {
   const [step, setStep] = useState(initialOpen ? 'review' : 'closed')
   const [completed, setCompleted] = useState(0)
   const pointsFor = order => Math.floor(order.lines.reduce((sum, line) => sum + Math.round(line.product.price * 100), 0) / 100)
@@ -52,7 +52,7 @@ export default function DemoCheckout({ orders, total, provider, initialOpen = fa
       </div>)}</div>
       {step === 'complete' && <>
         <p className="small">All {orders.length} retailer {orders.length === 1 ? 'checkout' : 'checkouts'} simulated. Estimated total: {money(total, true)}. No real purchase was made.</p>
-        <button className="btn btn-block" onClick={() => setStep('closed')}>Done</button>
+        <button className="btn btn-block" onClick={() => onDone ? onDone({ provider: provider || 'Retailers', points }) : setStep('closed')}>Done</button>
       </>}
     </div>}
   </section>
