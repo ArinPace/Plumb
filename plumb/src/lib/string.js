@@ -33,22 +33,22 @@ async function callString(body, signal) {
   return res.json()
 }
 
+function httpsUrl(value) {
+  try { const url = new URL(value); return url.protocol === 'https:' ? url.href : null }
+  catch { return null }
+}
+
 function normalizeListing(l, i) {
-  const kind = KINDS[l.kind] ? l.kind : 'side'
+  if (!l || !Object.hasOwn(KINDS,l.kind) || !Object.hasOwn(storeById,l.store) || typeof l.name !== 'string') return null
+  const url = httpsUrl(l.url), price = Number(l.price)
+  const dims = Object.fromEntries(['w','d','h'].map(k => [k, Number(l.dims?.[k])]))
+  if (!url || !(price > 0 && Number.isFinite(price)) || Object.values(dims).some(v=>!(v>0 && v<=1500))) return null
+  const hex = (value, fallback) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback
   return {
-    id: `live-${l.store}-${i}`,
-    store: l.store,
-    name: l.name,
-    kind,
-    variant: l.variant || '',
-    styles: l.styles || [],
-    colorName: l.colorName || '',
-    color: l.color || '#BBBBBB',
-    wood: l.wood || '#8A6A4A',
-    price: Number(l.price) || 0,
-    dims: l.dims || { w: 100, d: 60, h: 60 },
-    url: l.url,
-    sample: false,
+    id: `live-${l.store}-${i}`, store:l.store, name:l.name, kind:l.kind,
+    variant:l.variant || '', styles:Array.isArray(l.styles)?l.styles.filter(v=>typeof v==='string'):[],
+    colorName:l.colorName || '', color:hex(l.color,'#bbbbbb'), wood:hex(l.wood,'#8a6a54'),
+    price,dims,url,modelUrl:httpsUrl(l.modelUrl),sample:false,
   }
 }
 
@@ -56,20 +56,27 @@ function normalizeListing(l, i) {
  * Search the selected stores for pieces that fit the brief.
  * onEvent({ store, status: 'running'|'done'|'error', message, checked?, kept? })
  */
-export async function search(brief, read, onEvent, signal) {
+export async function search(brief, read, onEvent, signal, measuredRoom) {
   const started = performance.now()
   const room = roomById[brief.room]
   const kindsText = room.kinds.slice(0, 4).map((k) => KINDS[k].plural.toLowerCase()).join(', ')
 
   if (STRING_MODE === 'live') {
     brief.stores.forEach((s) => onEvent({ store: s, status: 'running', message: `String agent searching ${storeById[s].domain}` }))
-    const data = await callString({ task: 'furniture_search', brief }, signal)
-    const listings = (data.listings || []).map(normalizeListing)
+    const data = await callString({
+      task: 'furniture_search', brief,
+      ...(measuredRoom ? { design: {
+        room: { width:measuredRoom.width, depth:measuredRoom.depth, height:measuredRoom.height, floorColor:measuredRoom.floorColor, wallColor:measuredRoom.wallColor },
+        instructions: 'Return showroom.urls ordered by preference from these same listings. Pick a matching anchor in the requested style, a restrained color palette, coordinated finishes and complementary pieces within the merchandise budget. Return listing URLs only for verified products. Attach a CORS-enabled GLB modelUrl when the exact variant is available.',
+      } } : {}),
+    }, signal)
+    const listings = (Array.isArray(data.listings) ? data.listings : []).map(normalizeListing).filter(Boolean)
+    const preferred = new Set(Array.isArray(data.showroom?.urls) ? data.showroom.urls.map(httpsUrl) : [])
     brief.stores.forEach((s) => {
       const kept = listings.filter((l) => l.store === s).length
       onEvent({ store: s, status: 'done', message: `Kept ${kept}`, kept })
     })
-    const ranked = rank(listings, brief, read)
+    const ranked = rank(listings, brief, read).map(r => ({ ...r, curated: preferred.has(r.product.url) }))
     return { ranked, set: suggestedSet(ranked, brief), ms: performance.now() - started }
   }
 

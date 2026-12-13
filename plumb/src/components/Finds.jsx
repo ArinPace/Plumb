@@ -84,7 +84,7 @@ export default function Finds({ brief, run, results, searching, lines, hasPhoto,
             <div>
               <h3 className="h-md">Suggested set</h3>
               <p className="muted small">
-                One piece per need, chosen to fit together within {money(brief.budget)}.
+                Selected for your style, palette and budget of {money(brief.budget)}.
               </p>
             </div>
             <span className="set-total num">{money(results.set.total)}</span>
@@ -108,7 +108,7 @@ export default function Finds({ brief, run, results, searching, lines, hasPhoto,
             ))}
           </ul>
           <button className="btn btn-primary btn-block" onClick={onPlaceSet}>
-            {hasPhoto ? 'Place the set in my room' : 'Add the set to my schedule'}
+            {hasPhoto ? 'Reapply suggested layout' : 'Add the set to my schedule'}
           </button>
         </section>
       )}

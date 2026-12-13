@@ -78,16 +78,22 @@ Rooms with two independent rulers (desk and door, or door and ceiling) agree wit
 
 ## The flow
 
-1. **Photo.** Upload, take one on a phone, drop a file, or use the sample room.
+1. **Original room.** A fresh session opens the calibrated study with photo-derived textures and furnishings. Choose **Empty room** to clear the model, **Ultra empty room** for the Cycles reference, or upload your own photos.
 2. **Room read.** Plumb runs k-means on the photo locally to get the wall color, floor tone, light level and warmth. The read pre-fills the color palette and tints the 3D lighting to match the photo.
 3. **Fit floor.** Line the 50 cm grid up with your floor (camera height, tilt, lens) so pieces sit at true scale.
 4. **Brief.** Room, style, colors, budget, delivery ZIP, stores. These are the constraints String searches against.
-5. **Finds.** One String agent per store reports progress live. Each result comes ranked with plain reasons. The **suggested set** is the best piece per need, traded down and then up until it uses the budget well.
-6. **Room.** Drag a piece from Finds straight onto the floor where you want it, or use Place in room. Drag pieces on the floor. `R` / `Shift+R` rotates, the arrow keys nudge (`Shift` for bigger steps), `Delete` takes a piece out, `Esc` deselects, and the scroll wheel over the selected piece rotates it. Swap replaces a piece and keeps its spot. **Save image** downloads the furnished photo. **Clear furniture** takes out everything the scan found (walls, windows, doors and curtains stay) so you can furnish an empty room; **Restore furniture** puts it back.
+5. **Finds.** One String agent per store reports progress live. Design my room searches and stages a set around the main piece. It checks merchandise budget, style, color and finish, available space and door clearance. Alternate items stay in Finds.
+6. **Room.** Drag a piece from Finds straight onto the floor where you want it, or use Place in room. Drag pieces on the floor. `R` / `Shift+R` rotates, the arrow keys nudge (`Shift` for bigger steps), `Delete` takes a piece out, `Esc` deselects, and the scroll wheel over the selected piece rotates it. Swap replaces a piece and keeps its spot. **Save image** downloads the furnished photo. **Empty room** shows the cleared shell. **Original room** brings the scanned furnishings back. **Resume layout** restores your placements.
 7. **Schedule.** An FF&E schedule: tags (SO-01, LT-01 and so on), source, dimensions, cost, delivery and estimated tax.
 8. **Checkout.** One order per store. String runs every checkout in parallel and returns a PO number for each.
 
 Everything persists in localStorage, so a refresh loses nothing.
+
+## Room lighting
+
+All scans open under the same soft daylight. A detected window controls the direction where available. Adding a floor lamp, including the IKEA demo lamp, adds warm light that moves with the model. To switch the light off, remove the lamp from the room. Lamp output uses a nominal 900-lumen household bulb with different spread for drum, cone and globe shades.
+
+For Blender Cycles renders, start the local service described in [Ultra setup](ultra/README.md). The Ultra action renders the current camera direction, visible furniture and placed lights. The static site runs the interactive lighting without the local service.
 
 ## Connecting String
 
@@ -108,11 +114,11 @@ Plumb POSTs JSON:
 | Search | `{ task: "furniture_search", brief: { room, styles[], colors[], budget, zip, stores[] } }` | `{ listings: [{ store, name, kind, price, color, dims: {w,d,h} (cm), url, styles? }] }` |
 | Checkout | `{ task: "furniture_checkout", orders: [{ store, lines[], total }], details: { name, street, unit, city, state, zip, email } }` | `{ orders: [{ store, po, status }] }` |
 
-`kind` is one of: sofa, armchair, coffee, side, rug, floorlamp, shelf, plant, media, bed, nightstand, dresser, mirror, desk, chair, dtable, pouf. Listings that come back from String are ranked, laid out and rendered exactly like the sample ones.
+`kind` is one of: sofa, armchair, coffee, side, rug, floorlamp, shelf, plant, media, bed, nightstand, dresser, mirror, desk, chair, dtable, pouf. Search with a measured room includes an optional design brief with room dimensions and finishes. The agent may return `showroom.urls` with the URLs it recommends from its own listings. The layout still validates dimensions, style and cost locally. The site discards listings that lack a usable HTTPS product URL, a positive price or dimensions.
 
 ## Notes
 
 - Sample listings are illustrative. The store names are real retailers, but the products and prices are not live.
 - No real card is collected. Checkout uses a clearly labelled demo card.
-- The 3D models are generated procedurally in three.js from each listing's dimensions and colors, so any listing String returns can be shown in the room with no 3D assets needed.
+- Listings may provide an HTTPS, CORS-enabled `modelUrl` for the exact product variant in GLB format. A dimensioned procedural model appears when a listing has no GLB or the asset fails to load. Design budgets cover merchandise before delivery and tax.
 - The design rules (palette, type, spacing, motion) are written at the top of `src/styles.css`. The original build prompt is in `../PROMPT.md`.

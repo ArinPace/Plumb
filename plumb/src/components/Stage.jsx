@@ -1,3 +1,5 @@
+import { attachLamp, lampProfile, SOFT_DAYLIGHT } from '../lib/lighting.js'
+import { loadProductMesh, disposeProductMesh } from '../lib/productMesh.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import React, { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -72,7 +74,7 @@ const Stage = forwardRef(function Stage(
   // ---- fit the frame to the photo's aspect ratio ----
   useLayoutEffect(() => {
     const el = wrapRef.current
-    if (!el || !photo) return
+    if (!el || (view !== 'model' && !photo)) return
     const fit = () => {
       const W = el.clientWidth, H = el.clientHeight
       if (view === 'model') { setFrame({ w: Math.floor(W), h: Math.floor(H) }); return }
@@ -112,10 +114,10 @@ const Stage = forwardRef(function Stage(
     studio.dispose()
     pmrem.dispose()
     scene.environment = reflections.texture
-    scene.environmentIntensity = 0.26
+    scene.environmentIntensity = SOFT_DAYLIGHT.reflections
     const camera = new THREE.PerspectiveCamera(55, 1.5, 0.05, 60)
-    const hemi = new THREE.HemisphereLight('#ffffff', '#b8a990', 1.35)
-    const sun = new THREE.DirectionalLight('#ffffff', 1.9)
+    const hemi = new THREE.HemisphereLight(SOFT_DAYLIGHT.sky, '#c0ac96', SOFT_DAYLIGHT.skyIntensity)
+    const sun = new THREE.DirectionalLight(SOFT_DAYLIGHT.sun, SOFT_DAYLIGHT.sunIntensity)
     sun.position.set(-3, 6, 1)
     sun.target.position.set(0, 0, -3)
     sun.castShadow = true
@@ -609,19 +611,6 @@ const Stage = forwardRef(function Stage(
     st.invalidate()
   }, [fitMode])
 
-  // ---- light the models with the photo's light ----
-  useEffect(() => {
-    const st = t.current
-    if (!st.sun) return
-    const tint = read ? read.lightTint : '#ffffff'
-    st.sun.color.set(tint)
-    st.hemi.color.set(tint)
-    const lvl = read ? read.lightLevel : 0.6
-    st.sun.intensity = 1.2 + lvl * 1.4
-    st.hemi.intensity = 0.9 + lvl * 0.9
-    st.invalidate()
-  }, [read])
-
   // ---- sync placed lines to models ----
   useEffect(() => {
     const st = t.current
@@ -641,6 +630,9 @@ const Stage = forwardRef(function Stage(
         const group = buildModel(line.product)
         group.userData.uid = line.uid
         group.userData.kind = line.product.kind
+        const proxy = [...group.children]
+        const lamp = lampProfile(line.product)
+        if (lamp) group.userData.releaseLamp = attachLamp(group, lamp)
         const fp = group.userData.footprint
         if (line.product.kind !== 'rug') {
           const blob = new THREE.Mesh(
@@ -657,6 +649,18 @@ const Stage = forwardRef(function Stage(
         st.items.add(group)
         m = { group, productId: line.product.id }
         st.models.set(line.uid, m)
+        if (line.product.modelUrl) {
+          loadProductMesh(line.product).then(mesh => {
+            if (t.current.models?.get(line.uid)?.group !== group) { disposeProductMesh(mesh); return }
+            proxy.forEach(o => { o.removeFromParent(); disposeModel(o) })
+            group.userData.releaseProductMesh = () => {
+              mesh.removeFromParent()
+              disposeProductMesh(mesh)
+            }
+            group.add(mesh)
+            st.invalidate()
+          }).catch(() => {}) // Keep the dimensioned preview if the store asset is unavailable.
+        }
       }
       if (!st.drag || st.drag.uid !== line.uid) {
         m.group.position.set(line.placed.x, 0, line.placed.z)
@@ -727,6 +731,10 @@ const Stage = forwardRef(function Stage(
 
   // ---- API for the app ----
   useImperativeHandle(ref, () => ({
+    furnitureRoots: () => Array.from(t.current.models?.values() || [], ({group}) => {
+      group.updateWorldMatrix(true, true)
+      return group
+    }),
     direction: () => {
       const st = t.current
       const v = st.orbit.position.clone().sub(st.controls.target).normalize()

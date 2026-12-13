@@ -3,7 +3,7 @@
 
 const deg = (d) => (d * Math.PI) / 180
 
-function footprint(p, rot = 0) {
+export function footprint(p, rot = 0) {
   const w = p.dims.w / 100, d = p.dims.d / 100
   const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot))
   return { w: w * c + d * s, d: w * s + d * c }
@@ -34,7 +34,7 @@ export function freeSpot(product, placed, near, rot = 0, maxZ = -0.8) {
 }
 
 // Arrange a whole set around a center point. items: [{ uid, product }]
-export function planSet(items, center, room) {
+export function planSet(items, center, room, options = {}) {
   const C = center
   const out = {}
   const byKind = {}
@@ -42,7 +42,7 @@ export function planSet(items, center, room) {
   const first = (k) => byKind[k] && byKind[k][0]
   const w = (it) => (it ? it.product.dims.w / 100 : 0)
   const d = (it) => (it ? it.product.dims.d / 100 : 0)
-  const set = (it, x, z, rot = 0) => { if (it) out[it.uid] = { x, z: Math.min(-0.8, z), rot } }
+  const set = (it, x, z, rot = 0) => { if (it) out[it.uid] = { x, z: options.box ? z : Math.min(-0.8, z), rot } }
 
   if (room === 'living') {
     const sofa = first('sofa')

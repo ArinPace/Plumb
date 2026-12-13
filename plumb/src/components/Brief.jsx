@@ -155,7 +155,7 @@ export default function Brief({ brief, setBrief, read, room, building, onSearch,
 
       <div className="brief-submit">
         <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={!!problem || searching}>
-          {searching ? 'String is searching…' : 'Send String to search'}
+          {searching ? 'String is searching…' : hasPhoto ? 'Design my room' : 'Find furniture'}
         </button>
         <p className="submit-note">
           {problem ||

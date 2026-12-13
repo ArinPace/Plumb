@@ -244,6 +244,7 @@ function floorLamp(p, W, D, H) {
   } else {
     g.add(cyl(0.19, 0.19, shadeH, s, 0, H - shadeH / 2, 0, 40))
   }
+  g.children.at(-1).castShadow = false
   return g
 }
 
@@ -505,5 +506,7 @@ export function buildModel(p) {
 
 // Geometries are per model; materials are shared and cached, so only geometry is disposed.
 export function disposeModel(obj) {
+  obj.userData.releaseProductMesh?.()
+  obj.userData.releaseLamp?.()
   obj.traverse((o) => { if (o.geometry) o.geometry.dispose() })
 }

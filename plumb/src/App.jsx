@@ -13,7 +13,9 @@ import { KINDS, STORES, CATALOG, roomById, money } from './lib/catalog.js'
 import { analyzePhoto, downscale, loadImage } from './lib/analyze.js'
 import { renderSampleScan, webglAvailable } from './lib/offscreen.js'
 import { search, STRING_MODE } from './lib/string.js'
-import { freeSpot, planSet } from './lib/layout.js'
+import { freeSpot } from './lib/layout.js'
+import { designShowroom } from './lib/showroom.js'
+import { featuredRoom, loadFeaturedAssets, studyAsset } from './lib/featuredRoom.js'
 import { orderSummary } from './lib/orders.js'
 import { estimateDepth, segment } from './lib/depth.js'
 import { reconstruct, clampToRoom } from './lib/reconstruct.js'
@@ -50,7 +52,7 @@ const emptied = (r) => ({ ...r, items: [], wallSystems: [], wallItems: r.wallIte
 export default function App() {
   const saved = useMemo(load, [])
   const [scan, setScan] = useState(saved.scan || null) // { shots, camHeight, sample }
-  const [room, setRoom] = useState(saved.room || null)
+  const [room, setRoom] = useState(saved.room || (saved.scan ? null : featuredRoom))
   const [read, setRead] = useState(saved.read || null)
   const [shotIdx, setShotIdx] = useState(0)
   const [capturing, setCapturing] = useState(false)
@@ -90,6 +92,20 @@ export default function App() {
   const buildId = useRef(0)
   const toastTimer = useRef(0)
   const searchAbort = useRef(null)
+
+  const currentDesign = useRef(null)
+  currentDesign.current = {room, lines, brief}
+  const featured = Boolean(room?.featured)
+  useEffect(() => {
+    if (!featured) return
+    let active = true
+    loadFeaturedAssets().then(assets => {
+      if (!active) return
+      setStudy(assets.study)
+      setSurfaces(assets.surfaces)
+    }).catch(() => { if (active) say('The study textures could not load.') })
+    return () => { active = false }
+  }, [featured])
 
   // ---- persistence ----
   useEffect(() => {
@@ -256,6 +272,8 @@ export default function App() {
   }
 
   const startScan = (list, opts = {}) => {
+    searchAbort.current?.abort()
+    setSearching(false)
     const sc = { shots: list.map((s, i) => ({ id: s.id || Math.random().toString(36).slice(2, 9), ...s, yaw: s.yaw != null ? s.yaw : -90 * i })), camHeight: opts.camHeight || 1.35, heightAuto: true, sample: !!opts.sample }
     setStudy(null)
     setUltraMaps(null)
@@ -409,6 +427,15 @@ export default function App() {
   }
 
   // ---- search ----
+  const applyShowroom = (design, target) => {
+    if (!target.cleared) setRoom(emptied(target))
+    setLines(previous => [...previous.filter(line => !line.generated || line.ordered),
+      ...design.placed.map(line => ({...line, uid:uid(), generated:true}))])
+    setSelected(null)
+    setView('model')
+    say(`${design.placed.length} pieces placed for ${money(design.total)}. Drag any piece to adjust.`)
+  }
+
   const runSearch = async () => {
     searchAbort.current && searchAbort.current.abort()
     const ctrl = new AbortController()
@@ -421,8 +448,20 @@ export default function App() {
     brief.stores.forEach((s) => (init[s] = { status: 'running', message: 'Waiting' }))
     setRun(init)
     try {
-      const res = await search(brief, read, (ev) => setRun((r) => ({ ...r, [ev.store]: { ...r[ev.store], ...ev } })), ctrl.signal)
-      setResults(res)
+      const res = await search(brief, read, (ev) => setRun((r) => ({ ...r, [ev.store]: { ...r[ev.store], ...ev } })), ctrl.signal, room)
+      if (ctrl.signal.aborted) return
+      const latest = currentDesign.current
+      if (latest.room && latest.room === room && JSON.stringify(latest.brief) === JSON.stringify(brief)) {
+        const fixed = latest.lines.filter(line => !line.generated || line.ordered)
+        const design = designShowroom(res.ranked, brief, latest.room, fixed)
+        if (design) {
+          setResults({...res, set:design})
+          applyShowroom(design, latest.room)
+        } else {
+          setResults({...res, set:{items:[],total:0}, designFailed:true})
+          say('No layout fit the room, budget and selected style. Individual finds are still available.')
+        }
+      } else setResults(res)
     } catch (e) {
       if (e.name !== 'AbortError') setSearchError(e.message || 'String could not finish the search.')
     } finally {
@@ -437,12 +476,18 @@ export default function App() {
     if (!room || room.cleared) return
     const { cleared, ...original } = room
     setRoom(emptied(original))
+    setLines(previous => previous.map(line => line.placed ? {...line, savedPlacement:line.placed, placed:null} : line))
     setSelected(null)
     say('Room emptied. Walls, windows and doors kept.')
+  }
+  const emptyCurrentRoom = () => {
+    if (!room.cleared) { clearFurniture(); return }
+    setLines(previous => previous.map(line => line.placed ? {...line, savedPlacement:line.placed, placed:null} : line))
   }
   const restoreFurniture = () => {
     if (!room || !room.cleared) return
     setRoom(room.cleared)
+    setLines(previous => previous.map(line => line.placed ? {...line, savedPlacement:line.placed, placed:null} : line))
     say('Furniture put back.')
   }
 
@@ -460,27 +505,27 @@ export default function App() {
     say(room ? `${tagPre}-${String(n).padStart(2, '0')} placed. Drag it where it belongs.` : `${product.name} added to the schedule.`)
   }
 
-  const placeSet = () => {
-    if (!results) return
-    const items = []
-    for (const it of results.set.items) for (let q = 0; q < it.qty; q++) items.push({ uid: uid(), product: it.product })
-    const spots = room ? planSet(items, center(), brief.room) : {}
-    // Start from the designer layout, then move anything that lands on furniture already in the room.
-    const taken = [...existing, ...lines.filter((l) => l.placed)]
-    const placedItems = items.map((it) => {
-      if (!room) return { ...it, placed: null }
-      const plan = clampToRoom(spots[it.uid], it.product, bounds)
-      const spot = clampToRoom(freeSpot(it.product, taken, plan, plan.rot || 0, bounds.maxZ - 0.3), it.product, bounds)
-      const line = { ...it, placed: spot }
-      taken.push(line)
-      return line
-    })
-    setLines((ls) => [...ls, ...placedItems])
-    setSelected(null)
-    say(`${items.length} pieces ${room ? 'placed' : 'added'}, ${money(results.set.total)} in all.`)
+  const resumeShowroom = () => {
+    if (!room.cleared) setRoom(emptied(room))
+    setLines(previous => previous.map(line => line.savedPlacement ? {...line, placed:line.savedPlacement, savedPlacement:null} : line))
+    setView('model')
   }
 
-  const onPlace = useCallback((id, placed) => setLines((ls) => ls.map((l) => (l.uid === id ? { ...l, placed } : l))), [])
+  const placeSet = () => {
+    if (!results) return
+    if (!room) {
+      const picks = results.set.items.flatMap(item => Array.from({length:item.qty}, () => (
+        {uid:uid(),product:item.product,placed:null}
+      )))
+      setLines(previous => [...previous,...picks])
+      return
+    }
+    const design = designShowroom(results.ranked, brief, room, lines.filter(line => !line.generated || line.ordered))
+    if (!design) { say('No matching layout fits this room and budget.'); return }
+    applyShowroom(design, room)
+  }
+
+  const onPlace = useCallback((id, placed) => setLines((ls) => ls.map((l) => (l.uid === id ? { ...l, placed, savedPlacement:null } : l))), [])
   const onUnplace = useCallback((id) => {
     setLines((ls) => ls.map((l) => (l.uid === id ? { ...l, placed: null } : l)))
     setSelected(null)
@@ -528,12 +573,11 @@ export default function App() {
     setConfirmReset(false)
     searchAbort.current && searchAbort.current.abort()
     buildId.current++
-    setStudy(null)
+    if (!featured) { setStudy(null); setSurfaces({}) }
     setUltraMaps(null)
-    setSurfaces({})
     setUseTextures(true)
     raw.current.clear()
-    setScan(null); setRoom(null); setAnalyses(null); setBuild({ state: 'idle' }); setShotIdx(0)
+    setScan(null); setRoom({...featuredRoom}); setAnalyses(null); setBuild({ state: 'idle' }); setShotIdx(0)
     setRead(null); setBrief(DEFAULT_BRIEF); setLines([]); setResults(null)
     setRun({}); setOrders([]); setSelected(null); setSwap(null); setFitMode(false); setTab('brief'); setSearching(false)
   }
@@ -616,12 +660,12 @@ export default function App() {
             />
           ) : build.state === 'running' || build.state === 'error' ? (
             <BuildPanel build={build} shots={shots} onRetry={() => runBuild(shots, camHeight, { auto: !scan || scan.heightAuto !== false })} onRescan={() => { setBuild({ state: 'idle' }); setScan(null); setRoom(null) }} />
-          ) : room && photo ? (
+          ) : room && (photo || featured) ? (
             <>
               <div className="stage-tools">
                 <span className="seg" role="group" aria-label="View">
                   <button className={'seg-btn' + (view === 'model' ? ' on' : '')} aria-pressed={view === 'model'} onClick={() => setView('model')}>Room</button>
-                  <button className={'seg-btn' + (view === 'photo' ? ' on' : '')} aria-pressed={view === 'photo'} onClick={() => setView('photo')}>Photos</button>
+                  {photo && <button className={'seg-btn' + (view === 'photo' ? ' on' : '')} aria-pressed={view === 'photo'} onClick={() => setView('photo')}>Photos</button>}
                 </span>
                 {view === 'photo' && shots.length > 1 && (
                   <span className="shot-strip" role="group" aria-label="Look through photo">
@@ -661,10 +705,13 @@ export default function App() {
                 <button className="tool" onClick={() => fileRef.current && fileRef.current.click()}>Upload photos</button>
                 <button className="tool" onClick={startCamera}>Rescan</button>
                 <button className="tool" onClick={saveImage}>Save image</button>
+                {featured && <button className="tool" onClick={() => setSnapshot(studyAsset(room.cleared ? 'empty.png' : 'original.png'))}>
+                  {room.cleared ? 'Ultra empty room' : 'Ultra original room'}
+                </button>}
                 <span style={{display:view === 'model' ? 'contents' : 'none'}}>
-                  <Ultra key={shots[0]?.id} room={study ? room : (room.cleared ? room : emptied(room))} study={study}
-                    samples={surfaces} stage={stageRef} clear={clearFurniture}
-                    onMaps={maps => { setUltraMaps(maps); setUseTextures(true) }} />
+                  <Ultra key={shots[0]?.id || "featured"} room={study ? room : (room.cleared ? room : emptied(room))} study={study}
+                    samples={surfaces} stage={stageRef} lines={lines}
+                    onMaps={maps => { if (!featured) setUltraMaps(maps); setUseTextures(true) }} />
                 </span>
                 {view === 'model' && Object.keys(surfaces).length > 0 && (
                   <button className={'tool' + (useTextures ? ' on' : '')} aria-pressed={useTextures}
@@ -672,10 +719,12 @@ export default function App() {
                     onClick={() => setUseTextures(v => !v)}>Photo textures</button>
                 )}
                 {room && (room.cleared ? (
-                  <button className="tool" onClick={restoreFurniture} title="Put back the furniture the scan found">Restore furniture</button>
+                  <button className="tool" onClick={restoreFurniture} title="Put back the furniture the scan found">Original room</button>
                 ) : (
-                  <button className="tool" onClick={clearFurniture} title="Take out the furniture the scan found and keep the walls, windows and doors">Clear furniture</button>
+                  <button className="tool" onClick={clearFurniture} title="Take out the furniture the scan found and keep the walls, windows and doors">Empty room</button>
                 ))}
+                {room.cleared && lines.some(line => line.placed) && <button className="tool" onClick={emptyCurrentRoom}>Empty room</button>}
+                {lines.some(line => line.savedPlacement) && <button className="tool" onClick={resumeShowroom}>Resume layout</button>}
                 {measureMode && measured && room && (
                   <form className="scale-form" onSubmit={setScaleFromLength}>
                     <span className="num">{measured.toFixed(2)} m.</span>
@@ -695,6 +744,7 @@ export default function App() {
                     : lines.some((l) => l.placed) ? 'Drag to move. R rotates, arrows nudge, Delete takes out.' : results ? 'Drag pieces from Finds into the room, or use Place in room.' : 'Write a brief and send String to search.'}
                 </span>
               </div>
+              {featured && !study ? <img className="featured-loading" src={studyAsset(room.cleared ? 'empty.png' : 'original.png')} alt="Plumb study" /> :
               <Stage
                 ref={stageRef}
                 onMeasure={setMeasured}
@@ -719,7 +769,7 @@ export default function App() {
                 study={study}
                 surfaces={useTextures ? ultraMaps || surfaces : null}
                 bounds={bounds}
-              />
+              />}
               {toast && <div className="toast" role="status">{toast}</div>}
             </>
           ) : (

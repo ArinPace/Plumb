@@ -28,6 +28,8 @@ def read_details(job,cam):
         inputs['Base Color'].default_value=(*part['c'],1)
         inputs['Roughness'].default_value=part['r']
         inputs['Metallic'].default_value=part['metal']
+        inputs['Emission Color'].default_value=(*part.get('glow',[0,0,0]),1)
+        inputs['Emission Strength'].default_value=1
         if key in images:
             tex=nodes.new('ShaderNodeTexImage')
             tex.image=images[key]
@@ -91,6 +93,7 @@ def read_details(job,cam):
         ob.data.materials.append(finish(part))
         # The projected exterior is a backplate. The window light and
         # shadow casters are separate, to avoid double-counting exposure.
+        if not part.get('casts', True):ob.visible_shadow=False
         if part['key']=='glass':
             ob.visible_shadow=False
             ob.visible_diffuse=False
