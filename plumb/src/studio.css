@@ -368,7 +368,8 @@
   font-size: 13px;
 }
 .cart-line {
-  display: flex;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) max-content;
   gap: 12px;
   font-size: 13px;
   align-items: center;
@@ -383,9 +384,9 @@
 .cart-line small {
   display: block;
 }
-.cart-line span {
-  margin-left: auto;
-}
+.cart-line > .thumb { margin: 0; }
+.cart-line > div { min-width: 0; }
+.cart-line > span:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bilt-checkout {
   display: grid;
   gap: 5px;
