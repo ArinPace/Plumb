@@ -14,6 +14,7 @@ try {
   await page.getByRole('button', { name: 'Checkout with Bilt', exact: true }).waitFor()
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 930 })
+    await page.waitForFunction(() => document.body.scrollWidth <= innerWidth)
     assert.equal(await page.evaluate(() => document.body.scrollWidth > innerWidth), false)
   }
   console.log('Regular and Bilt checkout options verified on desktop/mobile')
