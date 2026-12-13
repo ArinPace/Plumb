@@ -226,7 +226,7 @@ export default function Checkout({ lines, brief, live, user, onClose, status }) 
               showRetailerCheckout(true)
               if (live && automated.length && !ref.current) start()
             }}>
-            {pending ? 'Preparing all carts…' : ref.current ? 'View retailer checkouts' : 'Checkout all retailers'}
+            {pending ? 'Preparing all carts…' : ref.current ? 'View retailer checkouts' : 'Checkout'}
           </button>
           <small className="muted">One step to prepare carts. Pay at each store.</small>
         </div>

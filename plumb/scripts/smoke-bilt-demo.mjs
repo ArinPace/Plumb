@@ -22,11 +22,11 @@ try {
     assert.equal(await page.evaluate(() => document.body.scrollWidth > innerWidth), false)
   }
   await page.getByRole('button', { name: /Simulate purchase ·/ }).click()
-  await page.getByRole('heading', { name: 'Bilt demo purchase complete', exact: true }).waitFor()
-  assert.match(await page.getByRole('region', { name: 'Simulated checkout' }).innerText(), /DEMO-NATHAN/)
+  await page.getByRole('heading', { name: 'Bilt simulated purchase complete', exact: true }).waitFor()
+  assert.match(await page.getByRole('region', { name: 'Simulated checkout' }).innerText(), /PREVIEW-NATHAN/)
   assert.deepEqual(posts, [], 'A simulated purchase must not submit payment or retailer requests')
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-  await page.getByRole('button', { name: 'Try one-click purchase demo', exact: true }).waitFor()
+  assert.equal(await page.getByRole('region', { name: 'Simulated checkout' }).count(), 0)
   console.log('Bilt demo checkout: test card, confirmation, reset, mobile and zero POST requests passed')
 } finally {
   await browser.close()

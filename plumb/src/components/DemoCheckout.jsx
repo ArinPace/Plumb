@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Check, CreditCard } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { money, storeById } from '../lib/catalog.js'
 
 export default function DemoCheckout({ orders, total, provider, initialOpen = false }) {
@@ -14,13 +14,11 @@ export default function DemoCheckout({ orders, total, provider, initialOpen = fa
     return () => clearTimeout(timer)
   }, [step, completed, orders.length])
 
-  if (step === 'closed') return <button className="btn btn-block" onClick={() => setStep('review')}>
-    <CreditCard size={16} /> Try one-click purchase demo
-  </button>
+  if (step === 'closed') return null
 
   return <section className="demo-checkout" aria-label="Simulated checkout">
-    <div className="row"><h3 className="h-md">{provider ? provider + ' Checkout preview' : 'One checkout. Your whole room.'}</h3></div>
-    <p className="small muted">{provider ? 'An independent Bilt checkout simulation for this demo.' : 'A preview of buying from every retailer in one step.'} Uses test details only. No payment is charged and no orders are placed.</p>
+    <div className="row"><h3 className="h-md">{provider ? provider + ' Checkout' : 'One checkout. Your whole room.'}</h3></div>
+    <p className="small muted">{provider ? 'An independent Bilt checkout simulation.' : 'A preview of buying from every retailer in one step.'} Uses test details only. No payment is charged and no orders are placed.</p>
     {step === 'review' && <>
       <div className="demo-payment">
         <label>Name on card<input aria-label="Demo cardholder" value="Demo Shopper" readOnly /></label>
@@ -30,16 +28,16 @@ export default function DemoCheckout({ orders, total, provider, initialOpen = fa
           <label>Security code<input aria-label="Demo security code" value="123" readOnly /></label>
         </div>
       </div>
-      <p className="small muted">Test payment details are filled in for this demo.</p>
+      <p className="small muted">Test payment details are filled in for this preview.</p>
       <button className="btn btn-primary btn-block btn-lg" disabled={!orders.length} onClick={() => { setCompleted(0); setStep('processing') }}>
         Simulate purchase · {money(total, true)}
       </button>
       <button className="link-btn" onClick={() => setStep('closed')}>Back to retailer checkout</button>
     </>}
     {step !== 'review' && <div aria-live="polite" role="status">
-      <h4>{step === 'complete' ? (provider ? 'Bilt demo purchase complete' : 'Demo purchase complete') : 'Simulating your purchase…'}</h4>
+      <h4>{step === 'complete' ? (provider ? 'Bilt simulated purchase complete' : 'Simulated purchase complete') : 'Simulating your purchase…'}</h4>
       <div className="demo-order-list">{orders.map(({ store, lines }, index) => <div className="row" key={store}>
-        <div><strong>{storeById[store].name}</strong><small>{lines.length} {lines.length === 1 ? 'piece' : 'pieces'} · {index < completed ? 'Simulated confirmation · DEMO-' + store.toUpperCase() : 'Waiting for simulation'}</small></div>
+        <div><strong>{storeById[store].name}</strong><small>{lines.length} {lines.length === 1 ? 'piece' : 'pieces'} · {index < completed ? 'Simulated confirmation · PREVIEW-' + store.toUpperCase() : 'Waiting for simulation'}</small></div>
         {index < completed && <Check size={18} aria-label="Simulation complete" />}
       </div>)}</div>
       {step === 'complete' && <>
