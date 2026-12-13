@@ -174,7 +174,7 @@ export function reconstruct(depth, photo, calib) {
 
   // 1. Fit disparity = a/Z + b on pixels that should see floor.
   const fit = floorFit(sample, cam)
-  if (!fit) return { ok: false, reason: 'Plumb couldn\u2019t match the depth to a floor. Fit the floor grid and it will rebuild.' }
+  if (!fit) return { ok: false, reason: 'Inlay couldn\u2019t match the depth to a floor. Fit the floor grid and it will rebuild.' }
   const { a, b } = fit
   const depthAt = (u, v) => {
     const q = sample(u, v) - b

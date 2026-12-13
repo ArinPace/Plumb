@@ -103,7 +103,7 @@ export async function handle(request) {
     const origin = request.headers.get('origin')
     const pinterestCallback = path === 'pinterest/callback' && request.method === 'GET'
     if (!pinterestCallback && ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site'))
-      return reply({ error: 'Open Plumb directly.' }, 403)
+      return reply({ error: 'Open Inlay directly.' }, 403)
     if (path.startsWith('account/')) return await account(request)
     const live = !!(process.env.STRING_API_KEY || process.env.STRING_KEY)?.trim()
     if (path === 'status') {

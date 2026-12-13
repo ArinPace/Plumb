@@ -189,11 +189,11 @@ async function sendCode(request, ctx, { email }) {
     body: JSON.stringify({
       from: process.env.PLUMB_EMAIL_FROM,
       to: [email],
-      subject: 'Your Plumb sign-in code',
+      subject: 'Your Inlay sign-in code',
       text:
         'Enter ' +
         code +
-        ' in Plumb within 10 minutes to sign in. If you did not request this code, you can ignore this email.',
+        ' in Inlay within 10 minutes to sign in. If you did not request this code, you can ignore this email.',
     }),
   })
   if (!sent.ok) fail(502, 'Could not deliver the code. Check your address and try again in a minute.')
@@ -257,7 +257,7 @@ export async function account(request) {
       (headers.get('origin') && headers.get('origin') !== url.origin) ||
       headers.get('sec-fetch-site') === 'cross-site'
     )
-      fail(403, 'Open Plumb to manage your account.')
+      fail(403, 'Open Inlay to manage your account.')
     const ctx = context(request)
     const path = url.pathname.replace(/^\/api\/account\//, '')
     if (method === 'GET' && path === 'me') {

@@ -15,7 +15,7 @@ const ZMAX = 12
 const PLASTER = '#F6F6F3'
 export const DEFAULT_ROOM = { x0: -2, x1: 2, z0: -2, z1: 2, height: 2.6 }
 
-// ---------- ADE20K classes to what Plumb models ----------
+// ---------- ADE20K classes to what Inlay models ----------
 // group: 'floor' | 'wall' | 'ceiling' | a wall item | a floor object | null (ignored)
 const CLASS_GROUP = {
   floor: 'floor', rug: 'rug',

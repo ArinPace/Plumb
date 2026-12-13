@@ -1,6 +1,6 @@
-# Plumb
+# Inlay
 
-Plumb helps someone furnishing a first apartment choose a room layout they can afford and take the exact pieces to a retailer. The browser handles the room scan and 3D workspace. Netlify Functions handle account access, optional AI edits, product discovery and supervised retailer carts.
+Inlay helps someone furnishing a first apartment choose a room layout they can afford and take the exact pieces to a retailer. The browser handles the room scan and 3D workspace. Netlify Functions handle account access, optional AI edits, product discovery and supervised retailer carts.
 
 ## Demo
 

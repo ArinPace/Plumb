@@ -5,7 +5,7 @@ import { pipeline, env, RawImage, AutoProcessor, AutoModelForSemanticSegmentatio
 
 const DEPTH_MODEL = 'onnx-community/depth-anything-v2-small'
 const SEG_MODEL = 'Xenova/segformer-b4-finetuned-ade-512-512'
-const MISSING = 'the vision models aren’t available on this host. Run Plumb from its folder to scan a room in 3D.'
+const MISSING = 'the vision models aren’t available on this host. Run Inlay from its folder to scan a room in 3D.'
 
 let configured = false
 function configure(base) {

@@ -124,7 +124,7 @@ export default function Inspiration({ brief, setBrief, user, live, interpret, in
   async function connect() {
     if (!user) { profile(); return }
     if (connection.configured === false) {
-      setMessage('Account sign-in will be available after Pinterest approves Plumb’s app. You can import a public board below.')
+      setMessage('Account sign-in will be available after Pinterest approves Inlay’s app. You can import a public board below.')
       return
     }
     const win = window.open('about:blank', 'plumb-pinterest', 'popup,width=600,height=720')
@@ -153,7 +153,7 @@ export default function Inspiration({ brief, setBrief, user, live, interpret, in
   return <section className="mood-editor" aria-label="Design inspiration">
     <div className="mood-modes" role="group" aria-label="Find your style">
       <button type="button" aria-pressed={mode === 'ideas'} onClick={() => { resetSearch(); setMode('ideas') }}><Search size={15}/> Explore ideas</button>
-      <button type="button" aria-pressed={mode === 'chat'} onClick={() => { resetSearch(); setMode('chat') }}><MessageCircle size={15}/> Talk to Plumb</button>
+      <button type="button" aria-pressed={mode === 'chat'} onClick={() => { resetSearch(); setMode('chat') }}><MessageCircle size={15}/> Talk to Inlay</button>
       <button type="button" aria-pressed={mode === 'pinterest'} onClick={() => { resetSearch(); setMode('pinterest') }}>
         <span className="pinterest-mark" aria-hidden="true">P</span> Pinterest
       </button>
@@ -194,11 +194,11 @@ export default function Inspiration({ brief, setBrief, user, live, interpret, in
 
     {mode === 'chat' && <div className="mood-chat">
       <div className="mood-conversation" role="log" aria-label="Design conversation" aria-live="polite">
-        {!messages.length && <div className="mood-reply"><strong>Plumb</strong><p>What would make this room feel like you? Tell me about a look, a color or a place you love.</p></div>}
+        {!messages.length && <div className="mood-reply"><strong>Inlay</strong><p>What would make this room feel like you? Tell me about a look, a color or a place you love.</p></div>}
         {messages.map((m, i) => <div key={i} className={m.role === 'user' ? 'mood-user' : 'mood-reply'}>
-          <strong>{m.role === 'user' ? 'You' : 'Plumb'}</strong><p>{m.text}</p>
+          <strong>{m.role === 'user' ? 'You' : 'Inlay'}</strong><p>{m.text}</p>
         </div>)}
-        {talking && <p className="muted small">Plumb is thinking…</p>}
+        {talking && <p className="muted small">Inlay is thinking…</p>}
       </div>
       <div className="mood-compose">
         <textarea aria-label="Message the design agent" rows="2" maxLength={MAX_IDEA} value={chat}
@@ -253,7 +253,7 @@ export default function Inspiration({ brief, setBrief, user, live, interpret, in
         <a href={r.url} target="_blank" rel="noreferrer" title={r.title}><Preview reference={r}/><span>{r.title}</span></a>
         <button type="button" className="icon-btn" aria-label={`Remove ${r.title}`} onClick={() => update({ references: refs.filter(v => referenceKey(v) !== referenceKey(r)), direction: undefined })}><X size={13}/></button>
       </div>)}</div>
-      {!idea.direction && <button type="button" className="link-btn" onClick={() => interpret()} disabled={interpreting}>{interpreting ? 'Reading your board…' : 'Ask Plumb to interpret this board'} <ArrowUpRight size={13}/></button>}
+      {!idea.direction && <button type="button" className="link-btn" onClick={() => interpret()} disabled={interpreting}>{interpreting ? 'Reading your board…' : 'Ask Inlay to interpret this board'} <ArrowUpRight size={13}/></button>}
     </div>}
     {idea.direction && <div className="design-direction" role="status">
       <strong>Your design direction</strong><p>{idea.direction.summary}</p>

@@ -1,4 +1,4 @@
-// Run with Vite running, or PLUMB_TEST_URL set to the published Plumb app.
+// Run with Vite running, or PLUMB_TEST_URL set to the published Inlay app.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 

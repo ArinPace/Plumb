@@ -44,11 +44,11 @@ export function biltHostedConfigured() {
 
 function orderLines(items) {
   if (!Array.isArray(items) || items.length === 0 || items.length > 100000)
-    throw fail(400, 'Select furniture from the Plumb collection.')
+    throw fail(400, 'Select furniture from the Inlay collection.')
   const lines = new Map()
   for (const id of items) {
     const product = PRODUCTS.get(id)
-    if (!product) throw fail(400, 'Bilt staging only supports items in the Plumb collection.')
+    if (!product) throw fail(400, 'Bilt staging only supports items in the Inlay collection.')
     const quantity = (lines.get(id)?.quantity || 0) + 1
     const unitPriceCents = Math.round(product.price * 100)
     if (quantity > 1000 || !Number.isSafeInteger(unitPriceCents) || unitPriceCents <= 0)

@@ -85,10 +85,10 @@ export default function PiecePicker({ brief, setBrief }) {
   return (
     <fieldset className="field furniture-field">
       <legend>
-        Furniture <span className="legend-note">{brief.autoFurniture ? 'Plumb’s picks' : brief.kinds.length ? brief.kinds.length + ' selected' : 'optional'}</span>
+        Furniture <span className="legend-note">{brief.autoFurniture ? 'Inlay’s picks' : brief.kinds.length ? brief.kinds.length + ' selected' : 'optional'}</span>
       </legend>
       {!brief.kinds.length && <p className="field-help furniture-auto-note">
-        Leave this empty and Plumb will choose furniture to fit your room, theme and budget.
+        Leave this empty and Inlay will choose furniture to fit your room, theme and budget.
       </p>}
       {!!brief.kinds.length && <div className="piece-list">
         {brief.kinds.map((k) => {

@@ -79,7 +79,7 @@ function AddressPlan({ roomType, user, onAttach, onEstimate }) {
             />
           </label>
           <p className="small muted">
-            Public listing searches send this address to String. Plumb keeps the address out of saved rooms.
+            Public listing searches send this address to String. Inlay keeps the address out of saved rooms.
           </p>
           <div className="plan-actions">
             <button className="btn btn-primary" disabled={busy}>

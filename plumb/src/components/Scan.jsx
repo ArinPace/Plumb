@@ -85,7 +85,7 @@ export function ScanIntro({ onCamera, onUpload, onSample, busy, error, hasGL }) 
           <h1 className="h-xl">Your room, from four photos</h1>
           <p className="intro-lede">
             Stand near the middle of the room, phone upright at chest height, and take one photo of each wall, turning right each time.
-            Upload them here, or take them with the camera. Plumb fits a box to your room, measures it, and finds the windows, doors and
+            Upload them here, or take them with the camera. Inlay fits a box to your room, measures it, and finds the windows, doors and
             furniture already there.
           </p>
           <div className="intro-actions">
@@ -100,7 +100,7 @@ export function ScanIntro({ onCamera, onUpload, onSample, busy, error, hasGL }) 
         </div>
         <figure className="scan-figure">
           <RoomDiagram />
-          <figcaption className="muted">Start facing any wall. Plumb assumes a box and measures how far each wall is from you.</figcaption>
+          <figcaption className="muted">Start facing any wall. Inlay assumes a box and measures how far each wall is from you.</figcaption>
         </figure>
         <dl className="intro-how">
           <div><dt>Scan</dt><dd>Four photos, one per wall. Depth and surfaces are read on this device.</dd></div>

@@ -63,7 +63,7 @@ export function Start({
         <div className="step-inner">
           {!step ? (
             <>
-              <span className="overline">Plumb studio</span>
+              <span className="overline">Inlay studio</span>
               <h2>Plan your space.</h2>
               <p>
                 Start with four photos and an optional floor plan. Compare furnished 3D rooms and shop the pieces

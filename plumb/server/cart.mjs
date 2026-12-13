@@ -1,4 +1,4 @@
-// Plumb never owns a shopper's retail credentials or pays for an order.
+// Inlay never owns a shopper's retail credentials or pays for an order.
 // One isolated, short-lived String Browser per store. Session handles, watch
 // links and takeover links are bearer capabilities; never log or persist them.
 import { readListing } from './catalog.mjs'

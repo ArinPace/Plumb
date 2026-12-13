@@ -88,7 +88,7 @@ export async function watch(request, user, options = {}) {
     request.headers.get('origin') &&
     request.headers.get('origin') !== new URL(request.url).origin
   )
-    return reply({ error: 'Use the Plumb app to edit your watchlist.' }, 403)
+    return reply({ error: 'Use the Inlay app to edit your watchlist.' }, 403)
   const now = options.now ?? Date.now()
   const key = keyFor(user)
   try {

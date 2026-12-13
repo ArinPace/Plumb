@@ -43,7 +43,7 @@ function callback(request, ok, session) {
     'Content-Security-Policy': "default-src 'none'; script-src 'nonce-" + nonce + "'; frame-ancestors 'none'" })
   headers.append('Set-Cookie', cookie(request, 'plumb_pin_state', '', 0))
   if (session) headers.append('Set-Cookie', cookie(request, 'plumb_pin_account', seal(session), 3600))
-  return new Response('<!doctype html><title>Pinterest connection</title><p>' + (ok ? 'Pinterest connected. You can return to Plumb.' : 'Pinterest connection canceled. You can return to Plumb.') + '</p><script nonce="' + nonce + '">' + script + '</script>', { headers })
+  return new Response('<!doctype html><title>Pinterest connection</title><p>' + (ok ? 'Pinterest connected. You can return to Inlay.' : 'Pinterest connection canceled. You can return to Inlay.') + '</p><script nonce="' + nonce + '">' + script + '</script>', { headers })
 }
 export async function pinterest(request, user) {
   const url = new URL(request.url), action = url.pathname.split('/').at(-1)
@@ -66,7 +66,7 @@ export async function pinterest(request, user) {
   if (action === 'callback' && request.method === 'GET') {
     const state = readCookie(request, 'plumb_pin_state'), supplied = url.searchParams.get('state')
     if (!state || state.user !== user.id || !supplied || Buffer.byteLength(supplied) !== Buffer.byteLength(state.nonce) ||
-        !timingSafeEqual(Buffer.from(supplied), Buffer.from(state.nonce))) return reply({ error: 'Pinterest connection expired. Start again from Plumb.' }, 400)
+        !timingSafeEqual(Buffer.from(supplied), Buffer.from(state.nonce))) return reply({ error: 'Pinterest connection expired. Start again from Inlay.' }, 400)
     if (url.searchParams.has('error')) return callback(request, false)
     const code = url.searchParams.get('code')
     if (!code || code.length > 2048) return callback(request, false)

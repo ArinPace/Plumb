@@ -303,7 +303,7 @@ export default function App() {
           setBuild({
             state: 'error',
             message:
-              'Plumb couldn’t find the floor in these photos. Retake them standing back a little, with the line where the floor meets the wall in view.',
+              'Inlay couldn’t find the floor in these photos. Retake them standing back a little, with the line where the floor meets the wall in view.',
           })
         return
       }
@@ -512,7 +512,7 @@ export default function App() {
       )
     }
     if (all.length > files.length && !failed.length)
-      setPhotoError(`Plumb uses up to 8 photos; the first ${files.length} were added.`)
+      setPhotoError(`Inlay uses up to 8 photos; the first ${files.length} were added.`)
     if (!added.length) return
     setPending((prev) => {
       const base = prev || previous
@@ -593,7 +593,7 @@ export default function App() {
         if (ctrl.signal.aborted) return false
         b = chosen?.brief?.kinds?.length ? chosen.brief : fallback
         setBrief(b)
-        note = [note, 'Plumb selected furniture for your room and theme.'].filter(Boolean).join(' ')
+        note = [note, 'Inlay selected furniture for your room and theme.'].filter(Boolean).join(' ')
       }
       const res = await search(
         b,

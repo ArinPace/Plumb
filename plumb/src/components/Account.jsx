@@ -211,7 +211,7 @@ export default function Account({ onUser, getProject, loadProject }) {
     })
 
   const prompts = {
-    login: ['Sign in to Plumb', 'Save room designs and open them on any device.', 'Sign in'],
+    login: ['Sign in to Inlay', 'Save room designs and open them on any device.', 'Sign in'],
     signup: [
       'Create your account',
       'Confirm your email to access your private room library.',
@@ -228,7 +228,7 @@ export default function Account({ onUser, getProject, loadProject }) {
         ? local
           ? 'Local sign-in'
           : 'Check your inbox'
-        : 'Sign in to Plumb'
+        : 'Sign in to Inlay'
   return (
     <>
       <button type="button" className="pa-entry" onClick={open} aria-haspopup="dialog" title={user?.email}>
@@ -271,7 +271,7 @@ export default function Account({ onUser, getProject, loadProject }) {
           <div className="pa-sheet">
             <header>
               <div className="pa-label">
-                {local ? 'Local workspace' : user ? 'Project library' : 'Plumb studio'}
+                {local ? 'Local workspace' : user ? 'Project library' : 'Inlay studio'}
               </div>
               <button
                 className="pa-close"

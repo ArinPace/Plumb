@@ -16,7 +16,7 @@ export default function Logo() {
   return (
     <span className="logo">
       <Mark />
-      <span className="wordmark">Plumb</span>
+      <span className="wordmark">Inlay</span>
     </span>
   )
 }
