@@ -232,7 +232,7 @@ export default function Checkout({ lines, brief, live, user, onClose, status, on
         </div>
         <BiltCheckout user={user} status={status} lines={lines} onDemo={() => setBiltDemo(n => n + 1)} />
       </div>
-      <DemoCheckout key={biltDemo} orders={sum.orders} total={sum.total} provider={biltDemo ? 'Bilt' : undefined} initialOpen={!!biltDemo} onDone={onComplete} />
+      <DemoCheckout zip={brief.zip} key={biltDemo} orders={sum.orders} total={sum.total} provider={biltDemo ? 'Bilt' : undefined} initialOpen={!!biltDemo} onDone={onComplete} />
       {retailerCheckout && <section id="retailer-checkout-links" className="retailer-checkout-links" aria-label="Retailer checkout">
         <p className="small muted" role="status">{pending
           ? 'Preparing supported stores together. Cart results appear beside each retailer above.'

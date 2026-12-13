@@ -753,3 +753,50 @@
 .confirmation-orders .row span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .confirmation-orders .row span:last-child { white-space: nowrap; }
 @media(max-width:540px) { .confirmation-card { margin: 16px auto; padding: 22px; } .confirmation-page .topbar .link-btn { font-size: 12px; } }
+
+/* Guest checkout structure follows Bilt's public Checkout Studio. */
+.bilt-review { background: #fff; color: #232823; border: 1px solid var(--rule); border-radius: 12px; padding: 22px; display: grid; gap: 22px; }
+.bilt-review-brand { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #71756e; }
+.bilt-review-brand > strong { font: 700 30px Georgia, serif; letter-spacing: -1.5px; color: #171b18; }
+.bilt-review-guest { margin-left: auto; background: #f1f2ee; border-radius: 20px; padding: 6px 9px; }
+.bilt-review-title { margin: 0 0 9px; font: 500 29px var(--serif, Georgia, serif); letter-spacing: -.5px; }
+.bilt-review p { margin: 0; line-height: 1.6; }
+.bilt-review-section { border-top: 1px solid #e5e6e0; padding-top: 18px; display: grid; gap: 13px; }
+.bilt-review h5 { font: 600 13px var(--sans, sans-serif); margin: 0; }
+.bilt-review-info { display: flex; align-items: start; gap: 12px; }
+.bilt-review-info > svg { margin-top: 2px; flex-shrink: 0; }
+.bilt-review-info > div { display: grid; gap: 5px; min-width: 0; }
+.bilt-review-info strong { font-size: 13px; font-weight: 500; }
+.bilt-review-info span { font-size: 11px; color: #6f746d; overflow-wrap: anywhere; line-height: 1.6; }
+.bilt-delivery-stores { margin-left: 31px; display: grid; gap: 8px; font-size: 11px; color: #6f746d; }
+.bilt-delivery-stores .row { align-items: start; gap: 12px; }
+.bilt-delivery-stores .row > span:last-child { text-align: right; }
+.bilt-review-card { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 13px; border: 1px solid #d8dbd4; border-radius: 8px; font-size: 12px; }
+.bilt-review-card strong { font-weight: 500; }
+.bilt-review-card span { width: 100%; padding-left: 29px; font-size: 10px; color: #6f746d; }
+.bilt-review .demo-payment input { background: #fafbf9; font-size: 13px; }
+.bilt-review .bilt-payment-note { display: flex; align-items: center; gap: 6px; color: #6f746d; font-size: 10px; }
+.bilt-review-items summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 13px; list-style: none; }
+.bilt-review-items summary::-webkit-details-marker { display: none; }
+.bilt-review-items[open] summary > svg { transform: rotate(180deg); }
+.bilt-review-retailer { margin-top: 17px; display: grid; gap: 10px; font-size: 12px; }
+.bilt-review-item { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 11px; }
+.bilt-review-item > strong { white-space: nowrap; font-weight: 500; }
+.bilt-review-item > span { overflow-wrap: anywhere; }
+.bilt-review-totals { display: grid; gap: 12px; font-size: 12px; }
+.bilt-review-total { border-top: 1px solid #e5e6e0; padding-top: 14px; margin-top: 2px; font-size: 15px; }
+.bilt-review-terms { color: #6f746d; font-size: 10px; }
+.bilt-review-terms > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.bilt-review-terms a, .bilt-review-source { display: inline-flex; align-items: center; gap: 3px; text-underline-offset: 3px; }
+.bilt-member-explainer { font-size: 11px; color: #6f746d; }
+.bilt-member-explainer summary { cursor: pointer; }
+.bilt-member-explainer p { margin-top: 10px; }
+.bilt-review-source { justify-self: center; font-size: 10px; color: #6f746d; }
+@media(max-width:540px) { .bilt-review { padding: 16px; gap: 18px; } .bilt-review .btn-lg { font-size: 14px; padding-inline: 10px; } .bilt-review-brand { gap: 6px; font-size: 10px; } .bilt-review-guest { padding: 5px 7px; } }
+.bilt-points-button { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #cbd5c9; border-radius: 20px; padding: 6px 9px; background: #fff; color: #2e4c3f; font: 500 11px var(--sans, sans-serif); cursor: pointer; }
+.bilt-points-button[aria-expanded=true] { background: #e9efe7; }
+.bilt-points-example { display: grid; gap: 10px; background: #2e4c3f; color: #fff; padding: 18px; border-radius: 9px; }
+.bilt-points-example > span { font-size: 12px; }
+.bilt-points-example > strong { font: 400 36px var(--serif, Georgia, serif); }
+.bilt-points-example > small { font-size: 10px; line-height: 1.6; opacity: .85; }
+@media(max-width:540px) { .bilt-review-brand { flex-wrap: wrap; } .bilt-points-button { font-size: 10px; padding: 5px 7px; } }

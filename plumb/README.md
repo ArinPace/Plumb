@@ -103,3 +103,19 @@ Public Pinterest board links are read through String. Only readable public pins 
 After the simulated Bilt purchase, Done opens `#order-confirmation` with the retailer breakdown, estimated total and illustrative points. This is a preview receipt, not proof of payment or a retailer order. The receipt survives a tab refresh without resending email. A signed-in user can receive a plaintext confirmation through Resend when `RESEND_API_KEY` and a verified `PLUMB_EMAIL_FROM` are configured server-side. The recipient comes only from the authenticated account; the request cannot choose an email address. The endpoint rate limits requests and uses a user-scoped Resend idempotency key. Test card fields are never submitted or saved. Missing credentials and failed provider calls are shown honestly on the confirmation page.
 
 Run `CHROMIUM_PATH=/path/to/chromium node scripts/smoke-order-confirmation.mjs` against local Vite for the fixture account/email flow. It does not send an actual email.
+
+### Bilt checkout appearance
+
+The local checkout panel follows the guest layout in Bilt’s public
+[Checkout Studio](https://developers.bilt.com/playground/): guest info, delivery,
+cardholder/card/expiry/CVV/ZIP fields, itemized summary and terms. Payment fields
+are fixed test values and are never submitted or persisted. It is a visual
+prototype, not the hosted Checkout SDK or a Member MCP connection. The small
+Points toggle reveals an explicitly illustrative 1 point/$1 furniture calculation;
+it does not claim an actual Bilt rate or balance. Guest confirmations do not show
+assumed earned points. Private Bilt credentials remain in Netlify; no new backend
+or Netlify Server integration is enabled by this UI update.
+
+`CHROMIUM_PATH=/path/to/chromium node scripts/smoke-bilt-review.mjs` checks the
+panel, points toggle, item count, desktop/mobile sizing, completion and the absence
+of payment-field submissions against local Vite on port 5184.

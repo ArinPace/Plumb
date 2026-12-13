@@ -27,7 +27,7 @@ export default function OrderConfirmation({ receipt, onBack, retryEmail }) {
         {lines.map((line, i) => <div className="row" key={i}><span>{line.name}</span><span>{money(line.price, true)}</span></div>)}
       </section>)}</div>
       <div className="row"><strong>Estimated total</strong><strong>{money(receipt.total, true)}</strong></div>
-      {receipt.provider === 'Bilt' && <section className="checkout-rewards" aria-label="Confirmation points">
+      {receipt.provider === 'Bilt' && receipt.points > 0 && <section className="checkout-rewards" aria-label="Confirmation points">
         <span>Points estimate</span><strong>+{receipt.points.toLocaleString('en-US')} pts</strong>
         <small>No actual Bilt points are awarded.</small>
       </section>}

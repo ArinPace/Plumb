@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
+import BiltReview from './BiltReview.jsx'
 import { money, storeById } from '../lib/catalog.js'
 
-export default function DemoCheckout({ orders, total, provider, initialOpen = false, onDone }) {
+export default function DemoCheckout({ orders, total, provider, zip, initialOpen = false, onDone }) {
   const [step, setStep] = useState(initialOpen ? 'review' : 'closed')
   const [completed, setCompleted] = useState(0)
   const pointsFor = order => Math.floor(order.lines.reduce((sum, line) => sum + Math.round(line.product.price * 100), 0) / 100)
-  const points = orders.reduce((sum, order) => sum + pointsFor(order), 0)
+  const points = provider === 'Bilt' ? 0 : orders.reduce((sum, order) => sum + pointsFor(order), 0)
   useEffect(() => {
     if (step !== 'processing') return
     const timer = setTimeout(() => {
@@ -20,13 +21,9 @@ export default function DemoCheckout({ orders, total, provider, initialOpen = fa
 
   return <section className="demo-checkout" aria-label="Checkout details">
     <div className="row"><h3 className="h-md">{provider ? provider + ' Checkout' : 'One checkout. Your whole room.'}</h3></div>
-    <p className="small muted">No payment is charged and no retailer orders are placed.</p>
-    {provider === 'Bilt' && <section className="checkout-rewards" aria-label="Points estimate">
-      <span>Points estimate</span>
-      <strong>+{points.toLocaleString('en-US')} pts</strong>
-      <small>1 point per $1 of furniture, rounded down per retailer. Excludes tax and delivery. No rewards are issued.</small>
-    </section>}
-    {step === 'review' && <>
+    {provider !== 'Bilt' && <p className="small muted">No payment is charged and no retailer orders are placed.</p>}
+    {step === 'review' && provider === 'Bilt' && <BiltReview orders={orders} total={total} zip={zip} onPay={() => { setCompleted(0); setStep('processing') }} />}
+    {step === 'review' && provider !== 'Bilt' && <>
       <div className="demo-payment">
         <label>Name on card<input aria-label="Cardholder" value="Alex Morgan" readOnly /></label>
         <label>Card number<input aria-label="Card number" value="4242 4242 4242 4242" readOnly /></label>
@@ -40,12 +37,12 @@ export default function DemoCheckout({ orders, total, provider, initialOpen = fa
       </button>
       <button className="link-btn" onClick={() => setStep('closed')}>Back to retailer checkout</button>
     </>}
+    {provider === 'Bilt' && step === 'review' && <button className="link-btn" onClick={() => setStep('closed')}>Back to retailer checkout</button>}
     {step !== 'review' && <div aria-live="polite" role="status">
       <h4>{step === 'complete' ? (provider ? 'Bilt checkout complete' : 'Checkout complete') : 'Preparing your checkout…'}</h4>
       <div className="demo-order-list">{orders.map((order, index) => <div className="row" key={order.store}>
         <div><strong>{storeById[order.store].name}</strong><small>{order.lines.length} {order.lines.length === 1 ? 'piece' : 'pieces'} · {index < completed ? 'Reference · ROOM-' + order.store.toUpperCase() : 'Preparing checkout'}</small></div>
         {index < completed && <div className="checkout-store-rewards">
-          {provider === 'Bilt' && <span>+{pointsFor(order).toLocaleString('en-US')} pts</span>}
           <Check size={18} aria-label="Complete" />
         </div>}
       </div>)}</div>
