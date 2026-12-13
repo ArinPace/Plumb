@@ -24,6 +24,16 @@ try {
   await page.getByRole('button', { name: /Simulate purchase ·/ }).click()
   await page.getByRole('heading', { name: 'Bilt simulated purchase complete', exact: true }).waitFor()
   assert.match(await page.getByRole('region', { name: 'Simulated checkout' }).innerText(), /PREVIEW-NATHAN/)
+  const rewards = page.getByRole('region', { name: 'Points preview' })
+  assert.match(await rewards.innerText(), /Simulated points earned/)
+  assert.equal(await rewards.locator('strong').innerText(), '+769 pts')
+  assert.match(await rewards.innerText(), /No actual Bilt points are awarded/)
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 930 })
+    await rewards.scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => document.body.scrollWidth <= innerWidth)
+    if (process.env.PLUMB_SCREENSHOTS) await page.screenshot({ path: process.env.PLUMB_SCREENSHOTS + '/bilt-points-' + width + '.png' })
+  }
   assert.deepEqual(posts, [], 'A simulated purchase must not submit payment or retailer requests')
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   assert.equal(await page.getByRole('region', { name: 'Simulated checkout' }).count(), 0)

@@ -732,3 +732,9 @@
 .demo-order-list { display: grid; gap: 12px; margin: 16px 0; }
 .demo-order-list small { display: block; margin-top: 4px; font-size: 11px; }
 .demo-checkout .row > div { min-width: 0; overflow-wrap: anywhere; }
+
+.checkout-rewards { display: grid; gap: 8px; padding: 18px; border-radius: 10px; background: #2e4c3f; color: #fff; }
+.checkout-rewards > span { font-size: 12px; }
+.checkout-rewards strong { font-family: var(--serif, Georgia, serif); font-size: 34px; font-weight: 500; line-height: 1.15; }
+.checkout-rewards small { font-size: 11px; line-height: 1.5; opacity: .85; }
+.checkout-store-rewards { display: flex; gap: 8px; align-items: center; white-space: nowrap; font-size: 12px; }
