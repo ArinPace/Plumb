@@ -141,12 +141,26 @@ axis=Vector({'left':(-1,0,0),'right':(1,0,0),'front':(0,1,0),'back':(0,-1,0),'no
 tangent=Vector((-axis.y,axis.x,0))
 dist=(W if axis.x else D)/2
 study=bool(job.get('details',{}).get('meshes'))
-light('Window sky',axis*(dist+.85)+Vector((0,0,H*.71)),428 if study else 380,3.35 if study else 2.6,(.72,.84,1))
-light('Daylight',axis*(dist+3.2)+tangent*1.7+Vector((0,0,H*1.22)),315 if study else 850,1.8 if study else .54,(1,.84,.62))
-light('Overhead bounce',(0,0,H+3),172 if study else 410,5,(1,.90,.80))
+light('Window sky',axis*(dist+.85)+Vector((0,0,H*.71)),330,3.7,(.82,.91,1))
+light('Daylight',axis*(dist+3.2)+tangent*1.7+Vector((0,0,H*1.22)),205,2.5,(1,.87,.73))
+light('Overhead bounce',(0,0,H+3),160,5,(1,.90,.80))
 if study:
     light('Warm spill',(W/2+1.5,.2,1.85),148,2.6,(1,.74,.51))
-    light('Desk lights',(-.2,0,H+.3),92,2.3,(1,.80,.59))
+
+for index,lamp in enumerate(job.get('lamps',[]),1):
+    rgb = tuple((int(lamp['color'][i:i+2],16)/255)**2.2 for i in (1,3,5))
+    for kind,flux in [('POINT',lamp['ambientLumens']),('SPOT',lamp['downLumens'])]:
+        source = b.data.lights.new(f'Floor lamp {index} {kind.lower()}',kind)
+        source.color = rgb
+        source.energy = flux * (.095 if kind=='POINT' else .125)
+        source.shadow_soft_size = .13 if kind=='POINT' else .08
+        ob = b.data.objects.new(source.name,source)
+        s.collection.objects.link(ob)
+        ob.location = (lamp['x'],lamp['y'],lamp['height']-(.035 if kind=='SPOT' else 0))
+        if kind=='SPOT':
+            source.spot_size = 2*lamp['angle']
+            source.spot_blend = .65
+            aim(ob,(lamp['x'],lamp['y'],0))
 box('studio',(0,0,-.196),(120,120,.06),(.71,.68,.62),0)
 b.ops.object.camera_add()
 cam=s.camera=b.context.object

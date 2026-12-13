@@ -1,3 +1,5 @@
+import Ultra from './components/Ultra.jsx'
+import { featuredRoom, loadFeaturedAssets, studyAsset } from './lib/featuredRoom.js'
 import { studyPhotos } from './lib/studyPhotos.js'
 import { findPatch, samplePatch } from './lib/surfaces.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -76,7 +78,7 @@ function readConfirmation() {
 export default function App() {
   const saved = useMemo(load, [])
   const [scan, setScan] = useState(saved.scan || null) // { shots, camHeight, sample }
-  const [room, setRoom] = useState(saved.room || null)
+  const [room, setRoom] = useState(Object.hasOwn(saved, 'room') ? saved.room : saved.scan ? null : featuredRoom)
   const [read, setRead] = useState(saved.read || null)
   const photoPalette = useRef(saved.read || null)
   const [floorPlan, setFloorPlan] = useState(saved.floorPlan || saved.room?.floorPlan || null)
@@ -96,6 +98,19 @@ export default function App() {
   const [ultraMaps,setUltraMaps] = useState(null)
   const [surfaces, setSurfaces] = useState({})
   const [useTextures, setUseTextures] = useState(true)
+  const [renderReference, setRenderReference] = useState(null)
+  const featured = room?.featured === true
+  useEffect(() => {
+    if (!featured) return
+    let active = true
+    loadFeaturedAssets().then(({study, surfaces}) => {
+      if (!active) return
+      setStudy(study)
+      setSurfaces(surfaces)
+    }).catch(() => { if (active) say('Study textures could not be loaded.') })
+    return () => { active = false }
+  }, [featured])
+
   const [rawTick, setRawTick] = useState(0)
   const raw = useRef(new Map()) // shot id -> { depth, seg, px }
   const [brief, setBrief] = useState({ ...DEFAULT_BRIEF, ...(saved.brief || {}) })
@@ -587,6 +602,7 @@ export default function App() {
       requestAnimationFrame(() => document.querySelector('.stage-area')?.scrollIntoView({ block: 'start' }))
   }
   const freshRoom = (next) => {
+    if (!next.featured) { setStudy(null); setSurfaces({}); setUltraMaps(null) }
     buildId.current++
     raw.current.clear()
     setAnalyses(null)
@@ -606,6 +622,7 @@ export default function App() {
     showStage()
     setDesign(i)
     setLines(option.lines)
+    setRoom(current => current?.featured && !current.cleared ? emptied(current) : current)
     setSelected(null)
     setSwap(null)
   }
@@ -734,6 +751,12 @@ export default function App() {
       setEditing(false)
     }
   }
+  const openStudy = () => {
+    rememberPlan(null)
+    freshRoom(featuredRoom)
+    setTab('brief')
+  }
+
   const tryExample = (office = false) => {
     rememberPlan(null)
     const space = exampleRoom()
@@ -1050,7 +1073,18 @@ export default function App() {
               <p className="room-context">
                 {room.width.toFixed(room.provenance?.includes('estimate') ? 1 : 2)} × {room.depth.toFixed(room.provenance?.includes('estimate') ? 1 : 2)} m. {scan ? scaleNote : roomBasis(room) + (room.assumed?.height ? ' · ceiling height assumed.' : '.')}
               </p>
-              <Stage
+              {featured && <div className="studio-study-controls">
+                <button className="btn btn-sm" onClick={() => setRenderReference(studyAsset(room.cleared ? 'empty.png' : 'original.png'))}>
+                  {room.cleared ? 'Ultra empty room' : 'Ultra original room'}
+                </button>
+                {room.cleared && <button className="btn btn-sm" onClick={() => { setRoom(room.cleared); setLines([]); setSelected(null) }}>Original room</button>}
+                {renderReference && <div className="ultra-overlay" role="dialog" aria-label="Ultra reference"
+                  onKeyDown={e => { if (e.key === 'Escape') setRenderReference(null) }}>
+                  <img src={renderReference} alt="Cycles render of the study" />
+                  <button className="btn" autoFocus onClick={() => setRenderReference(null)}>Back to 3D</button>
+                </div>}
+              </div>}
+              {!featured || study ? <Stage
                 ref={stageRef}
                 photo={photo}
                 calib={calib}
@@ -1064,8 +1098,8 @@ export default function App() {
                 onPlace={onPlace}
                 onUnplace={onUnplace}
                 onSwap={startSwap}
-                canClear={!!room.items?.length || lines.some(line => line.placed)}
-                onClear={() => { setRoom(current => current?.cleared ? current : emptied(current)); setStudy(null); setLines([]); setSelected(null) }}
+                canClear={(featured && !room.cleared) || !!room.items?.length || lines.some(line => line.placed)}
+                onClear={() => { setRoom(current => current?.cleared ? current : emptied(current)); setLines([]); setSelected(null) }}
                 read={read}
                 recon={recon}
                 view="model"
@@ -1075,7 +1109,10 @@ export default function App() {
                 study={study}
                 surfaces={useTextures ? ultraMaps || surfaces : null}
                 bounds={bounds}
-              />
+              /> : <img className="featured-loading" src={studyAsset(room.cleared ? 'empty.png' : 'original.png')} alt="Study reference" />}
+              <Ultra key={scan?.shots?.[0]?.id || (featured ? 'featured' : 'room')} room={room}
+                study={study} samples={surfaces} lines={lines} stage={stageRef}
+                onMaps={maps => { if (!featured) setUltraMaps(maps) }} />
               {toast && (
                 <div className="toast" role="status">
                   {toast}
@@ -1089,6 +1126,7 @@ export default function App() {
               onCamera={startCamera}
               onUpload={() => fileRef.current?.click()}
               onSample={() => tryExample()}
+              onStudy={openStudy}
               onOffice={() => tryExample(true)}
               style={brief.styles.at(-1) || 'minimal'}
               step={step}

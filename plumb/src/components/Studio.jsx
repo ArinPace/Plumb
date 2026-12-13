@@ -35,6 +35,7 @@ export function Start({
   onCamera,
   onUpload,
   onSample,
+  onStudy,
   onOffice,
   style,
   user,
@@ -89,6 +90,7 @@ export function Start({
               </button>
               <div className="examples">
                 <button onClick={onSample}>Try a furnished room</button>
+                <button onClick={onStudy}>Open original study</button>
                 <button onClick={onOffice}>Try a home office</button>
               </div>
             </>

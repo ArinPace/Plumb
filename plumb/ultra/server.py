@@ -25,16 +25,23 @@ def validate(body):
     for sample in body['maps'].values():
         assert .1<=sample['size']<=2 and isinstance(sample['crosswise'],bool)
         assert len(base64.b64decode(sample['rgba'],validate=True))==256*256*4
+    lamps=body.get('lamps',[])
+    assert isinstance(lamps,list) and len(lamps)<=64
+    for light in lamps:
+        assert nums([light['x'],light['y'],light['height']],3) and 0<light['height']<=15
+        assert 0<=light['ambientLumens']<=2000 and 0<=light['downLumens']<=2000
+        assert .2<=light['angle']<=1.5 and re.fullmatch(r'#[a-fA-F0-9]{6}',light['color'])
     details=body.get('details',{})
     meshes=details.get('meshes',[])
     assert len(meshes)<1800
     for mesh in meshes:
         assert mesh['wall'] in ('free','front','back','left','right')
         assert nums(mesh['matrix'],16) and nums(mesh['c'],3,1) and 0<=mesh['r']<=1 and 0<=mesh['metal']<=1
+        assert nums(mesh.get('glow',[0,0,0]),3,20)
         assert isinstance(mesh['key'],str) and len(mesh['key'])<80
         assert all(isinstance(mesh[k],str) for k in ('positions','faces','normal','uv'))
     for key,data in details.get('textures',{}).items():
-        assert key in ('screen','glass','weave','veneer','leather','birch','suede')
+        assert key in ('screen','glass','weave','veneer','leather','birch','suede') or re.fullmatch(r'product-[0-9]+',key)
         assert len(data)<3000000 and base64.b64decode(data,validate=True).startswith(b'\xff\xd8')
 def run(key,folder):
     try:

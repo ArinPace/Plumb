@@ -1,3 +1,4 @@
+import { attachLamp, lampProfile, SOFT_DAYLIGHT } from '../lib/lighting.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import React, { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -344,11 +345,11 @@ const Viewport = forwardRef(function Viewport(
       studio.dispose()
       pmrem.dispose()
       scene.environment = reflections.texture
-      scene.environmentIntensity = 0.26
+      scene.environmentIntensity = SOFT_DAYLIGHT.reflections
     }
     const camera = new THREE.PerspectiveCamera(55, 1.5, 0.05, 60)
-    const hemi = new THREE.HemisphereLight('#ffffff', '#d6ccbf', 1.35)
-    const sun = new THREE.DirectionalLight('#ffffff', 1.9)
+    const hemi = new THREE.HemisphereLight(SOFT_DAYLIGHT.sky, '#c0ac96', SOFT_DAYLIGHT.skyIntensity)
+    const sun = new THREE.DirectionalLight(SOFT_DAYLIGHT.sun, SOFT_DAYLIGHT.sunIntensity)
     sun.position.set(-3, 6, 1)
     sun.target.position.set(0, 0, -3)
     sun.castShadow = true
@@ -915,19 +916,6 @@ const Viewport = forwardRef(function Viewport(
     st.invalidate()
   }, [fitMode, snapToGrid, comparing, measureMode])
 
-  // ---- light the models with the photo's light ----
-  useEffect(() => {
-    const st = t.current
-    if (!st.sun) return
-    const tint = read?.lightTint || '#fff9ef'
-    st.sun.color.set(tint)
-    st.hemi.color.set(tint)
-    const lvl = read?.lightLevel ?? 0.6
-    st.sun.intensity = 1.2 + lvl * 1.4
-    st.hemi.intensity = 1.15 + lvl * 0.95
-    st.invalidate()
-  }, [read])
-
   // ---- sync placed lines to models ----
   useEffect(() => {
     const st = t.current
@@ -952,6 +940,8 @@ const Viewport = forwardRef(function Viewport(
         group.userData.footprint = generated.userData.footprint
         group.userData.uid = line.uid
         group.userData.kind = line.product.kind
+        const lamp = lampProfile(line.product)
+        if (lamp) group.userData.releaseLamp = attachLamp(group, lamp)
         const fp = group.userData.footprint
         m = { group, productKey }
         if (line.product.kind !== 'rug') {
@@ -1066,6 +1056,10 @@ const Viewport = forwardRef(function Viewport(
 
   // ---- API for the app ----
   useImperativeHandle(ref, () => ({
+    furnitureRoots: () => Array.from(t.current.models?.values() || [], ({group}) => {
+      group.updateWorldMatrix(true, true)
+      return group
+    }),
     direction: () => {
       const st = t.current
       const v = st.orbit.position.clone().sub(st.controls.target).normalize()
@@ -1153,11 +1147,11 @@ const Viewport = forwardRef(function Viewport(
             </svg>
             {comparing ? 'Done' : 'Compare'}
           </button>}
-          {!comparing && canClear && <button type="button" aria-label="Clear furniture" onClick={() => { onClear(); onSelect(null) }}>
+          {!comparing && canClear && <button type="button" aria-label="Empty room" onClick={() => { onClear(); onSelect(null) }}>
             <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10M8.5 9v4m3-4v4"/>
             </svg>
-            Clear
+            Empty room
           </button>}
         </div>
       )}
