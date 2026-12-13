@@ -19,7 +19,7 @@ export default function DemoCheckout({ orders, total, provider, initialOpen = fa
   </button>
 
   return <section className="demo-checkout" aria-label="Simulated checkout">
-    <div className="row"><h3 className="h-md">{provider ? provider + ' Checkout preview' : 'One checkout. Your whole room.'}</h3><span className="demo-badge">Demo only</span></div>
+    <div className="row"><h3 className="h-md">{provider ? provider + ' Checkout preview' : 'One checkout. Your whole room.'}</h3></div>
     <p className="small muted">{provider ? 'An independent Bilt checkout simulation for this demo.' : 'A preview of buying from every retailer in one step.'} Uses test details only. No payment is charged and no orders are placed.</p>
     {step === 'review' && <>
       <div className="demo-payment">
