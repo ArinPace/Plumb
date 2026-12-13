@@ -68,6 +68,7 @@ export function exportDetails(root,cx,cz,furniture = []) {
     })
   }
   for (const group of root.userData.studyRoots || []) transfer(group,group.parent.userData.wall || 'free',false)
+  if (root.userData.scanFurniture) transfer(root.userData.scanFurniture,'free',true)
   for (const group of furniture) transfer(group,'free',true)
   return {meshes,textures}
 }

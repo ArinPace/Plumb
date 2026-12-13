@@ -5,6 +5,7 @@ import { Matrix4, Matrix3, Vector3, Vector4, Color } from 'three'
 const textures = new WeakMap()
 function pixels(map) {
   const c = map?.image
+  if (c?.data && c.width && c.height) return c
   if (!c?.getContext || !c.width || !c.height) return
   if (!textures.has(c)) {
     const data = c.getContext('2d')?.getImageData(0,0,c.width,c.height)

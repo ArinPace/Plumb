@@ -82,7 +82,7 @@ export function findPatch(raws, analyses, kind) {
 }
 
 export function samplePatch({ index, size, project }, image, kind) {
-  const n = 256, canvas = document.createElement('canvas')
+  const n = 768, canvas = document.createElement('canvas')
   canvas.width = canvas.height = n
   const ctx = canvas.getContext('2d', { willReadFrequently:true })
   const patch = ctx.createImageData(n,n)
@@ -101,8 +101,15 @@ export function samplePatch({ index, size, project }, image, kind) {
     patch.data[o+3] = 255
   }
   ctx.putImageData(patch,0,0)
-  ctx.filter = 'blur(14px)'
-  ctx.drawImage(canvas,0,0)
+  ctx.filter = 'blur(42px)'
+  // Pad the blur so transparent canvas edges do not brighten tile seams.
+  const padded = document.createElement('canvas')
+  padded.width = padded.height = n+256
+  const pad = padded.getContext('2d')
+  pad.fillStyle = 'rgb(' + average.join(',') + ')'
+  pad.fillRect(0,0,n+256,n+256)
+  pad.drawImage(canvas,128,128)
+  ctx.drawImage(padded,-128,-128)
   const blurred = ctx.getImageData(0,0,n,n).data
   const color = patch.data, rough = new Uint8ClampedArray(color.length)
   const floor = kind === 'floor'

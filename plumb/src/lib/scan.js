@@ -1116,7 +1116,7 @@ export function calibrateScan(shots, raws, camHeight, { fov: knownFov = null } =
 // image: columns are meters along the wall (aligned shot frame, camera at x = 0), rows meters above
 // the floor. Wall-mounted things are measured here, square and to scale, instead of in perspective.
 export const ORTHO_RES = 0.02
-export function wallOrtho(shot, raw, a, camHeight) {
+export function wallOrtho(shot, raw, a, camHeight, res = ORTHO_RES) {
   if (!a || !a.ok || !a.front || !raw.big) return null
   const aspect = shot.w / shot.h
   const cam = camera({ fov: a.fov, tilt: a.tilt, h: camHeight }, aspect)
@@ -1124,7 +1124,7 @@ export function wallOrtho(shot, raw, a, camHeight) {
   const Zw = -a.front
   const H = Math.min(3.4, (a.ceiling || 2.8) + 0.1)
   const X0 = -6, X1 = 6
-  const cols = Math.round((X1 - X0) / ORTHO_RES), rows = Math.round(H / ORTHO_RES)
+  const cols = Math.round((X1 - X0) / res), rows = Math.round(H / res)
   const gray = new Float32Array(cols * rows).fill(NaN)
   const rgb = new Uint8ClampedArray(cols * rows * 3)
   const lab = new Array(cols * rows).fill(null)
@@ -1133,9 +1133,9 @@ export function wallOrtho(shot, raw, a, camHeight) {
   const groups = seg.labels
   let minC = cols, maxC = -1
   for (let j = 0; j < rows; j++) {
-    const Y = (j + 0.5) * ORTHO_RES // height
+    const Y = (j + 0.5) * res // height
     for (let i = 0; i < cols; i++) {
-      const X = X0 + (i + 0.5) * ORTHO_RES
+      const X = X0 + (i + 0.5) * res
       // aligned -> camera frame (undo the yaw alignment), then undo tilt.
       const xs = X * c - Zw * s, zs = X * s + Zw * c
       const yr = Y - camHeight
@@ -1155,7 +1155,7 @@ export function wallOrtho(shot, raw, a, camHeight) {
       if (i > maxC) maxC = i
     }
   }
-  return { cols, rows, X0, res: ORTHO_RES, H, gray, rgb, lab, minC, maxC, front: a.front, camH: camHeight }
+  return { cols, rows, X0, res, H, gray, rgb, lab, minC, maxC, front: a.front, camH: camHeight }
 }
 
 // ---------- measuring a wall on its orthophoto ----------

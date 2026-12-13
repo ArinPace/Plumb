@@ -1,6 +1,7 @@
 // The scanned room as an architect's study model: a box with real openings, and simple
 // polygon stand-ins for what is already in it. Optional scan-derived surface maps.
-import { installStudy } from './study.js'
+import { viewKey } from './scanFinishes.js'
+import { cushionGeometry, installStudy } from './study.js'
 import * as THREE from 'three'
 import { mix } from './color.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -42,6 +43,7 @@ function glassUnit(w, h, z) {
   const pane = new THREE.Mesh(geo, GLASS())
   pane.renderOrder = 3
   pane.userData.noAO = true
+  pane.material.castShadow = false
   pane.castShadow = false
   g.add(pane, paneMask(geo))
   const sp = mat('#5b5f61', { roughness: 0.5, metalness: 0.4 })
@@ -124,7 +126,7 @@ function finish(sample, floor) {
   })
 }
 
-function buildWall(room, name, items, paint) {
+function buildWall(room, name, items, paint, views) {
   const W = WALLS[name](room)
   const H = room.height
   const g = new THREE.Group()
@@ -149,7 +151,7 @@ function buildWall(room, name, items, paint) {
       for (let i = 0; i < uv.count; i++)
         uv.setXY(i, position.getX(i) + m.position.x, position.getY(i) + m.position.y)
     }
-    m.castShadow = false // keep the inside of the model evenly lit
+    m.castShadow = !guessed && items.some(it => it.kind === 'window' || it.kind === 'glazing')
     g.add(m)
   }
   let u = 0
@@ -221,6 +223,18 @@ function buildWall(room, name, items, paint) {
     if (piece) {
       const m = piece(u1 - u0, it.v1 - it.v0, it, room, (u) => toLocal(u) - (u0 + u1) / 2)
       m.position.set((u0 + u1) / 2, it.v0, 0)
+      const view = views?.[viewKey(it)]
+      if (view) {
+        const map = new THREE.CanvasTexture(view.canvas)
+        map.colorSpace = THREE.SRGBColorSpace
+        const plate = new THREE.Mesh(new THREE.PlaneGeometry(u1-u0,it.v1-it.v0),
+          new THREE.MeshStandardMaterial({color:0x000000,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.88}))
+        plate.material.castShadow=false
+        plate.position.set(0,(it.v1-it.v0)/2,-T-.004)
+        plate.userData.noPick=true
+        plate.userData.dispose=()=>{map.dispose();plate.material.dispose()}
+        m.add(plate)
+      }
       m.userData.item = it
       g.add(m)
     }
@@ -427,12 +441,21 @@ const WALL_ITEM = {
     return g
   },
   curtain(w, h, it) {
-    // Pleats: alternating shallow boxes.
-    const g = new THREE.Group()
-    const m = mat(it.color)
-    const m2 = mat(darker(it.color, 0.1))
-    const n = Math.max(3, Math.round(w / 0.12))
-    for (let i = 0; i < n; i++) g.add(box(w / n + 0.01, h, 0.05, i % 2 ? m2 : m, -w / 2 + (w * (i + 0.5)) / n, h / 2, 0.06 + (i % 2) * 0.03))
+    const g=new THREE.Group()
+    const folds=Math.max(3,Math.round(w/.145))
+    const geo=new THREE.PlaneGeometry(w,h,folds*12,24)
+    const {position,uv}=geo.attributes
+    for(let i=0;i<position.count;i++){
+      const u=uv.getX(i), v=uv.getY(i)
+      const angle=u*folds*2*Math.PI+.36*Math.sin(8*u+3*v)*(1-v)
+      const depth=.043*Math.cos(angle)+.008*Math.sin(2*angle)
+      position.setXYZ(i,position.getX(i)*(1-.06*v),h*v+.009*Math.sin(13*u)*(1-v),.072+depth)
+      uv.setXY(i,u*w*3,v*h*3)
+    }
+    geo.computeVertexNormals()
+    const cloth=new THREE.Mesh(geo,mat(it.color,{side:THREE.DoubleSide,flatShading:false}))
+    cloth.castShadow=cloth.receiveShadow=true
+    g.add(cloth)
     g.add(cyl(0.012, 0.012, w + 0.2, mat('#6F6A63', { metalness: 0.4 }), 0, h + 0.03, 0.08).rotateZ(Math.PI / 2))
     return g
   },
@@ -443,13 +466,31 @@ const WALL_ITEM = {
 const FLOOR_ITEM = {
   sofa(o, c) {
     const g = new THREE.Group()
-    const m = mat(c), m2 = mat(darker(c, 0.08))
-    const arm = Math.min(0.18, o.w * 0.1)
-    g.add(box(o.w, 0.2, o.d, m2, 0, 0.16, 0))
-    g.add(box(o.w - arm * 2, 0.16, o.d - 0.22, m, 0, 0.34, 0.08))
-    g.add(box(o.w, o.h - 0.06, 0.22, m, 0, (o.h - 0.06) / 2 + 0.06, -o.d / 2 + 0.11))
-    g.add(box(arm, 0.58, o.d, m, -o.w / 2 + arm / 2, 0.35, 0))
-    g.add(box(arm, 0.58, o.d, m, o.w / 2 - arm / 2, 0.35, 0))
+    const m = mat(c), trim = mat(darker(c,.13))
+    const {w,h,d}=o, arm=Math.min(.16,w*.12), depth=d*.73
+    const count=Math.max(1, Math.round((w-2*arm)/.69)), width=(w-2*arm)/count
+    g.add(rbox(w,.24*h,d,trim,0,.19*h,0,.035))
+    for(const side of [-1,1]){
+      g.add(rbox(arm,h*.61,d,m,side*(w-arm)/2,h*.39,0,.047))
+      for(const z of [-1,1]) g.add(cyl(.035,.028,h*.08,mat('#49382b'),side*w*.41,h*.04,z*d*.41,20))
+    }
+    g.add(rbox(w-arm*2,h*.72,d*.14,trim,0,h*.54,-d*.43,.04))
+    for(let i=0;i<count;i++){
+      const x=(i+.5-count/2)*width
+      for(const back of [false,true]){
+        const pad=new THREE.Mesh(cushionGeometry(width*.99,h*(back?.54:.19),back?d*.23:depth,back,.31),m)
+        pad.position.set(x,h*(back?.73:.405),d*(back?-.245:.126))
+        if(back) pad.rotation.x=-.105
+        pad.castShadow=pad.receiveShadow=true
+        g.add(pad)
+      }
+      const points=Array.from({length:48},(_,k)=>{
+        const curve=t=>Math.sign(t)*Math.abs(t)**.31
+        return new THREE.Vector3(x+width*.495*curve(Math.cos(k*Math.PI/24)),h*.405,
+          d*.126+depth*.5*curve(Math.sin(k*Math.PI/24)))
+      })
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points,true),72,.003,6,true),trim))
+    }
     return g
   },
   armchair(o, c) {
@@ -459,82 +500,99 @@ const FLOOR_ITEM = {
     const g = new THREE.Group()
     const m = mat(c), leg = mat(darker(c, 0.3))
     const s = Math.min(o.w, 0.5)
-    g.add(box(s, 0.05, s, m, 0, 0.45, 0))
-    g.add(box(s, o.h - 0.47, 0.04, m, 0, 0.47 + (o.h - 0.47) / 2, -s / 2 + 0.02))
-    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(box(0.035, 0.43, 0.035, leg, (x * (s - 0.05)) / 2, 0.215, (z * (s - 0.05)) / 2))
+    g.add(rbox(s, 0.07, s, m, 0, 0.45, 0,.03))
+    g.add(rbox(s, o.h - 0.47, 0.04, m, 0, 0.47 + (o.h - 0.47) / 2, -s / 2 + 0.02))
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(rbox(0.035, 0.43, 0.035, leg, (x * (s - 0.05)) / 2, 0.215, (z * (s - 0.05)) / 2))
     return g
   },
   pouf(o, c) {
     const g = new THREE.Group()
-    g.add(cyl(o.w / 2, o.w / 2, o.h, mat(c), 0, o.h / 2, 0, 12))
+    g.add(cyl(o.w / 2, o.w / 2, o.h, mat(c), 0, o.h / 2, 0, 48))
     return g
   },
   bed(o, c) {
     const g = new THREE.Group()
     const frame = mat(darker(c, 0.15)), sheet = mat(lighter(c, 0.45)), pillow = mat('#F3F1EC')
-    g.add(box(o.w, 0.3, o.d, frame, 0, 0.15, 0))
-    g.add(box(o.w - 0.06, 0.2, o.d - 0.08, sheet, 0, 0.4, 0.02))
-    g.add(box(o.w, Math.max(o.h, 0.8), 0.07, frame, 0, Math.max(o.h, 0.8) / 2, -o.d / 2 + 0.035))
+    g.add(rbox(o.w, 0.3, o.d, frame, 0, 0.15, 0))
+    g.add(rbox(o.w - 0.06, 0.2, o.d - 0.08, sheet, 0, 0.4, 0.02))
+    g.add(rbox(o.w, Math.max(o.h, 0.8), 0.07, frame, 0, Math.max(o.h, 0.8) / 2, -o.d / 2 + 0.035))
     const pw = o.w > 1.3 ? (o.w - 0.2) / 2 : o.w - 0.2
-    for (let i = 0; i < (o.w > 1.3 ? 2 : 1); i++) g.add(box(pw - 0.06, 0.1, 0.36, pillow, o.w > 1.3 ? (i ? 1 : -1) * (pw / 2 + 0.03) : 0, 0.55, -o.d / 2 + 0.3))
-    g.add(box(o.w - 0.04, 0.05, o.d * 0.45, mat(c), 0, 0.52, o.d * 0.25))
+    for (let i = 0; i < (o.w > 1.3 ? 2 : 1); i++) g.add(rbox(pw - 0.06, 0.1, 0.36, pillow, o.w > 1.3 ? (i ? 1 : -1) * (pw / 2 + 0.03) : 0, 0.55, -o.d / 2 + 0.3,.047))
+    g.add(rbox(o.w - 0.04, 0.05, o.d * 0.45, mat(c), 0, 0.52, o.d * 0.25))
     return g
   },
   table(o, c) {
     const g = new THREE.Group()
     const m = mat(c), leg = mat(darker(c, 0.2))
-    g.add(box(o.w, 0.04, o.d, m, 0, o.h - 0.02, 0))
-    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(box(0.05, o.h - 0.04, 0.05, leg, x * (o.w / 2 - 0.06), (o.h - 0.04) / 2, z * (o.d / 2 - 0.06)))
+    g.add(rbox(o.w, 0.04, o.d, m, 0, o.h - 0.02, 0))
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(rbox(0.05, o.h - 0.04, 0.05, leg, x * (o.w / 2 - 0.06), (o.h - 0.04) / 2, z * (o.d / 2 - 0.06)))
     return g
   },
   coffee(o, c) { return FLOOR_ITEM.table(o, c) },
   desk(o, c) { return FLOOR_ITEM.table(o, c) },
   counter(o, c) {
     const g = new THREE.Group()
-    g.add(box(o.w, o.h - 0.04, o.d - 0.03, mat(c), 0, (o.h - 0.04) / 2, 0.015))
-    g.add(box(o.w + 0.02, 0.04, o.d, mat(lighter(c, 0.35)), 0, o.h - 0.02, 0))
+    g.add(rbox(o.w, o.h - 0.04, o.d - 0.03, mat(c), 0, (o.h - 0.04) / 2, 0.015))
+    g.add(rbox(o.w + 0.02, 0.04, o.d, mat(lighter(c, 0.35)), 0, o.h - 0.02, 0))
     return g
   },
   storage(o, c) {
     const g = new THREE.Group()
     const m = mat(c), line = mat(darker(c, 0.25))
-    g.add(box(o.w, o.h - 0.06, o.d, m, 0, (o.h - 0.06) / 2 + 0.06, 0))
-    g.add(box(o.w - 0.04, 0.06, o.d - 0.04, line, 0, 0.03, 0))
+    g.add(rbox(o.w, o.h - 0.06, o.d, m, 0, (o.h - 0.06) / 2 + 0.06, 0))
+    g.add(rbox(o.w - 0.04, 0.06, o.d - 0.04, line, 0, 0.03, 0))
     const n = Math.max(1, Math.round(o.w / 0.5))
-    for (let i = 1; i < n; i++) g.add(box(0.01, o.h - 0.12, 0.004, line, -o.w / 2 + (o.w * i) / n, o.h / 2 + 0.03, o.d / 2 + 0.002))
+    for (let i = 1; i < n; i++) g.add(rbox(0.01, o.h - 0.12, 0.004, line, -o.w / 2 + (o.w * i) / n, o.h / 2 + 0.03, o.d / 2 + 0.002))
     return g
   },
   shelf(o, c) {
     const g = new THREE.Group()
     const m = mat(c)
     const t = 0.025
-    g.add(box(t, o.h, o.d, m, -o.w / 2 + t / 2, o.h / 2, 0))
-    g.add(box(t, o.h, o.d, m, o.w / 2 - t / 2, o.h / 2, 0))
-    g.add(box(o.w, o.h, 0.012, mat(darker(c, 0.08)), 0, o.h / 2, -o.d / 2 + 0.006))
+    g.add(rbox(t, o.h, o.d, m, -o.w / 2 + t / 2, o.h / 2, 0))
+    g.add(rbox(t, o.h, o.d, m, o.w / 2 - t / 2, o.h / 2, 0))
+    g.add(rbox(o.w, o.h, 0.012, mat(darker(c, 0.08)), 0, o.h / 2, -o.d / 2 + 0.006))
     const n = Math.max(2, Math.round(o.h / 0.36))
-    // Boards only: what sits on them doesn't matter for fit.
-    for (let i = 0; i <= n; i++) g.add(box(o.w - t * 2, t, o.d, m, 0, (o.h - t) * (i / n) + t / 2, 0))
+
+    for (let i = 0; i <= n; i++) g.add(rbox(o.w - t * 2, t, o.d, m, 0, (o.h - t) * (i / n) + t / 2, 0))
     return g
   },
   plant(o) {
     const g = new THREE.Group()
     const pot = Math.min(0.32, o.w * 0.6)
     g.add(cyl(pot / 2, pot * 0.38, pot * 0.9, mat('#D8D2C7'), 0, pot * 0.45, 0, 10))
-    const leaves = mat('#7C9070')
-    const r = Math.max(0.18, o.w / 2)
-    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), leaves)
-    crown.position.set(0, Math.max(o.h - r, pot + r * 0.7), 0)
-    crown.scale.set(1, Math.max(1, (o.h - pot) / (2 * r)) * 0.9, 1)
-    crown.castShadow = true
-    g.add(crown)
+    const soil=pot*.9
+    g.add(cyl(pot*.46,pot*.46,.013,mat('#45352b'),0,soil,0,32))
+    const height=Math.max(.12,o.h-soil)
+    const stem=mat('#5e653b',{flatShading:false})
+    g.add(cyl(.004,.012,height,stem,0,soil+height/2,0,12))
+    for(let i=0;i<32;i++){
+      const f=i/32, angle=i*2.39996
+      const length=Math.min(o.w,o.d)*(.33+.14*Math.sin(i*3.8))*(1-.5*f*f)
+      const geo=new THREE.PlaneGeometry(1,1,6,12)
+      const {position,uv}=geo.attributes
+      for(let j=0;j<position.count;j++){
+        const t=uv.getY(j), side=uv.getX(j)-.5
+        const x=length*.42*side*Math.sin(Math.PI*t)**.7
+        const y=length*(.65*t-.78*t*t+.42*f*t)+Math.abs(x)*.31
+        position.setXYZ(j,x,y,length*t)
+      }
+      geo.computeVertexNormals()
+      const leaf=new THREE.Mesh(geo,mat(['#526438','#607c45','#829358'][i%3],
+        {side:THREE.DoubleSide,roughness:.57,flatShading:false}))
+      leaf.position.y=soil+height*(.23+.72*f)
+      leaf.rotation.y=angle
+      leaf.castShadow=leaf.receiveShadow=true
+      g.add(leaf)
+    }
     return g
   },
   lamp(o) {
     const g = new THREE.Group()
-    const metal = mat('#55524D', { metalness: 0.4, roughness: 0.5 })
-    g.add(cyl(0.13, 0.15, 0.03, metal, 0, 0.015, 0, 12))
-    g.add(cyl(0.012, 0.012, o.h - 0.3, metal, 0, (o.h - 0.3) / 2, 0, 6))
-    g.add(cyl(0.12, 0.2, 0.3, mat('#F1ECE1', { emissive: '#3a3020' }), 0, o.h - 0.15, 0, 12))
+    const metal = mat('#55524D', { metalness: .76, roughness: .34, flatShading:false })
+    g.add(cyl(0.13, 0.15, 0.03, metal, 0, 0.015, 0, 48))
+    g.add(cyl(0.012, 0.012, o.h - 0.3, metal, 0, (o.h - 0.3) / 2, 0, 24))
+    g.add(cyl(0.12, 0.2, 0.3, mat('#F1ECE1', { emissive: '#3a3020' }), 0, o.h - 0.15, 0, 48))
     return g
   },
   appliance(o, c) {
@@ -619,6 +677,11 @@ function texturedFloor(room, material, crosswise) {
   const slab = box(W + 2*T, .12, D + 2*T, mat(darker(room.wallColor, .3)), x, -.062, z)
   slab.castShadow = false
   g.add(slab)
+  if (room.floorWood) {
+    const backing=box(W,.001,D,mat(darker(room.floorColor,.44)),x,-.001, z)
+    backing.castShadow=false
+    g.add(backing)
+  }
   const span = crosswise ? D : W, length = crosswise ? W : D
   const boards = room.floorWood ? Math.max(1, Math.round(span / .15)) : 1
   const width = span / boards
@@ -627,17 +690,26 @@ function texturedFloor(room, material, crosswise) {
   if (crosswise) deck.rotation.y = Math.PI / 2
   g.add(deck)
   for (let j=0; j<boards; j++) {
-    const geo = new THREE.PlaneGeometry(width - (boards > 1 ? .001 : 0), length)
-    const { uv, position } = geo.attributes
-    for (let i=0; i<uv.count; i++) {
-      uv.setXY(i, position.getX(i) + j*.371, position.getY(i) + j*.717)
+    // Stagger plank ends and shift each UV origin to avoid repeated knots.
+    let start=0, segment=0
+    while(start<length){
+      const next=boards===1 ? length : start+(segment===0 ? .48+(j*.73)%1.53 : 1.95)
+      const end=length-next<.22 ? length : next
+      const gap=boards===1 ? 0 : .0013
+      const geo=new THREE.PlaneGeometry(width-gap,end-start-gap)
+      const {uv,position}=geo.attributes
+      for(let i=0;i<uv.count;i++){
+        uv.setXY(i,position.getX(i)+j*.371+segment*.147,position.getY(i)+j*.717+segment*.363)
+      }
+      const board=new THREE.Mesh(geo,material)
+      board.rotation.x=-Math.PI/2
+      board.position.set(width*(j+.5)-span/2,0,(start+end-length)/2)
+      board.receiveShadow=true
+      board.userData.floor=true
+      deck.add(board)
+      start=end
+      segment++
     }
-    const board = new THREE.Mesh(geo, material)
-    board.rotation.x = -Math.PI/2
-    board.position.set(width*(j+.5) - span/2, 0, 0)
-    board.receiveShadow = true
-    board.userData.floor = true
-    deck.add(board)
   }
   return g
 }
@@ -661,17 +733,62 @@ export function buildRoom(room, surfaces = null, study = null) {
   }
   const walls = []
   for (const name of ['front', 'right', 'back', 'left']) {
-    const w = buildWall(room, name, room.wallItems.filter((i) => i.wall === name), paint)
+    const w = buildWall(room, name, room.wallItems.filter((i) => i.wall === name), paint, surfaces?.views)
     walls.push(w)
     g.add(w)
   }
   const furniture = new THREE.Group()
+  const fabrics = new Map(), finishes = new Map()
+  function detailFurniture(object, kind) {
+    const textile=['sofa','armchair','pouf','rug','bed','chair','curtain'].includes(kind)
+    const name=['sofa','armchair','pouf'].includes(kind) && surfaces?.swatches?.suede ? 'suede' : textile ? 'weave' : 'veneer'
+    const swatch=surfaces?.swatches?.[name]
+    if(!swatch || !(textile || ['storage','table','desk','coffee','counter','shelf'].includes(kind))) return
+    if(!fabrics.has(name)){
+      const map=new THREE.CanvasTexture(swatch)
+      map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping
+      map.anisotropy=8
+      map.colorSpace=THREE.SRGBColorSpace
+      fabrics.set(name,map)
+    }
+    object.traverse(mesh=>{
+      if(!mesh.isMesh || mesh.material.metalness || mesh.geometry.type==='TubeGeometry') return
+      const key=name+mesh.material.uuid
+      if(!finishes.has(key)){
+        const m=mesh.material.clone()
+        m.map=m.bumpMap=fabrics.get(name)
+        m.bumpScale=textile?.0012:.0006
+        m.flatShading=false
+        m.roughness=textile?.86:.43
+        m.color.multiplyScalar(1.18)
+        finishes.set(key,m)
+      }
+      mesh.material=finishes.get(key)
+      if(kind==='curtain') return
+      const {position,normal,uv}=mesh.geometry.attributes
+      const scale=textile ? 5 : 2.6
+      for(let i=0;i<uv.count;i++){
+        const x=Math.abs(normal.getX(i)),y=Math.abs(normal.getY(i)),z=Math.abs(normal.getZ(i))
+        uv.setXY(i,scale*(x>y && x>z ? position.getZ(i):position.getX(i)),
+          scale*(y>x && y>z ? position.getZ(i):position.getY(i)))
+      }
+    })
+  }
+  for(const w of walls) for(const child of w.children){
+    if(child.userData.item?.kind==='curtain') detailFurniture(child,'curtain')
+  }
+  furniture.userData.dispose=()=>{
+    fabrics.forEach(m=>m.dispose())
+    finishes.forEach(m=>m.dispose())
+  }
+  if(!study) g.userData.scanFurniture=furniture
   for (const o of room.items) {
     const make = FLOOR_ITEM[o.kind]
     if (!make) continue
     const m = make(o, o.color || '#BDB6AA')
     m.position.set(o.x, 0, o.z)
     m.rotation.y = o.rot || 0
+    detailFurniture(m,o.kind)
     m.userData.existing = o
     furniture.add(m)
   }

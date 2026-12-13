@@ -191,8 +191,8 @@ export function Concepts({ results, index, choose, revise, busy, brief, useSaved
             ))}
           </div>
           <p className="muted small">
-            {current?.description} {current?.lines.length} pieces. Selecting a design replaces the current
-            list.
+            {current ? <>{current.description} {current.lines.length} pieces. Selecting a design replaces the current list.</>
+              : 'Select a design to furnish your room. You can return to the original layout at any time.'}
           </p>
         </>
       ) : (
@@ -201,7 +201,7 @@ export function Concepts({ results, index, choose, revise, busy, brief, useSaved
           pieces.
         </p>
       )}
-      {results.live && (!current || current.missing?.length > 0) && <button className="btn" onClick={useSaved}>Try saved prices for this brief</button>}
+      {results.live && (!results.designs?.length || current?.missing?.length > 0) && <button className="btn" onClick={useSaved}>Try saved prices for this brief</button>}
       <form
         className="edit-row"
         onSubmit={async (e) => {

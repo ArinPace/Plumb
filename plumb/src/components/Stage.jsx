@@ -333,7 +333,7 @@ const Viewport = forwardRef(function Viewport(
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.0
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.setClearColor(0x000000, 0)
 
     const scene = new THREE.Scene()
@@ -844,7 +844,7 @@ const Viewport = forwardRef(function Viewport(
         st.invalidate()
       }
     }
-  }, [comparing, room, view])
+  }, [comparing, room, view, surfaces, study])
 
   const applyView = () => {
     const st = t.current
@@ -1056,6 +1056,7 @@ const Viewport = forwardRef(function Viewport(
 
   // ---- API for the app ----
   useImperativeHandle(ref, () => ({
+    renderState: () => t.current,
     furnitureRoots: () => Array.from(t.current.models?.values() || [], ({group}) => {
       group.updateWorldMatrix(true, true)
       return group

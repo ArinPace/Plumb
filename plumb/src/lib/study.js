@@ -5,6 +5,32 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 const sides=[-1,1],pi=Math.PI
 const v=(...a)=>new T.Vector3(...a)
 const signed=(x,p)=>Math.sign(x)*Math.pow(Math.abs(x),p)
+export function cushionGeometry(w,h,d,tuft=false,p=.35){
+    // Sample each side separately so flat faces get as much resolution
+    // as the curved transitions. Project a lattice onto an Lp sphere.
+    const geo=new T.BoxGeometry(2,2,2,tuft?52:25,tuft?24:12,12)
+    const pos=geo.attributes.position,norm=geo.attributes.normal
+    const exponent=2/p, pow=a=>Math.abs(a)**exponent
+    for(let i=0;i<pos.count;i++){
+      const a=pos.getX(i),b=pos.getY(i),c=pos.getZ(i)
+      const k=(pow(a)+pow(b)+pow(c))**(-1/exponent)
+      const X=w*.5*k*a,Y=h*.5*k*b
+      let Z=d*.5*k*c
+      let nx=signed(a,exponent-1)/w,ny=signed(b,exponent-1)/h,nz=signed(c,exponent-1)/d
+      if(tuft){
+        const dx=Math.abs(X)-w*.195, falloff=.0023
+        const dip=.027*Math.exp(-(dx*dx+Y*Y)/falloff)
+        Z-=Math.sign(c)*dip
+        nx-=Math.abs(nz)*2*dx*Math.sign(X)*dip/falloff
+        ny-=Math.abs(nz)*2*Y*dip/falloff
+      }
+      const l=Math.hypot(nx,ny,nz)
+      norm.setXYZ(i,nx/l,ny/l,nz/l)
+      pos.setXYZ(i,X,Y,Z)
+    }
+    return geo
+}
+
 export function installStudy(root,room,walls,photos){
   const cache=new Map(), tex=new Map(), resources=[]
   function material(key,hex,r=.58,metal=0){
@@ -67,28 +93,7 @@ export function installStudy(root,room,walls,photos){
 
   // The back cushion is a superellipsoid with two stitched depressions on both faces.
   function pad(g,m,x,y,z,w,h,d,tuft=false,p=.35){
-    // Sample each side separately so flat faces get as much resolution
-    // as the curved transitions. Project a lattice onto an Lp sphere.
-    const geo=new T.BoxGeometry(2,2,2,tuft?52:25,tuft?24:12,12)
-    const pos=geo.attributes.position,norm=geo.attributes.normal
-    const exponent=2/p, pow=a=>Math.abs(a)**exponent
-    for(let i=0;i<pos.count;i++){
-      const a=pos.getX(i),b=pos.getY(i),c=pos.getZ(i)
-      const k=(pow(a)+pow(b)+pow(c))**(-1/exponent)
-      const X=w*.5*k*a,Y=h*.5*k*b
-      let Z=d*.5*k*c
-      let nx=signed(a,exponent-1)/w,ny=signed(b,exponent-1)/h,nz=signed(c,exponent-1)/d
-      if(tuft){
-        const dx=Math.abs(X)-w*.195, falloff=.0023
-        const dip=.027*Math.exp(-(dx*dx+Y*Y)/falloff)
-        Z-=Math.sign(c)*dip
-        nx-=Math.abs(nz)*2*dx*Math.sign(X)*dip/falloff
-        ny-=Math.abs(nz)*2*Y*dip/falloff
-      }
-      const l=Math.hypot(nx,ny,nz)
-      norm.setXYZ(i,nx/l,ny/l,nz/l)
-      pos.setXYZ(i,X,Y,Z)
-    }
+    const geo=cushionGeometry(w,h,d,tuft,p)
     return mesh(g,geo,m,x,y,z)
   }
   function piping(g,m,x,y,z,w,h,p=.35,flat=false){

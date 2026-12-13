@@ -10,6 +10,7 @@ function snapshot(room, samples, direction, study, lines, furniture) {
   const parts = [], maps = {}, walls = []
   const cx = (room.x0+room.x1)/2, cz = (room.z0+room.z1)/2
   for (const [kind,s] of Object.entries(samples)) {
+    if (!s.color) continue
     let rgba = s.color
     if (s.n !== 256) {
       const original = document.createElement('canvas')
@@ -89,6 +90,7 @@ export default function Ultra({room,samples,stage,lines,onMaps,study}) {
         if(!applied && ['Tracing light on GPU','Ready'].includes(step)){
           const next={}
           for(const [name,s] of Object.entries(samples)){
+            if (!s.color) continue
             const [color,rough,normal]=await Promise.all(['color','rough','normal'].map(t=>pixels(url+name+'-'+t+'.png')))
             next[name]={...s,n:Math.sqrt(color.length/4),color,rough,normal}
           }
@@ -103,7 +105,7 @@ export default function Ultra({room,samples,stage,lines,onMaps,study}) {
   if(!online)return null
   return <>
     <button className="tool on" disabled={busy || !Object.keys(samples).length} onClick={render}
-      title="Render the scanned scene from this orbit angle on the local GPU">Ultra render</button>
+      title="Render the scanned scene from this orbit angle on the local GPU">Cycles render</button>
     {status && <span role="status" className="muted">{status}</span>}
     {result && <button className="tool" onClick={()=>setOpen(true)}>Last render</button>}
     {open && <div className="ultra-overlay" role="dialog" aria-label="Ultra preview" onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}}>
