@@ -17,4 +17,8 @@ test('Netlify Server authenticates with its request-local cookie and site URL wh
     const user=await requireUser(new Request('https://plumb-0zde.netlify.app/api/member/status'))
     assert.equal(user.email,'private@example.test')
   })
+  await storage.run({context:{site:{url:'https://plumb-0zde.netlify.app'},cookies:{get:()=>null}}},async()=>{
+    const user=await requireUser(new Request('https://plumb-0zde.netlify.app/api/member/status',{headers:{Authorization:'Bearer eyJ.test.signature'}}))
+    assert.equal(user.email,'private@example.test')
+  })
 })

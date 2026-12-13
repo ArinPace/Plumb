@@ -103,7 +103,8 @@ function context(request) {
     configured: !!mode,
     identityCookie:
       mode === 'identity'
-        ? (request.headers.get('cookie') || '').match(/(?:^|;\s*)nf_jwt=([^;]+)/)?.[1] ||
+        ? request.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1] ||
+          (request.headers.get('cookie') || '').match(/(?:^|;\s*)nf_jwt=([^;]+)/)?.[1] ||
           netlifyContext()?.cookies?.get('nf_jwt')
         : null,
     local,

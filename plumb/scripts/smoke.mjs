@@ -63,7 +63,6 @@ async function signedInspiration(context) {
   if (await page.getByRole('button', { name: 'New room', exact: true }).isVisible()) {
     await click('New room')
     await click('Clear')
-    await click('Explore with saved prices')
   }
   await page.getByRole('radio', { name: 'Bedroom' }).click()
   await click('Continue')

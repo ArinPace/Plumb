@@ -5,9 +5,17 @@ import { rank } from './suggest.js'
 export const savedStores = new Set(collection.map(p => p.store))
 
 export async function api(path, body, signal) {
+  const headers = body ? { 'Content-Type': 'application/json' } : {}
+  // Netlify Server may receive Identity sessions differently from Functions.
+  // Send the shopper's refreshed token explicitly; the backend verifies it.
+  if (location.protocol === 'https:' && localStorage.getItem('gotrue.user')) {
+    const { getUser } = await import('@netlify/identity')
+    const user = await getUser()
+    if (user) headers.Authorization = 'Bearer ' + await user.jwt()
+  }
   const r = await fetch('/api/' + path, {
     method: body ? 'POST' : 'GET',
-    headers: body ? { 'Content-Type': 'application/json' } : {},
+    headers,
     body: body ? JSON.stringify(body) : undefined,
     signal,
     cache: 'no-store',

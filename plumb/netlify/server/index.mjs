@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { handle } from '../../server/api.mjs'
+// Server does not provide the legacy Function environment on every runtime.
+// This entry point belongs exclusively to the existing production site.
+process.env.NETLIFY ??= 'true'
+process.env.URL ??= 'https://plumb-0zde.netlify.app'
 const instance = randomUUID()
 const startedAt = new Date().toISOString()
 let requests = 0
