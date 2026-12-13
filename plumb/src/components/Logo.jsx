@@ -7,7 +7,7 @@ export function Mark({ size = 28 }) {
 export default function Logo() {
   return (
     <span className="logo" aria-label="room.io" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 128, height: 30, overflow: 'hidden', flex: '0 0 128px' }}>
-      <img src="/plumb-loading-wordmark.png" alt="room.io" style={{ width: 220, height: 220, objectFit: 'cover', flex: '0 0 auto' }} />
+      <img src="/plumb-wordmark.png" alt="room.io" style={{ width: 220, height: 220, objectFit: 'cover', flex: '0 0 auto' }} />
     </span>
   )
 }
