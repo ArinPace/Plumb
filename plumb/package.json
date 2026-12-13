@@ -7,8 +7,7 @@
     "build": "vite build && node scripts/strip-dup-wasm.js",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
-    "smoke": "node scripts/smoke.mjs",
-    "bilt:connect": "node scripts/bilt-connect.mjs"
+    "smoke": "node scripts/smoke.mjs"
   },
   "author": "",
   "license": "ISC",
@@ -20,7 +19,6 @@
     "@netlify/blobs": "^11.1.13",
     "@netlify/functions": "^7.0.0",
     "@netlify/identity": "^2.0.1",
-    "@netlify/server": "^0.2.1",
     "heic-to": "^1.6.7",
     "lucide-react": "^1.91.0",
     "playwright-core": "^1.66.0",

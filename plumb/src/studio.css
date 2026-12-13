@@ -753,7 +753,3 @@
 .confirmation-orders .row span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .confirmation-orders .row span:last-child { white-space: nowrap; }
 @media(max-width:540px) { .confirmation-card { margin: 16px auto; padding: 22px; } .confirmation-page .topbar .link-btn { font-size: 12px; } }
-
-.bilt-member { border: 1px solid var(--rule); padding: 18px; border-radius: 12px; display: grid; gap: 12px; }
-.bilt-member small { font-size: 11px; line-height: 1.5; }
-.bilt-member code { font-size: 11px; overflow-wrap: anywhere; }

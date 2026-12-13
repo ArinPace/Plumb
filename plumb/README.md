@@ -103,37 +103,3 @@ Public Pinterest board links are read through String. Only readable public pins 
 After the simulated Bilt purchase, Done opens `#order-confirmation` with the retailer breakdown, estimated total and illustrative points. This is a preview receipt, not proof of payment or a retailer order. The receipt survives a tab refresh without resending email. A signed-in user can receive a plaintext confirmation through Resend when `RESEND_API_KEY` and a verified `PLUMB_EMAIL_FROM` are configured server-side. The recipient comes only from the authenticated account; the request cannot choose an email address. The endpoint rate limits requests and uses a user-scoped Resend idempotency key. Test card fields are never submitted or saved. Missing credentials and failed provider calls are shown honestly on the confirmation page.
 
 Run `CHROMIUM_PATH=/path/to/chromium node scripts/smoke-order-confirmation.mjs` against local Vite for the fixture account/email flow. It does not send an actual email.
-
-## Live Bilt and Netlify Server integration
-
-Node 24 is required for deployment. `netlify/server/index.mjs` handles inspiration,
-public floor plans, automatic furnishing, revisions and Bilt Member requests on
-Netlify Server. `/api/agent/status` reports its instance and request counter;
-responses include `X-Inlay-Runtime: netlify-server`. Account and retailer-cart
-functions remain Netlify Functions. The existing Linux Browser Use packaging stays
-in the build.
-
-Bilt hosted checkout now uses the real **staging** partner API. Configure
-`BILT_CHECKOUT_CLIENT_ID`, `BILT_CHECKOUT_CLIENT_SECRET` and a stable random
-`BILT_SESSION_SECRET` (32+ characters) in the Functions environment. The backend
-prices collection items itself and signs user-bound, expiring quotes for live
-products. Quantities survive checkout. Return redirects are checked against the
-provider's authenticated session-status API; a redirect alone never confirms
-payment. Furniture subtotal excludes retailer tax and delivery. Staging does not
-move real funds or place retailer orders. The webhook remains unavailable unless
-`BILT_CHECKOUT_WEBHOOK_PUBLIC_KEY` is separately supplied; authenticated status
-reconciliation works independently.
-
-The optional Member MCP connection uses `https://mcp.bilt.com/mcp` with the public
-`hackathon-connector` OAuth client. The supplied client only registers loopback
-callbacks. Run `npm run bilt:connect` locally, then select **Connect Bilt** in
-Review carts and sign in to your own Bilt account. PKCE, short-lived pairing and
-a same-account finish step bind consent to the signed-in Inlay account. Tokens
-stay encrypted in private Netlify Blobs. The application only invokes advertised
-read tools for points balance and offers. It does not book, transfer points,
-change cards or initiate production payments. Public deployment alone cannot
-replace the registered loopback companion; a permanent public callback requires
-Bilt to register an application OAuth client.
-
-The old illustrative Bilt checkout is no longer used by the checkout button.
-Real staging results do not manufacture earned points or email delivery.

@@ -60,10 +60,6 @@ async function signedInspiration(context) {
   })
   await page.goto(base)
   const click = name => page.getByRole('button', { name, exact: true }).first().click()
-  if (await page.getByRole('button', { name: 'New room', exact: true }).isVisible()) {
-    await click('New room')
-    await click('Clear')
-  }
   await page.getByRole('radio', { name: 'Bedroom' }).click()
   await click('Continue')
   if (await page.getByText('Choose furniture (optional)', { exact: true }).count()) await page.getByText('Choose furniture (optional)', { exact: true }).click()
@@ -94,10 +90,6 @@ async function signedRoom(browser) {
   const page = await context.newPage()
   const click = (name) => page.getByRole('button', { name, exact: true }).first().click()
   await page.goto(base)
-  if (await page.getByRole('button', { name: 'New room', exact: true }).isVisible()) {
-    await click('New room')
-    await click('Clear')
-  }
   await click('Sign in with email')
   const dialog = page.locator('dialog[open]')
   await page.getByLabel('Email address').fill('plumb-qa-' + Date.now() + '@example.test')
@@ -186,10 +178,6 @@ async function automaticRoom(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   const click = name => page.getByRole('button', { name, exact: true }).first().click()
   await page.goto(base)
-  if (await page.getByRole('button', { name: 'New room', exact: true }).isVisible()) {
-    await click('New room')
-    await click('Clear')
-  }
   await click('Explore with saved prices')
   await page.getByRole('radio', { name: 'Bedroom', exact: true }).click()
   await click('Continue')
@@ -271,10 +259,6 @@ async function run(software) {
       401,
     )
     await shot(page, 'welcome')
-    if (await page.getByRole('button', { name: 'New room', exact: true }).isVisible()) {
-      await click('New room')
-      await click('Clear')
-    }
     await click('Try a home office')
     await page.waitForSelector('.concept-grid button')
     assert.equal(await page.locator('.concept-grid button').count(), 3)
@@ -344,8 +328,8 @@ async function run(software) {
     assert.equal(await checkout.count(), 1)
     assert.equal(await page.getByText(/agent card|proposed pts|example sponsor|checkout limit/i).count(), 0)
     if (!features.hosted) {
-      assert.equal(await checkout.getByRole('button', { name: 'Checkout with Bilt' }).isEnabled(), false)
-      await checkout.getByText('Bilt staging is not configured', { exact: true }).waitFor()
+      assert.equal(await checkout.getByRole('button', { name: 'Checkout with Bilt' }).isEnabled(), true)
+      await checkout.getByText('No charge', { exact: true }).waitFor()
     }
     assert.equal(await direct.count(), 1)
     await shot(page, 'checkout')

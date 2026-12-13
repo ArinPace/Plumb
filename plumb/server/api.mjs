@@ -1,9 +1,7 @@
 import { pinterest, pinterestConfigured } from './pinterest.mjs'
 import { getStore } from '@netlify/blobs'
 import { biltConfigured, checkBiltConnection, biltWebhook } from './bilt.mjs'
-import { member, memberConfigured } from './member.mjs'
-import { quoteProduct } from './checkout-quotes.mjs'
-import { biltHostedConfigured, hostedSession, hostedStatus, hostedWebhook } from './hosted.mjs'
+import { biltHostedConfigured, hostedSession, hostedWebhook } from './hosted.mjs'
 import { account, requireUser, authMode } from './account.mjs'
 import { prepareCart } from './cart.mjs'
 import { inspiration } from './inspiration.mjs'
@@ -105,7 +103,7 @@ export async function handle(request) {
     if (path === 'bilt/webhook') return await biltWebhook(request)
     if (path === 'bilt/hosted-webhook') return await hostedWebhook(request)
     const origin = request.headers.get('origin')
-    const pinterestCallback = ['pinterest/callback', 'member/finish'].includes(path) && request.method === 'GET'
+    const pinterestCallback = path === 'pinterest/callback' && request.method === 'GET'
     if (!pinterestCallback && ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site'))
       return reply({ error: 'Open Inlay directly.' }, 403)
     if (path.startsWith('account/')) return await account(request)
@@ -119,24 +117,13 @@ export async function handle(request) {
         auth,
         bilt: !!auth && biltConfigured(),
         hosted: !!auth && biltHostedConfigured(),
-        member: !!auth && memberConfigured(),
-        biltEnvironment: 'staging',
         confirmationEmail: !!auth && confirmationEmailConfigured(),
       })
     }
     // Retailer 3D files are public and belong to no account.
     if (path === 'model')
       return request.method === 'GET' ? await model(request) : reply({ error: 'Send a GET.' }, 405)
-    if (path === 'member/complete') return await member(request, null)
     const user = await requireUser(request)
-    if (path.startsWith('member/')) {
-      await limit(user, 'member', 40)
-      return await member(request, user)
-    }
-    if (path === 'hosted/status' && request.method === 'GET') {
-      await limit(user, 'hosted-status', 60)
-      return reply(await hostedStatus(user, url.searchParams.get('attempt'), request.signal))
-    }
     if (path.startsWith('pinterest/')) {
       await limit(user, 'pinterest', 48)
       return await pinterest(request, user)
@@ -166,7 +153,7 @@ export async function handle(request) {
       // This web client cannot exchange the mobile kit's cst_ token. Never expose it.
       return reply(await checkBiltConnection(user, b, signal))
     }
-    if (path === 'hosted') return reply(await hostedSession(user, b, signal, { origin: url.origin }))
+    if (path === 'hosted') return reply(await hostedSession(user, b, signal))
     if (path === 'cart') {
       ensure(
         b.lines?.length && Array.isArray(b.lines) && b.lines.every((l) => l.product && !l.product.sample),
@@ -203,9 +190,7 @@ export async function handle(request) {
       return reply(await revise(b, signal))
     }
     const { searchFurniture } = await import('./catalog.mjs')
-    const result = await searchFurniture(b.brief, { signal })
-    result.listings = result.listings.map(product => quoteProduct(product, user))
-    return reply(result)
+    return reply(await searchFurniture(b.brief, { signal }))
   } catch (e) {
     if (e instanceof Response) return e
     if (e instanceof SyntaxError) return reply({ error: 'Invalid request data.' }, 400)

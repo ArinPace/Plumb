@@ -3,10 +3,6 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { getStore } from '@netlify/blobs'
-import { getContext as getServerContext } from '@netlify/server'
-function netlifyContext() {
-  try { return getServerContext() } catch { return globalThis.Netlify?.context }
-}
 
 const MINUTE = 60_000
 const SESSION = 7 * 24 * 60 * MINUTE
@@ -76,7 +72,7 @@ function count(window, limit, now) {
 
 export function authMode(request) {
   const url = new URL(request.url)
-  const netlify = process.env.NETLIFY || process.env.SITE_ID || netlifyContext()
+  const netlify = process.env.NETLIFY || process.env.SITE_ID || globalThis.Netlify?.context
   const local =
     process.env.PLUMB_LOCAL_AUTH === '1' &&
     !netlify &&
@@ -99,13 +95,11 @@ function context(request) {
   const [, id, token] = cookie?.match(/^[^=]+=([a-f0-9]{64})\.([a-f0-9]{64})$/) || []
   return {
     mode,
-    identityUrl: process.env.URL || netlifyContext()?.site?.url,
     configured: !!mode,
     identityCookie:
       mode === 'identity'
-        ? request.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1] ||
-          (request.headers.get('cookie') || '').match(/(?:^|;\s*)nf_jwt=([^;]+)/)?.[1] ||
-          netlifyContext()?.cookies?.get('nf_jwt')
+        ? (request.headers.get('cookie') || '').match(/(?:^|;\s*)nf_jwt=([^;]+)/)?.[1] ||
+          globalThis.Netlify?.context?.cookies?.get('nf_jwt')
         : null,
     local,
     id,
@@ -139,7 +133,7 @@ async function readUser(ctx) {
     // Validate ONLY this visitor's session against our own Identity endpoint.
     const jwt = ctx.identityCookie
     if (!jwt || jwt.length > 8192 || !/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/.test(jwt)) return null
-    const endpoint = ctx.identityUrl ? new URL('/.netlify/identity/user', ctx.identityUrl) : null
+    const endpoint = process.env.URL ? new URL('/.netlify/identity/user', process.env.URL) : null
     if (endpoint?.protocol !== 'https:') return null
     try {
       const r = await fetch(endpoint, {

@@ -5,11 +5,11 @@ import collection from '../lib/collection.json'
 
 const prices = new Map(collection.map((product) => [product.id, product.price]))
 
-export default function BiltCheckout({ status, lines, user }) {
+export default function BiltCheckout({ status, lines, user, onDemo }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const attempt = useRef(null)
-  const supported = lines.length > 0 && lines.every(({ product }) => product.checkoutQuote || prices.get(product.id) === product.price)
+  const supported = lines.length > 0 && lines.every(({ product }) => prices.get(product.id) === product.price)
 
   async function openCheckout() {
     if (pending) return
@@ -17,7 +17,7 @@ export default function BiltCheckout({ status, lines, user }) {
     setPending(true)
     setError('')
     try {
-      const items = lines.map(({ product }) => product.checkoutQuote ? { quote: product.checkoutQuote } : product.id)
+      const items = lines.map(({ product }) => product.id)
       const key = JSON.stringify([user.id, items])
       if (attempt.current?.key !== key) attempt.current = { key, id: crypto.randomUUID() }
       const { url } = await api('hosted', { attemptId: attempt.current.id, items })
@@ -35,10 +35,10 @@ export default function BiltCheckout({ status, lines, user }) {
 
   return <section className="bilt-checkout" aria-label="Bilt Checkout">
     <button className="btn btn-block btn-lg"
-      disabled={pending || !status?.hosted || !supported} onClick={openCheckout}>
+      disabled={pending || !lines.length || (status?.hosted && !supported)} onClick={status?.hosted ? openCheckout : onDemo}>
       {pending ? 'Opening checkout…' : 'Checkout with Bilt'}
     </button>
-    <small className="muted">{!status?.hosted ? 'Bilt staging is not configured' : !supported ? 'Refresh live prices to enable Bilt' : 'Bilt staging · furniture subtotal only'}</small>
+    <small className="muted">{!status?.hosted ? 'No charge' : !supported ? 'Unavailable for these items' : 'Test checkout'}</small>
     {error && <p role="alert" className="form-error">{error}</p>}
   </section>
 }

@@ -37,17 +37,3 @@ The mood step and the studio brief share a visual search editor with room-specif
 The studio branch includes main's new room.io wordmark assets, self-contained sofa loading SVG, scan-derived floor/wall textures, detailed architectural geometry, window glass, procedural exterior and WebGL ambient occlusion. The existing Inlay browser title and textual branding remain. Official IKEA GLBs use the constrained server model proxy and locally shipped Draco decoder. Missing models keep procedural geometry. Software rendering skips GPU reflection generation, ambient occlusion, and the stencil-dependent exterior/glass so the cutaway remains usable without WebGL. Snap, comparison, four-wall coverage and attached floor-plan constraints are preserved. The optional calibrated Study 01 profile must be explicitly selected for its matching four photos. The Ultra Blender service is local-only and is not a Netlify-hosted renderer.
 
 The budget step keeps furniture selection in an optional disclosure; the workspace brief still exposes the full picker. Clear removes both placed furniture and inferred room furniture. Supplemental model checks: `node scripts/test-surfaces.mjs` and `node scripts/test-study.mjs`.
-
-## Real Bilt / Netlify Server release (December 13)
-
-Netlify Server now owns inspiration/plans/furnish/revise/member routes; studio
-Function uses explicit paths to avoid shadowing it. Node 24 is required. Existing
-String Browser Use packaging and retailer cart behavior are preserved. Bilt
-hosted checkout uses supplied staging credentials, server-authoritative collection
-prices or user-bound signed discovery quotes, owner-bound persisted sessions and
-GET reconciliation against Bilt. The prototype fallback was removed. Credentials
-are private environment variables, never frontend code. No actual retailer order
-or real payment occurs. The optional Member MCP uses the official production
-OAuth endpoint, registered localhost callback and `npm run bilt:connect`; the user
-must consent with their own Bilt account. Tokens are AES-GCM encrypted in Blobs;
-only points/offer reads are allowed. See README for setup and external limitations.

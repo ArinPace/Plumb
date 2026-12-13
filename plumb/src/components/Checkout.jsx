@@ -6,7 +6,7 @@ import { api } from '../lib/string.js'
 import { cartLink } from '../lib/permalink.js'
 import Thumb from './Thumb.jsx'
 import BiltCheckout from './BiltCheckout.jsx'
-import BiltMember from './BiltMember.jsx'
+import DemoCheckout from './DemoCheckout.jsx'
 import { profile } from '../lib/rooms.js'
 
 function StoreCart({ order, state, allowLink }) {
@@ -123,6 +123,7 @@ export default function Checkout({ lines, brief, live, user, onClose, status, on
   const automated = sum.orders.filter(order => CART_STORES.includes(order.store))
   const [states, setStates] = useState({})
   const [retailerCheckout, showRetailerCheckout] = useState(false)
+  const [biltDemo, setBiltDemo] = useState(0)
   const pending = Object.values(states).some((s) => s.pending)
   const ref = useRef(null)
   const dialog = useRef(null)
@@ -229,9 +230,9 @@ export default function Checkout({ lines, brief, live, user, onClose, status, on
           </button>
           <small className="muted">One step to prepare carts. Pay at each store.</small>
         </div>
-        <BiltCheckout user={user} status={status} lines={lines} />
+        <BiltCheckout user={user} status={status} lines={lines} onDemo={() => setBiltDemo(n => n + 1)} />
       </div>
-      <BiltMember user={user} configured={status?.member} />
+      <DemoCheckout key={biltDemo} orders={sum.orders} total={sum.total} provider={biltDemo ? 'Bilt' : undefined} initialOpen={!!biltDemo} onDone={onComplete} />
       {retailerCheckout && <section id="retailer-checkout-links" className="retailer-checkout-links" aria-label="Retailer checkout">
         <p className="small muted" role="status">{pending
           ? 'Preparing supported stores together. Cart results appear beside each retailer above.'
