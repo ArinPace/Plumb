@@ -703,7 +703,7 @@ export default function App() {
           budget: 900,
           kinds: ['desk', 'chair', 'shelf'],
         }
-      : { ...brief, kinds: brief.kinds.length ? brief.kinds : roomById[brief.room].kinds.slice(0, 4), stores: stores.length ? stores : ['ikea'] }
+      : { ...brief, stores: stores.length ? stores : ['ikea'] }
     setBrief(b)
     runSearch(false, b, space, [])
   }

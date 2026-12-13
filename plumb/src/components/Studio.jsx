@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUp,
   Camera,
+  Box,
   Upload,
   Check,
   ArrowUpRight,
@@ -141,6 +142,10 @@ export function Start({
                     Scan room
                   </button>
                   {planAddon}
+                  <button className="btn btn-lg" onClick={onSample} disabled={busy}>
+                    <Box size={17} /> Use an example room
+                  </button>
+                  <p className="field-help">Start with a 5.4 × 4.3 m example. Your furniture, theme and budget stay selected.</p>
                   {planOnly && <button className="link-btn" onClick={planOnly}>Design with floor plan only</button>}
                 </div>
               )}
